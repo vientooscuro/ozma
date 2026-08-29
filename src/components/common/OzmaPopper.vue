@@ -10,13 +10,12 @@
 <script>
 import Popper from 'popper.js'
 
+import { OverlayLayer } from '@/utils/overlay_stack'
+
 const SHOW_ANIMATION_DURATION_MS = 260
 const HIDE_ANIMATION_DURATION_MS = 140
 const CONTENT_SHOW_ANIMATION_DURATION_MS = 280
 const CONTENT_HIDE_ANIMATION_DURATION_MS = 140
-const POPPER_Z_INDEX_BASE = 100050
-
-let nextPopperZIndex = POPPER_Z_INDEX_BASE
 
 function on(element, event, handler) {
   if (element && event && handler) {
@@ -172,6 +171,7 @@ export default {
   created() {
     this.appendedArrow = false
     this.appendedToBody = false
+    this.overlayLayer = new OverlayLayer()
     this.isForceShowControlled = Object.prototype.hasOwnProperty.call(
       this.$options.propsData || {},
       'forceShow',
@@ -370,8 +370,7 @@ export default {
         return
       }
 
-      nextPopperZIndex += 1
-      popperElement.style.zIndex = String(nextPopperZIndex)
+      this.overlayLayer.raise(popperElement)
     },
 
     prepareOpenAnimationState(containerElement, contentElements) {
@@ -533,6 +532,7 @@ export default {
 
       this.clearAnimationHandles()
       this.showPopper = false
+      this.overlayLayer.release()
 
       if (!this.animationsEnabled()) {
         this.isDisplayed = false
@@ -627,6 +627,7 @@ export default {
       off(document, 'click', this.boundHandlers?.handleDocumentClick)
 
       this.clearAnimationHandles()
+      this.overlayLayer.release()
       this.isDisplayed = false
       this.showPopper = false
       this.doDestroy()
