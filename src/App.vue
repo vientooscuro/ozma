@@ -741,11 +741,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   overflow: auto;
 }
 
-.input-popup-portal {
-  position: relative;
-  z-index: 200001;
-}
-
 .selection-buttons-wrapper {
   position: fixed;
   bottom: 3rem;

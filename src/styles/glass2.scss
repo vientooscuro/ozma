@@ -271,8 +271,11 @@ html[data-theme-style='light-glass-warm'] {
 
 /* ── App shell & background (§6.1) ── */
 @mixin glass2-shell {
+  /* No `isolation: isolate` here: a stacking context on #app would trap every
+     modal rendered inside it below the poppers appended to <body>, and the
+     shared z-index ladder (utils/overlay_stack.ts) could no longer order them.
+     Nothing in these themes needs one — the orbs below are `content: none`. */
   position: relative;
-  isolation: isolate;
   color: var(--text-primary);
   background:
     var(--glow-a),

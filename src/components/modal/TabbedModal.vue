@@ -110,6 +110,7 @@ import { WindowKey } from '@/state/windows'
 import { CurrentSettings } from '@/state/settings'
 import ModalContent from '@/components/modal/ModalContent'
 import ModalTabHeader from '@/components/modal/ModalTabHeader.vue'
+import { OverlayLayer } from '@/utils/overlay_stack'
 import { IModalTab } from './types'
 
 const windows = namespace('windows')
@@ -134,10 +135,17 @@ export default class TabbedModal extends Vue {
   private selectedTab = 0
   private frozenModalTabs: IModalTab[] | undefined | null = null
   private closeLockedModalEl: HTMLElement | null = null
+  // Not reactive on purpose — it only carries a slot in the global z-index ladder.
+  private overlayLayer!: OverlayLayer
+
+  private created() {
+    this.overlayLayer = new OverlayLayer()
+  }
 
   private mounted() {
     if (this.show) {
       this.$modal.show(this.uid)
+      void this.raiseAboveOtherOverlays()
     }
   }
 
@@ -149,6 +157,7 @@ export default class TabbedModal extends Vue {
       this.frozenModalTabs = null
       this.unlockModalSizeAfterClose()
       this.$modal.show(this.uid)
+      void this.raiseAboveOtherOverlays()
     } else {
       this.lockModalSizeForClose()
       this.frozenModalTabs = this.modalTabs
@@ -221,6 +230,28 @@ export default class TabbedModal extends Vue {
   private get currentModalEl(): HTMLElement | null {
     const root = this.$el as HTMLElement | undefined
     return root?.closest('.vm--modal') as HTMLElement | null
+  }
+
+  /* VueModal renders `.vm--container` as its (and hence our) root element,
+     and only while the modal is visible. */
+  private get currentContainerEl(): HTMLElement | null {
+    const root = this.$el
+    if (!(root instanceof HTMLElement)) return null
+
+    return root.classList.contains('vm--container') ? root : null
+  }
+
+  /* Modal containers live inside `#app` while poppers are appended to
+     `<body>`; both share the root stacking context, so the modal has to claim
+     a fresh slot in the shared ladder to end up above the popup it was opened
+     from (a select list opened from the filters popup on mobile). */
+  private async raiseAboveOtherOverlays() {
+    await this.$nextTick()
+
+    const container = this.currentContainerEl
+    if (!container) return
+
+    this.overlayLayer.raise(container)
   }
 
   private get currentOverlayEl(): HTMLElement | null {
@@ -331,6 +362,9 @@ export default class TabbedModal extends Vue {
   }
 
   private onOpened() {
+    // The container is guaranteed to be in the DOM by now; `watchShow` may
+    // have run before VueModal rendered it.
+    void this.raiseAboveOtherOverlays()
     this.applyOverlayBlurState()
     if (!this.modalTabs) {
       this.createWindow(this.uid)
@@ -338,6 +372,11 @@ export default class TabbedModal extends Vue {
   }
 
   private onClosed() {
+    // A close transition can still be running when the modal is shown again;
+    // in that case the slot taken by the reopen has to stay.
+    if (!this.show) {
+      this.overlayLayer.release()
+    }
     this.resetOverlayBlurState()
     this.unlockModalSizeAfterClose()
     this.frozenModalTabs = null
@@ -347,6 +386,7 @@ export default class TabbedModal extends Vue {
   }
 
   private beforeDestroy() {
+    this.overlayLayer.release()
     this.resetOverlayBlurState()
   }
 }

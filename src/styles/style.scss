@@ -445,14 +445,6 @@ $input-focus-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
   }
 }
 
-/* On mobile, VueModal (InputPopup modal mode) must appear above OzmaPopper popups.
-   Scoped to mobile only — on desktop, popups open inside modals and need higher z-index than the modal. */
-@include mobile {
-  .vm--container {
-    z-index: 100300 !important;
-  }
-}
-
 .tooltip {
   opacity: 1 !important;
   z-index: 200000 !important;
@@ -651,15 +643,26 @@ html[data-theme-style='light-glass'] {
   --default-shadowColor: rgb(15 23 42 / 40%);
 
   position: relative;
+
+  /* The two leading layers are the ambient orbs. They used to be `::before` /
+     `::after` at `z-index: -1`, which required `isolation: isolate` on #app —
+     and that stacking context trapped every modal rendered inside #app below
+     the poppers appended to <body> (on mobile a select opened from a popup
+     landed behind it). Colors are `--shape-1` / `--shape-2` at 55%. */
   background: radial-gradient(
-      circle at 0% 0%,
-      var(--glow-1) 0%,
-      transparent 35%
+      circle 240px at 100px 80px,
+      rgb(253 230 138 / 55%) 0%,
+      rgb(253 230 138 / 0%) 100%
     ),
+    radial-gradient(
+      circle 210px at calc(100% - 60px) calc(20% + 140px),
+      rgb(167 243 208 / 55%) 0%,
+      rgb(167 243 208 / 0%) 100%
+    ),
+    radial-gradient(circle at 0% 0%, var(--glow-1) 0%, transparent 35%),
     radial-gradient(circle at 90% 20%, var(--glow-2) 0%, transparent 35%),
     radial-gradient(circle at 92% 88%, var(--glow-3) 0%, transparent 42%),
     var(--bg);
-  isolation: isolate;
   color: var(--ink);
   font-family:
     Manrope,
@@ -690,31 +693,10 @@ html[data-theme-style='light-glass'] {
     sans-serif;
 }
 
+/* The ambient orbs are background layers on #app now, see the note there. */
 #app[data-theme-style='light-glass']::before,
 #app[data-theme-style='light-glass']::after {
-  position: fixed;
-  opacity: 0.55;
-  z-index: -1;
-  filter: blur(80px);
-  border-radius: 999px;
-  pointer-events: none;
-  content: '';
-}
-
-#app[data-theme-style='light-glass']::before {
-  top: -80px;
-  left: -60px;
-  background: var(--shape-1);
-  width: 320px;
-  height: 320px;
-}
-
-#app[data-theme-style='light-glass']::after {
-  top: 20%;
-  right: -80px;
-  background: var(--shape-2);
-  width: 280px;
-  height: 280px;
+  content: none;
 }
 
 @keyframes glass-rise {
