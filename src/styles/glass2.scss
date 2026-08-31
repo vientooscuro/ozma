@@ -774,10 +774,11 @@ html[data-theme-style='light-glass-warm'] {
     background: transparent !important;
   }
 
-  /* ReferenceField.vue paints that same inline color on its own wrapper, which
-     keeps a 0.5rem radius — the fill then pokes out past the 12px corners of
-     the select well sitting on top of it. Match the input radius (§6.5). */
-  .reference-field {
+  /* ReferenceField.vue and Calendar.vue paint that same cell color on their own
+     wrappers, which keep a 0.5rem radius — the fill then pokes out past the
+     12px corners of the well on top of it. Match the input radius (§6.5). */
+  .reference-field,
+  .main-input {
     border-radius: var(--radius-input);
   }
 
