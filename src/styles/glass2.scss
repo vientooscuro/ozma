@@ -774,6 +774,13 @@ html[data-theme-style='light-glass-warm'] {
     background: transparent !important;
   }
 
+  /* ReferenceField.vue paints that same inline color on its own wrapper, which
+     keeps a 0.5rem radius — the fill then pokes out past the 12px corners of
+     the select well sitting on top of it. Match the input radius (§6.5). */
+  .reference-field {
+    border-radius: var(--radius-input);
+  }
+
   /* Wells: 40px with roomier text, scoped to form contexts only so table
      filter inputs / toolbar controls (e.g. SearchPanel, SortEditor) keep
      their compact sizing (§6.5). */
