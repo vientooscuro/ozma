@@ -445,6 +445,16 @@ $input-focus-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
   }
 }
 
+/* Toasts live in a toaster appended to <body> with bootstrap-vue's own
+   `z-index: 1100`, far below the overlay ladder (`utils/overlay_stack.ts`,
+   base 100050). An error toast raised from inside a modal ended up under the
+   modal and, in the glass themes, got blurred by the `.vm--overlay`
+   backdrop-filter. Keep the toaster above every modal and popper. */
+.b-toaster,
+.b-toaster .b-toaster-slot {
+  z-index: 200000 !important;
+}
+
 .tooltip {
   opacity: 1 !important;
   z-index: 200000 !important;
