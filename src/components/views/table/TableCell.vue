@@ -24,6 +24,7 @@
       cellVariantClassName,
       'cell-local-variant',
       {
+        'has-cell-variant': cellVariantClassName !== null,
         'cell-alpha-blur': cellHasAlphaColor,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,

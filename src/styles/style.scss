@@ -1199,8 +1199,6 @@ html[data-theme-style='light-glass'] .vm--overlay {
 }
 
 #app[data-theme-style='light-glass'] .custom-table tbody tr td {
-  --backgroundColor: transparent;
-  --cell-backgroundColor: transparent;
   border-top: 1px solid var(--glass-row-border) !important;
   border-right: none !important;
   border-bottom: 1px solid var(--glass-row-border) !important;
@@ -1272,6 +1270,25 @@ html[data-theme-style='light-glass'] .vm--overlay {
   --glass-row-bg: rgba(33, 133, 160, 0.07);
   --glass-row-border: rgba(33, 133, 160, 0.22);
   --glass-fixed-bg: #ebece8;
+}
+
+/* Гасим фон только у ячеек без явного варианта палитры: подсветка строки
+   (cell_variant / cell_color) иначе теряется в стеклянной теме. */
+#app[data-theme-style='light-glass']
+  .custom-table
+  tbody
+  tr
+  td:not(.has-cell-variant) {
+  --backgroundColor: transparent;
+  --cell-backgroundColor: transparent;
+}
+
+#app[data-theme-style='light-glass']
+  .custom-table
+  tbody
+  tr
+  td.has-cell-variant {
+  background: var(--cell-backgroundColor) !important;
 }
 
 #app[data-theme-style='light-glass'] .custom-table tbody tr:hover td {

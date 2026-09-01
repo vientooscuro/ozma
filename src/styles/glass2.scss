@@ -1008,8 +1008,6 @@ html[data-theme-style='light-glass-warm'] {
   }
 
   .custom-table tbody tr td {
-    --backgroundColor: transparent;
-    --cell-backgroundColor: transparent;
     --td-vertical-padding: 8px;
 
     height: var(--table-row-h);
@@ -1024,6 +1022,18 @@ html[data-theme-style='light-glass-warm'] {
        to top) so cell content is centred in tall/wrapping rows. */
     vertical-align: middle !important;
     font-size: 13.5px;
+  }
+
+  /* Фон ячеек в стеклянных темах гасится, чтобы строки-пилюли выглядели ровно.
+     Но если вью задала вариант палитры (cell_variant / cell_color), подсветка —
+     единственный способ выделить запись, поэтому такие ячейки красим. */
+  .custom-table tbody tr td:not(.has-cell-variant) {
+    --backgroundColor: transparent;
+    --cell-backgroundColor: transparent;
+  }
+
+  .custom-table tbody tr td.has-cell-variant {
+    background: var(--cell-backgroundColor) !important;
   }
 
   /* Let the content box shrink to its natural height; combined with the
