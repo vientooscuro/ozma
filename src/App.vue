@@ -387,10 +387,19 @@ export default class App extends Vue {
     document.body?.classList.add('default-variant', 'default-local-variant')
   }
 
+  private appliedStyleVars: string[] = []
+
   @Watch('styleSettings', { immediate: true, deep: true })
   private syncGlobalStyleSettings(styleSettings: Record<string, unknown>) {
     const applyVars = (element: HTMLElement | null) => {
       if (!element) return
+      // Optional settings disappear from the map when unset, so drop the
+      // variables we set earlier instead of leaving them stuck on the element.
+      for (const name of this.appliedStyleVars) {
+        if (!(name in styleSettings)) {
+          element.style.removeProperty(name)
+        }
+      }
       for (const [name, value] of Object.entries(styleSettings)) {
         element.style.setProperty(name, String(value))
       }
@@ -398,6 +407,7 @@ export default class App extends Vue {
 
     applyVars(document.documentElement)
     applyVars(document.body)
+    this.appliedStyleVars = Object.keys(styleSettings)
   }
 
   @Watch('settings', { immediate: true })
@@ -583,10 +593,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     return this.$isMobile && mobileSize !== 0 ? mobileSize : normalSize
   }
 
+  // Optional pixel-sized setting: when it's unset the variable is left out
+  // entirely so the stylesheet keeps its own per-layout fallback.
+  private optionalPixelSetting(name: string): string | null {
+    const value = this.settings.getEntry(name, Number, NaN)
+    return Number.isFinite(value) ? `${value}px` : null
+  }
+
   get styleSettings() {
     const values = {
       // "NavigationBackColor": this.settings.getEntry("navigation_back_color", String, "white"),
       FontSize: `${this.fontSize}px`,
+      // Userview page header geometry, all optional (see `optionalPixelSetting`).
+      HeaderTitleFontSize: this.optionalPixelSetting('header_title_font_size'),
+      HeaderPaddingTop: this.optionalPixelSetting('header_padding_top'),
+      HeaderPaddingBottom: this.optionalPixelSetting('header_padding_bottom'),
       MenuColor: this.settings.getEntry('menu_color', String, '#F5C700'),
       TableBackColor: this.settings.getEntry(
         'table_back_color',
@@ -705,7 +726,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     }
     return Object.entries(values).reduce(
       (currSettings, [name, value]) => {
-        currSettings[`--${name}`] = value
+        if (value !== null) {
+          currSettings[`--${name}`] = value
+        }
         return currSettings
       },
       {} as Record<string, unknown>,

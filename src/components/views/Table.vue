@@ -698,7 +698,6 @@ import type TableCell from './table/TableCell.vue'
 import { elementWindow, WindowKey } from '@/state/windows'
 import { formatValue } from '@/user_views/format'
 import { rawToUserString, UserString } from '@/state/translations'
-import type { ISortEditorProps } from '@/components/SortEditor.vue'
 
 export interface IColumn {
   caption: UserString
@@ -4129,43 +4128,12 @@ export default class UserViewTable extends mixins<
     }
 
     this.$emit('update:enable-filter', this.uv.rows !== null)
-    this.emitSortEditorProps()
 
     this.updateRows()
   }
 
   private updateRows() {
     this.buildRowPositions()
-  }
-
-  private emitSortEditorProps() {
-    const props: ISortEditorProps = {
-      columns: this.columns
-        .map((col, i) => ({ index: i, caption: col.caption }))
-        .filter((_, i) => this.columns[i].visible),
-      sortColumn: this.uv.extra.sortColumn,
-      sortAsc: this.uv.extra.sortAsc,
-      onSort: (column, asc) => {
-        if (column === null) {
-          this.uv.extra.sortColumn = null
-          this.sortRows()
-        } else {
-          this.uv.extra.sortColumn = column
-          this.uv.extra.sortAsc = asc
-          const type = this.columns[column].columnInfo.valueType.type
-          if (type === 'int' || type === 'decimal') {
-            this.uv.extra.sortOptions = { numeric: true }
-          } else if (type === 'string') {
-            this.uv.extra.sortOptions = { sensitivity: 'accent' }
-          } else {
-            this.uv.extra.sortOptions = {}
-          }
-          this.loadAllRowsAndUpdateSort(column)
-        }
-        this.emitSortEditorProps()
-      },
-    }
-    this.$emit('update:sort-editor-props', props)
   }
 
   private loadAllRowsAndUpdateSort(sortColumn: number) {

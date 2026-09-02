@@ -783,8 +783,8 @@ html[data-theme-style='light-glass-warm'] {
   }
 
   /* Wells: 40px with roomier text, scoped to form contexts only so table
-     filter inputs / toolbar controls (e.g. SearchPanel, SortEditor) keep
-     their compact sizing (§6.5). */
+     filter inputs / toolbar controls (e.g. SearchPanel) keep their compact
+     sizing (§6.5). */
   .form_sub_block .form-control:not(.form-control-sm),
   .form_sub_block .custom-select:not(.form-control-sm),
   .first_level_grid_block .form-control:not(.form-control-sm),
@@ -1737,7 +1737,9 @@ html[data-theme-style='light-glass-warm'] {
     background: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    padding: 14px 20px 4px;
+    /* Overridable by the `header_padding_top` / `header_padding_bottom`
+       settings (see App.vue), which are unset by default. */
+    padding: var(--HeaderPaddingTop, 14px) 20px var(--HeaderPaddingBottom, 4px);
     width: 100%;
   }
 
@@ -1784,7 +1786,8 @@ html[data-theme-style='light-glass-warm'] {
     margin: 0;
     overflow: hidden;
     color: var(--text-primary);
-    font-size: 24px;
+    /* Overridable by the `header_title_font_size` setting. */
+    font-size: var(--HeaderTitleFontSize, 24px);
     font-weight: 700;
     letter-spacing: -0.01em;
     text-overflow: ellipsis;

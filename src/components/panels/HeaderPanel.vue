@@ -47,10 +47,6 @@
               :filter-string="filterString"
               @update:filter-string="$emit('update:filter-string', $event)"
             />
-            <SortEditor
-              v-if="sortEditorProps"
-              :sort-editor-props="sortEditorProps"
-            />
             <ArgumentEditor
               v-if="argumentEditorProps"
               :userView="argumentEditorProps.userView"
@@ -138,10 +134,6 @@
             :filter-string="filterString"
             @update:filter-string="$emit('update:filter-string', $event)"
           />
-          <SortEditor
-            v-if="!useCompactLayout && sortEditorProps"
-            :sort-editor-props="sortEditorProps"
-          />
           <ArgumentEditor
             v-if="!useCompactLayout && argumentEditorProps"
             :userView="argumentEditorProps.userView"
@@ -180,10 +172,6 @@
           :buttons="headerButtons"
           @goto="$emit('goto', $event)"
         />
-        <SortEditor
-          v-if="sortEditorProps"
-          :sort-editor-props="sortEditorProps"
-        />
         <ArgumentEditor
           v-if="argumentEditorProps"
           :userView="argumentEditorProps.userView"
@@ -215,7 +203,6 @@ import { UserString, isOptionalUserString } from '@/state/translations'
 import ArgumentEditor, {
   IArgumentEditorProps,
 } from '@/components/ArgumentEditor.vue'
-import SortEditor, { ISortEditorProps } from '@/components/SortEditor.vue'
 
 const settings = namespace('settings')
 
@@ -227,7 +214,6 @@ const isHelpButton = (button: Button) => button.icon === 'help_outline'
     ButtonItem,
     Popper,
     ArgumentEditor,
-    SortEditor,
   },
 })
 export default class HeaderPanel extends Vue {
@@ -238,7 +224,6 @@ export default class HeaderPanel extends Vue {
   @Prop({ type: String, required: true }) filterString!: string
   @Prop({ type: Boolean, default: false }) isLoading!: boolean
   @Prop({ type: Object }) argumentEditorProps!: IArgumentEditorProps | null
-  @Prop({ type: Object }) sortEditorProps!: ISortEditorProps | null
   @Prop({ type: String }) type!: 'root' | 'modal' | 'nested' | undefined
   // Glass2 page header extras (§4); ignored by the legacy branch.
   @Prop({ type: String, default: null }) icon!: string | null
@@ -366,6 +351,18 @@ export default class HeaderPanel extends Vue {
   width: 100%;
   &.compact {
     padding: 0.5rem 0 0.5rem 0;
+  }
+
+  /* Root header spacing is tunable through the `header_padding_top` and
+     `header_padding_bottom` settings; unset ones keep the values above. */
+  &.is-root {
+    padding-top: var(--HeaderPaddingTop, 0.65rem);
+    padding-bottom: var(--HeaderPaddingBottom, 0.5rem);
+
+    &.compact {
+      padding-top: var(--HeaderPaddingTop, 0.5rem);
+      padding-bottom: var(--HeaderPaddingBottom, 0.5rem);
+    }
   }
 }
 .first-row {
@@ -505,6 +502,12 @@ export default class HeaderPanel extends Vue {
   font-size: 1.25rem;
   text-overflow: ellipsis;
   white-space: pre;
+
+  /* Same deal as the paddings above: `header_title_font_size` overrides the
+     root title size only, nested and modal headers keep their own scale. */
+  .header-panel.is-root & {
+    font-size: var(--HeaderTitleFontSize, 1.25rem);
+  }
 
   .header-panel:not(.is-root) & {
     padding-left: 0.7rem;
