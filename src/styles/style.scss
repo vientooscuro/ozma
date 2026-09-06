@@ -1736,6 +1736,24 @@ html[data-theme-style='light-glass'] .tabbed-modal .content,
   background-color: transparent !important;
 }
 
+/* Pinned headers of a full-width nested view whose table keeps its own
+   horizontal scroll: Chrome doesn't feed the rows inside that scroller to the
+   backdrop blur of the panel or the header row, so make them opaque. */
+#app[data-theme-style='light-glass']
+  .full-width-element
+  .nested-userview:has(.table-wrapper.horizontal-overflow)
+  > .header-panel,
+#app[data-theme-style='light-glass']
+  .full-width-element
+  .nested-userview
+  .table-wrapper.horizontal-overflow
+  .custom-table
+  .table-th {
+  background: rgb(250, 246, 242) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* Non-sticky fixed-cells: opaque overlay not needed when columns are static.
    stick-fixed-columns is toggled by Table.vue ResizeObserver (width > 1000px). */
 #app[data-theme-style='light-glass']

@@ -869,6 +869,22 @@ html[data-theme-style='light-glass-warm'] {
     padding: 0 10px;
   }
 
+  /* Pinned headers of a full-width nested view whose table keeps its own
+     horizontal scroll: Chrome doesn't feed the rows inside that scroller to
+     the backdrop blur of the panel or the header row, so make them opaque. */
+  .full-width-element
+    .nested-userview:has(.table-wrapper.horizontal-overflow)
+    > .header-panel,
+  .full-width-element
+    .nested-userview
+    .table-wrapper.horizontal-overflow
+    .custom-table
+    .table-th {
+    background: var(--bg-shell);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .form_grid_block__column:not(:last-child) {
     margin-bottom: 1.6rem !important;
   }
