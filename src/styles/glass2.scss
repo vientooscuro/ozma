@@ -775,6 +775,19 @@ html[data-theme-style='light-glass-warm'] {
     background: transparent !important;
   }
 
+  /* Как у ячеек таблиц: если вью задала вариант (cell_variant / cell_color),
+     красим сам колодец, иначе подсветку не видно. 'light' – маркер read-only,
+     его оставляем нейтральным. */
+  .input-slot.has-cell-variant:not(.light-variant) {
+    .select-container,
+    .input-group:not(.select-container),
+    .form-control:not(.input-group .form-control) {
+      border-color: var(--cell-borderColor) !important;
+      background: var(--cell-backgroundColor) !important;
+      color: var(--cell-foregroundColor) !important;
+    }
+  }
+
   /* ReferenceField.vue and Calendar.vue paint that same cell color on their own
      wrappers, which keep a 0.5rem radius — the fill then pokes out past the
      12px corners of the well on top of it. Match the input radius (§6.5). */

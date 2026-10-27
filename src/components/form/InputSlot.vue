@@ -85,6 +85,7 @@
             variantClassName,
             'cell-local-variant',
             {
+              'has-cell-variant': hasCellVariant,
               required: required,
               empty: empty,
             },
@@ -179,6 +180,14 @@ export default class InputSlot extends Vue {
 
   private get variantVariables(): Record<string, string> | null {
     return getColorVariantAttributeVariables(this.colorVariantAttribute)
+  }
+
+  // 'cell' is FormControl's fallback, so only a view-provided variant counts.
+  private get hasCellVariant(): boolean {
+    return (
+      this.variantVariables !== null ||
+      (this.variantClassName !== null && this.variantClassName !== 'cell-variant')
+    )
   }
 
   private get labelText(): string {
