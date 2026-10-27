@@ -722,7 +722,9 @@ export default class TopLevelUserView extends Vue {
   bottom: 3rem;
   flex-direction: column;
   align-items: center;
-  z-index: 1000;
+  /* Modals save through this cluster, so it must stay above them: they take
+     z-indexes from 100050 up (utils/overlay_stack.ts). */
+  z-index: 200000;
 
   &.is-mobile {
     right: 1rem;
