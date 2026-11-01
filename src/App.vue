@@ -78,6 +78,7 @@ import { Component, Vue, Watch } from 'vue-property-decorator'
 import { namespace, Action } from 'vuex-class'
 import { IViewExprResult } from '@ozma-io/ozmadb-js/client'
 import moment from 'moment'
+import type { BvMsgBoxOptions } from 'bootstrap-vue'
 
 // TODO: import all languages from instance settings
 import 'moment/locale/es'
@@ -110,7 +111,8 @@ import { EntityRef } from '@/links'
 import { safeJsonParse } from '@/utils'
 import { equalEntityRef } from '@/values'
 import { IQuery, QueryKey } from '@/state/query'
-import { Language } from '@/state/translations'
+import { Language, type UserString } from '@/state/translations'
+import { setHeadMeta, setHeadLink } from '@/elements'
 
 const settings = namespace('settings')
 const auth = namespace('auth')
@@ -119,9 +121,6 @@ const staging = namespace('staging')
 const windows = namespace('windows')
 const query = namespace('query')
 const translations = namespace('translations')
-import { type UserString } from '@/state/translations'
-import type { BvMsgBoxOptions } from 'bootstrap-vue'
-import { setHeadMeta, setHeadLink } from '@/elements'
 
 @Component({
   components: {
@@ -179,7 +178,7 @@ export default class App extends Vue {
     eventBus.on('close-all-toasts', this.closeAllToasts)
     eventBus.on('show-selection-panel', this.showSelectionPanel)
     eventBus.on('hide-selection-panel', this.hideSelectionPanel)
-    eventBus.on('confirm-save', this.confirmSave)
+    eventBus.on('confirm-save', this.onConfirmSave)
     /* eslint-enable @typescript-eslint/unbound-method */
   }
 
@@ -195,7 +194,7 @@ export default class App extends Vue {
     eventBus.off('close-all-toasts', this.closeAllToasts)
     eventBus.off('show-selection-panel', this.showSelectionPanel)
     eventBus.off('hide-selection-panel', this.hideSelectionPanel)
-    eventBus.off('confirm-save', this.confirmSave)
+    eventBus.off('confirm-save', this.onConfirmSave)
     /* eslint-enable @typescript-eslint/unbound-method */
 
     this.destroyWindow(this.uid)
@@ -234,6 +233,10 @@ export default class App extends Vue {
 
   // Shown before saving when edited fields carry `save_confirm`.
   // Several such fields in one save produce one dialog with the messages listed.
+  private onConfirmSave(args: IConfirmSaveArgs) {
+    void this.confirmSave(args)
+  }
+
   private async confirmSave(args: IConfirmSaveArgs) {
     const ust = (s: UserString | undefined): string =>
       s !== undefined ? this.$ustOrEmpty(s) : ''

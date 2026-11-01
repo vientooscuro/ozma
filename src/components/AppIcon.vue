@@ -1,5 +1,7 @@
 <template>
   <!-- eslint-disable vue/no-deprecated-dollar-listeners-api -->
+  <!-- Static SVG markup comes from the local icon map. -->
+  <!-- eslint-disable vue/no-v-html -->
   <span
     v-if="lucideMarkup"
     class="material-icons app-icon-lucide"

@@ -803,15 +803,15 @@ stage_seed_base_settings() {
   run_script_on_server << 'REMOTE_SCRIPT'
     set -euo pipefail
     docker exec ozma-postgres-1 psql -U postgres -d ozmadb -c "
-      INSERT INTO funapp.settings (name, value)
-      SELECT d.name, d.value
-      FROM (VALUES
+      insert into funapp.settings (name, value)
+      select d.name, d.value
+      from (values
         ('font_size', '14'),
         ('header_title_font_size', '20'),
         ('header_padding_top', '10'),
         ('header_padding_bottom', '4')
-      ) AS d(name, value)
-      WHERE NOT EXISTS (SELECT 1 FROM funapp.settings s WHERE s.name = d.name);
+      ) as d(name, value)
+      where not exists (select 1 from funapp.settings s where s.name = d.name);
     "
 REMOTE_SCRIPT
 

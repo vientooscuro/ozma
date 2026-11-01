@@ -116,7 +116,7 @@ export default class ImportInitialInstance extends Vue {
     try {
       const res = (await this.callApi({
         func: (api: FunDBAPI) =>
-          api.getAnonymousUserView('SELECT id, name FROM funapp.settings'),
+          api.getAnonymousUserView('select id, name from funapp.settings'),
       })) as IViewExprResult
       const idCol = res.info.columns.findIndex((c) => c.name === 'id')
       const nameCol = res.info.columns.findIndex((c) => c.name === 'name')
