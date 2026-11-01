@@ -127,11 +127,14 @@ $DOCKER exec "$POSTGRES_CONTAINER" psql -U postgres -c "DROP DATABASE IF EXISTS 
 $DOCKER exec "$POSTGRES_CONTAINER" psql -U postgres -c "CREATE DATABASE keycloak OWNER keycloak;" > /dev/null
 
 $DOCKER cp "$LATEST_KC" "$POSTGRES_CONTAINER":/tmp/keycloak_restore.dump
+# Keycloak must own restored tables to apply later schema migrations.
 $DOCKER exec "$POSTGRES_CONTAINER" pg_restore \
     -U postgres \
+    --role=keycloak \
     -d keycloak \
     --no-owner \
     --no-privileges \
+    --exit-on-error \
     /tmp/keycloak_restore.dump
 $DOCKER exec "$POSTGRES_CONTAINER" rm /tmp/keycloak_restore.dump
 
