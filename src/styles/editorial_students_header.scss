@@ -1,4 +1,7 @@
 #app .editorial-students-list .editorial-students-header.header-panel {
+  --students-control-height: 32px;
+  --students-control-radius: 8px;
+
   gap: 0;
   margin: 0 auto;
   border: 0;
@@ -6,7 +9,7 @@
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
-  padding: 24px 24px 12px;
+  padding: 18px var(--students-page-gutter) 10px;
   width: 100%;
   max-width: 1600px;
 
@@ -14,8 +17,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 12px;
     min-width: 0;
   }
 
@@ -28,9 +31,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     color: var(--text-muted);
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.2;
 
     a {
@@ -50,18 +53,18 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 10px;
+    gap: 0 8px;
     margin: 0;
     color: var(--text-primary);
     font-weight: 700;
-    font-size: 26px;
+    font-size: 22px;
     line-height: 1.2;
     letter-spacing: -0.015em;
 
     span {
       color: var(--text-muted);
       font-weight: 500;
-      font-size: 15px;
+      font-size: 13px;
       letter-spacing: 0;
     }
   }
@@ -82,7 +85,7 @@
 
   .editorial-students-action--more {
     --students-button-padding: 0;
-    --students-button-width: 40px;
+    --students-button-width: var(--students-control-height);
   }
 
   .editorial-students-action--primary {
@@ -102,20 +105,21 @@
     ) {
     display: inline-flex !important;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     border: 1px solid var(--students-button-border, var(--border-subtle)) !important;
-    border-radius: 10px !important;
+    border-radius: var(--students-control-radius) !important;
     background: var(
       --students-button-background,
       var(--surface-card)
     ) !important;
-    padding: var(--students-button-padding, 0 14px) !important;
+    box-shadow: none !important;
+    padding: var(--students-button-padding, 0 10px) !important;
     width: var(--students-button-width, auto);
-    height: 40px;
-    min-height: 40px;
+    height: var(--students-control-height);
+    min-height: var(--students-control-height);
     color: var(--students-button-color, var(--text-primary)) !important;
     font-weight: var(--students-button-weight, 500);
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1;
     white-space: nowrap;
 
@@ -126,13 +130,17 @@
       ) !important;
       background: var(
         --students-button-hover-background,
-        var(--surface-card)
+        var(--surface-row-alt)
       ) !important;
+    }
+
+    &:focus-visible {
+      box-shadow: var(--focus-ring) !important;
     }
 
     .material-icons {
       color: var(--students-button-icon, var(--text-muted));
-      font-size: 16px;
+      font-size: 14px;
     }
 
     .button-caption {
@@ -161,10 +169,10 @@
       align-items: center;
       gap: 8px;
       border: 1px solid var(--border-subtle) !important;
-      border-radius: 10px !important;
+      border-radius: var(--students-control-radius) !important;
       background: var(--surface-card) !important;
-      padding: 0 12px;
-      height: 40px;
+      padding: 0 10px;
+      height: var(--students-control-height);
       color: var(--text-muted);
 
       &:focus-within {
@@ -175,7 +183,7 @@
 
     .students-search-icon {
       flex: 0 0 auto;
-      font-size: 16px;
+      font-size: 14px;
     }
 
     .input-group .search-input {
@@ -189,7 +197,7 @@
       min-height: 0;
       color: var(--text-primary) !important;
       font-weight: 400;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.35;
 
       &::placeholder {
@@ -283,13 +291,13 @@
   }
 
   @media (width <= 640px) {
-    padding: 16px 16px 12px;
+    padding-block: 14px 10px;
 
     .editorial-students-heading {
       flex-direction: column;
       align-items: start;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .editorial-students-actions {
@@ -299,5 +307,9 @@
     .editorial-students-search {
       max-width: none;
     }
+  }
+
+  @include mobile {
+    --students-control-height: 36px;
   }
 }

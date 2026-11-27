@@ -616,10 +616,12 @@
               </div>
               <div class="select-wrapper">
                 <div class="select-label">
-                  {{ $t('pagination_select').toString() }}:
+                  {{ $t('pagination_select').toString()
+                  }}{{ useEditorialStudentsList ? '' : ':' }}
                 </div>
                 <b-select
                   class="page-select"
+                  :aria-label="$t('pagination_select').toString()"
                   :value="uv.extra.lazyLoad.pagination.perPage"
                   :options="pageSizes"
                   size="sm"

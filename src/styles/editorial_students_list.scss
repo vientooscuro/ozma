@@ -4,8 +4,12 @@
   ):has(.editorial-students-list) {
   --students-header-bg: #fafaf7;
   --students-row-hover: #f9f8f5;
-  --students-selected: color-mix(in srgb, #14b8a6 7%, var(--surface-card));
-  --students-selection-line: rgb(20 184 166 / 45%);
+  --students-accent: #4b58c7;
+  --students-accent-hover: #414caf;
+  --students-accent-ink: #fff;
+  --students-accent-tint: rgb(75 88 199 / 12%);
+  --students-selection-line: rgb(75 88 199 / 45%);
+  --students-selected: color-mix(in srgb, var(--students-accent) 7%, var(--surface-card));
   --students-bulk-bg: #141413;
   --students-bulk-fg: #f7f7f4;
   --students-bulk-divider: rgb(255 255 255 / 14%);
@@ -23,8 +27,11 @@
   &[data-theme-style='dark-glass-editorial'] {
     --students-header-bg: #1a1b1f;
     --students-row-hover: #1c1d21;
-    --students-selected: color-mix(in srgb, #2dd4bf 8%, var(--surface-card));
-    --students-selection-line: rgb(94 224 203 / 50%);
+    --students-accent: #aebcff;
+    --students-accent-hover: #c5cfff;
+    --students-accent-ink: #151a34;
+    --students-accent-tint: rgb(174 188 255 / 16%);
+    --students-selection-line: rgb(174 188 255 / 48%);
     --students-bulk-bg: #edeef0;
     --students-bulk-fg: #0f1012;
     --students-bulk-divider: rgb(15 16 18 / 14%);
@@ -38,6 +45,18 @@
     --students-avatar-sky: #60a5fa;
     --students-card-shadow: 0 0 0 1px rgb(0 0 0 / 25%),
       0 1px 0 rgb(255 255 255 / 3.5%) inset, 0 8px 24px -12px rgb(0 0 0 / 60%);
+  }
+
+  :is(.editorial-students-list, .main-div > .glass2-brand-bar) {
+    --accent-300: var(--students-accent);
+    --accent-500: var(--students-accent);
+    --accent-600: var(--students-accent-hover);
+    --accent-tint: var(--students-accent-tint);
+    --accent-tint-border: var(--students-selection-line);
+    --gradient-accent: var(--students-accent);
+    --text-on-accent: var(--students-accent-ink);
+    --border-focus: var(--students-accent);
+    --focus-ring: 0 0 0 3px var(--students-accent-tint);
   }
 
   .main-div > .glass2-brand-bar {
@@ -396,6 +415,11 @@
       .glass2-page-number.current {
         background-color: var(--surface-card) !important;
         color: var(--text-primary);
+      }
+
+      .page-select {
+        padding-block: 0;
+        line-height: 30px;
       }
 
       .glass2-page-number.current {

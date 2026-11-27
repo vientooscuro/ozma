@@ -146,6 +146,11 @@ html[data-theme-style='dark-glass-editorial'] {
     --record-max-width: 1320px;
 
     background: var(--bg-app);
+
+    > .userview-div {
+      margin: 0;
+      width: 100%;
+    }
   }
 
   .editorial-record-header,
@@ -199,6 +204,11 @@ html[data-theme-style='dark-glass-editorial'] {
 
     gap: 8px 12px;
     padding: 16px var(--record-gutter) 12px;
+
+    &.is-root {
+      margin-inline: auto;
+      width: 100%;
+    }
 
     @media (width < 700px) {
       padding-block: 12px 8px;

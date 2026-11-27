@@ -888,7 +888,7 @@ export default class InlineField extends Vue {
 .editorial-student-v2,
 .editorial-student-marketing {
   .inline-field {
-    padding: 7px 8px;
+    padding-inline: 8px;
   }
 
   .inline-field--active,
