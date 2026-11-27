@@ -653,6 +653,7 @@ import Popper from '@/components/common/OzmaPopper.vue'
 
 import {
   deepEquals,
+  getTextWidth,
   mapMaybe,
   nextRender,
   ObjectSet,
@@ -1853,6 +1854,7 @@ export default class UserViewTable extends mixins<
   private getInitialColumnWidth(
     columnIndex: number,
     columnType: string,
+    caption: UserString,
   ): number {
     const configuredWidth = z.coerce
       .number()
@@ -1866,10 +1868,25 @@ export default class UserViewTable extends mixins<
       columnType === 'buttons'
         ? [96, 144]
         : embeddedColumnWidths[(punType ?? valueType).type] ?? [108, 224]
-    return Math.min(
+    const compactWidth = Math.min(
       configuredWidth,
       R.clamp(min, max, Math.round(configuredWidth * 0.65)),
     )
+    // Match the uppercase caption font, tracking and inline padding.
+    const widestCaptionWord = this.$ustOrEmpty(caption)
+      .toUpperCase()
+      .split(/\s+/u)
+      .reduce(
+        (width, word) =>
+          Math.max(
+            width,
+            getTextWidth(word, '600 11px Inter, sans-serif') +
+              [...word].length * 0.44,
+          ),
+        0,
+      )
+    const captionWidth = Math.min(184, Math.ceil(widestCaptionWord + 16))
+    return Math.max(compactWidth, captionWidth)
   }
 
   private normalizeColumnOrder(order: number[]): number[] {
@@ -1979,7 +1996,8 @@ export default class UserViewTable extends mixins<
       )
       const columnWidth = Math.max(
         minColumnWidth,
-        this.resizedColumnWidths[i] ?? this.getInitialColumnWidth(i, type),
+        this.resizedColumnWidths[i] ??
+          this.getInitialColumnWidth(i, type, caption),
       )
       style['width'] = `${columnWidth}px`
 

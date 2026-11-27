@@ -1109,7 +1109,10 @@ html[data-theme-style='dark-glass-editorial'] {
         }
       }
 
-      > .form_grid_block__column:has(.border-label):not(:has(.inline-field)) {
+      > .form_grid_block__column:has(.border-label):not(
+          .form_grid_block__column--nested-view,
+          :has(.inline-field)
+        ) {
         padding-top: 1rem;
       }
     }

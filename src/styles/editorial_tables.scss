@@ -6,6 +6,8 @@
   .table-wrapper.editorial-embedded-table {
   --icon-color: var(--text-muted);
   --glass-fixed-bg: var(--surface-card);
+  --table-row-h: 31px;
+  --table-inline-padding: 7px;
 
   min-width: 0;
 
@@ -42,14 +44,13 @@
     thead tr,
     thead th,
     .table-footer-cell {
-      height: 30px;
+      height: 28px;
     }
 
     thead th {
       border-bottom: 1px solid var(--border-subtle) !important;
     }
 
-    thead th,
     .table-footer-row .table-footer-cell {
       background: var(--surface-card) !important;
     }
@@ -59,26 +60,36 @@
       background: var(--surface-card);
       color: var(--text-muted);
       font-weight: 600;
-      font-size: 12px;
-      line-height: 15px;
+      font-size: 11px;
+      line-height: 14px;
+    }
+
+    thead th,
+    thead .table-th {
+      background: var(--bg-app) !important;
     }
 
     th:not(.select-row-cell, .add-entry-cell) .table-th {
-      padding: 7px 12px;
+      padding: 6px var(--table-inline-padding);
     }
 
     .table-th .column-capture {
-      letter-spacing: 0.05em !important;
-      overflow-wrap: anywhere;
+      letter-spacing: 0.04em !important;
+      word-break: normal;
+      overflow-wrap: normal;
     }
 
     th.wrapped-caption {
       height: auto;
-      min-height: 30px;
+      min-height: 28px;
     }
 
     .sorting-wrapper {
-      padding-right: 3px;
+      padding-right: 0;
+    }
+
+    .sorting-wrapper .sorting-icon {
+      font-size: 14px;
     }
 
     tbody .table-tr {
@@ -87,7 +98,7 @@
 
     tbody .table-tr > td {
       border-bottom-color: var(--border-subtle) !important;
-      padding-inline: 12px;
+      padding-inline: var(--table-inline-padding);
       height: var(--table-row-h);
       font-weight: 400;
       font-size: 13px;
@@ -95,13 +106,13 @@
     }
 
     tbody .table-tr > .table-td {
-      --td-vertical-padding: 9px;
+      --td-vertical-padding: 7px;
 
       vertical-align: var(--td-vertical-align, middle) !important;
     }
 
     tbody .table-tr > .table-td:has(.cell-buttons-panel) {
-      --td-vertical-padding: 4px;
+      --td-vertical-padding: 3px;
     }
 
     tbody tr:is(.selected, :has(td.selected, td.cursor)) td {
@@ -141,9 +152,16 @@
 
     .option.option-local-variant:not(.reference-option) {
       border-radius: 5px;
-      padding: 0 6px;
-      font-size: 12px;
+      padding: 0 4px;
+      font-size: 11px;
       line-height: 14px;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .checkbox_click-none .checkbox-icon {
+      width: 16px;
+      height: 16px;
     }
 
     .cell-buttons-panel .btn {
@@ -162,7 +180,7 @@
 
     th:is(.add-entry-cell, .select-row-cell) .table-th {
       justify-content: center;
-      height: 30px;
+      height: 26px;
     }
 
     .add-entry-cell .table-th > span,
@@ -226,7 +244,7 @@
     opacity: 1;
     border: 0;
     background: var(--surface-card);
-    padding: 4px 12px;
+    padding: 2px 8px;
   }
 
   > .button-container {
@@ -247,7 +265,7 @@
   }
 
   .no-results {
-    padding: 8px 12px;
+    padding: 6px 8px;
     color: var(--text-muted);
     font-size: 13px;
   }

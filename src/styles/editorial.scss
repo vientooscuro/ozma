@@ -171,16 +171,19 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .editorial-record-header.header-panel {
-    --panel-action-size: 42px;
-    --panel-action-padding: 0 9px;
-    --panel-action-font: 13px;
+    --panel-action-size: 28px;
+    --panel-action-padding: 0 8px;
+    --panel-action-font: 11px;
 
-    padding: 24px var(--record-gutter) 16px;
+    gap: 8px 12px;
+    padding: 16px var(--record-gutter) 12px;
+
+    @media (pointer: coarse) {
+      --panel-action-size: 36px;
+    }
 
     @media (width < 700px) {
-      --panel-action-size: 38px;
-
-      padding-block: 16px 10px;
+      padding-block: 12px 8px;
 
       .editorial-panel-actions {
         flex-basis: 100%;
@@ -201,7 +204,8 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .editorial-record-header .editorial-panel-heading {
-    flex-basis: 260px;
+    flex-basis: 244px;
+    gap: 6px;
   }
 
   .editorial-panel-title {
@@ -210,6 +214,7 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .editorial-panel-title .userview-title {
     margin: 0;
+    padding-inline-start: 0;
     color: var(--text-primary);
     font-weight: 700;
     line-height: 1.25;
@@ -219,8 +224,9 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .editorial-record-header.header-panel .userview-title {
-    font-size: clamp(19px, 2.1vw, 24px);
-    letter-spacing: -0.025em;
+    font-weight: 650;
+    font-size: clamp(17px, 1.8vw, 20px);
+    letter-spacing: -0.015em;
   }
 
   .editorial-panel-actions,
@@ -228,7 +234,7 @@ html[data-theme-style='dark-glass-editorial'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
   }
 
@@ -277,8 +283,9 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 
+  .editorial-panel-secondary .button-caption,
   .editorial-panel-primary .button-caption {
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .editorial-record-header .button-icon-caption .icon {
@@ -294,19 +301,20 @@ html[data-theme-style='dark-glass-editorial'] {
       var(--editorial-section-fill, transparent),
       var(--editorial-section-fill, transparent)
     );
-    padding: 5px 12px 5px 16px;
-    min-height: 38px;
+    padding: 4px 10px 4px 12px;
+    min-height: 32px;
 
     .userview-title {
-      font-size: 12px;
-      letter-spacing: 0.05em;
+      font-size: 11px;
+      letter-spacing: 0.025em;
       text-transform: uppercase;
     }
 
     .editorial-panel-actions {
-      --panel-action-size: 26px;
+      --panel-action-size: 24px;
       --panel-action-font: 11px;
       --panel-action-padding: 0 6px;
+      --panel-action-icon: 12px;
     }
 
     .editorial-panel-utility,
