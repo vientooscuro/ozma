@@ -2312,9 +2312,7 @@ export default class UserViewTable extends mixins<
         !(sharedCaptions && columnInfo.name === 'contact') &&
         (!this.useEditorialColumnControls ||
           (this.useEditorialStudentsList && columnInfo.name === 'last_name') ||
-          (this.columnVisibility[i] ??
-            (!this.useEditorialStudentsList ||
-              studentsListColumnWidths.has(columnInfo.name))))
+          this.columnVisibility[i] !== false)
       const defaultFixed =
         fixedFromAttr ||
         (this.useEditorialStudentsList && columnInfo.name === 'last_name') ||
