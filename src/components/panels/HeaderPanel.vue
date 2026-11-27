@@ -32,6 +32,7 @@
             <div v-if="description" class="glass2-page-subtitle">
               {{ $ustOrEmpty(description) }}
             </div>
+            <portal-target v-if="inlineFormTarget" :name="inlineFormTarget" />
           </div>
         </div>
         <div class="glass2-page-header-right">
@@ -112,6 +113,7 @@
             >
               {{ $ustOrEmpty(title) }}
             </h2>
+            <portal-target v-if="inlineFormTarget" :name="inlineFormTarget" />
           </div>
         </div>
 
@@ -198,7 +200,8 @@ import { buttonsToPanelButtons } from '@/components/buttons/buttons'
 import SearchPanel from '@/components/SearchPanel.vue'
 import { interfaceButtonVariant } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
-import { isGlass2Theme } from '@/utils/glass2'
+import { isEditorialTheme, isGlass2Theme } from '@/utils/glass2'
+import { inlineFormHeaderTarget } from '@/components/views/form/inline_form'
 import { UserString, isOptionalUserString } from '@/state/translations'
 import ArgumentEditor, {
   IArgumentEditorProps,
@@ -225,6 +228,7 @@ export default class HeaderPanel extends Vue {
   @Prop({ type: Boolean, default: false }) isLoading!: boolean
   @Prop({ type: Object }) argumentEditorProps!: IArgumentEditorProps | null
   @Prop({ type: String }) type!: 'root' | 'modal' | 'nested' | undefined
+  @Prop({ type: String }) inlineFormScope!: string | undefined
   // Glass2 page header extras (§4); ignored by the legacy branch.
   @Prop({ type: String, default: null }) icon!: string | null
   @Prop({ validator: isOptionalUserString }) description!:
@@ -238,11 +242,26 @@ export default class HeaderPanel extends Vue {
     return isGlass2Theme(this.currentThemeRef) && this.type === 'root'
   }
 
+  get inlineFormTarget(): string | null {
+    return this.inlineFormScope && isEditorialTheme(this.currentThemeRef)
+      ? inlineFormHeaderTarget(this.inlineFormScope)
+      : null
+  }
+
   // §4: the view's primary action — the create button UserViewCommon builds
   // with icon 'add' (or an equivalent DB-provided one). Rendered as the CTA
   // pill and removed from the toolbar sets below.
   get glass2PrimaryButton(): Button | null {
     if (!this.useGlass2RootLayout) return null
+    if (isEditorialTheme(this.currentThemeRef)) {
+      const telegram = this.buttons.find(
+        (button) =>
+          button.type === 'link' &&
+          button.link.type === 'href' &&
+          /^(https:\/\/t\.me\/|tg:\/\/user\?)/i.test(button.link.href),
+      )
+      if (telegram) return telegram
+    }
     return (
       this.buttons.find(
         (button) =>

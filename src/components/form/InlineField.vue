@@ -1,0 +1,708 @@
+<i18n>
+{
+  "en": {
+    "edit": "Edit {label}",
+    "required": "Required",
+    "missing": "Not filled in",
+    "read_only": "Read only",
+    "automatic": "auto",
+    "pending": "Unsaved",
+    "saving": "Saving…",
+    "save_error": "Could not save",
+    "empty": "Empty",
+    "yes": "Yes",
+    "no": "No",
+    "clear": "Clear {label}",
+    "apply": "Apply",
+    "cancel": "Cancel"
+  },
+  "ru": {
+    "edit": "Редактировать «{label}»",
+    "required": "Обязательно",
+    "missing": "Не заполнено",
+    "read_only": "Только чтение",
+    "automatic": "авто",
+    "pending": "Не сохранено",
+    "saving": "Сохранение…",
+    "save_error": "Не удалось сохранить",
+    "empty": "Пусто",
+    "yes": "Да",
+    "no": "Нет",
+    "clear": "Очистить «{label}»",
+    "apply": "Применить",
+    "cancel": "Отмена"
+  },
+  "es": {
+    "edit": "Editar {label}",
+    "required": "Obligatorio",
+    "missing": "Sin completar",
+    "read_only": "Solo lectura",
+    "automatic": "auto",
+    "pending": "Sin guardar",
+    "saving": "Guardando…",
+    "save_error": "No se pudo guardar",
+    "empty": "Vacío",
+    "yes": "Sí",
+    "no": "No",
+    "clear": "Limpiar {label}",
+    "apply": "Aplicar",
+    "cancel": "Cancelar"
+  }
+}
+</i18n>
+
+<template>
+  <div
+    class="inline-field"
+    :class="{
+      'inline-field--active': active,
+      'inline-field--editing': editMode && editable,
+      'inline-field--invalid': error || validationError || (required && empty),
+      'inline-field--long': longText,
+    }"
+  >
+    <div :id="captionId" class="inline-field-caption" @click="onCaptionClick">
+      {{ label }}
+      <span v-if="status" class="inline-field-indicator">
+        <span
+          :class="['inline-field-dot', 'inline-field-dot--' + status]"
+          aria-hidden="true"
+        />
+        <span class="sr-only" aria-live="polite">{{ $t(status) }}</span>
+      </span>
+      <span
+        v-if="!editable"
+        class="inline-field-readonly"
+        :title="$t('read_only')"
+      >
+        <AppIcon name="lock" />
+        {{ $t('automatic') }}
+      </span>
+    </div>
+
+    <div v-if="active && !$isMobile" class="inline-field-content">
+      <div
+        class="inline-field-editor"
+        role="group"
+        :aria-labelledby="captionId"
+        @keydown.capture="onEditorKeydown"
+        @focusout="onEditorFocusout"
+      >
+        <slot :autofocus="true" :modal="false" />
+      </div>
+      <div v-if="!commitOnBlur" class="inline-field-actions">
+        <button
+          type="button"
+          :aria-label="$t('apply')"
+          @click="$emit('accept')"
+        >
+          <AppIcon name="check" />
+        </button>
+        <button
+          type="button"
+          :aria-label="$t('cancel')"
+          @click="$emit('cancel')"
+        >
+          <AppIcon name="close" />
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-else
+      class="inline-field-content cell-local-variant"
+      :class="variantClass"
+      :style="valueStyle"
+      @dblclick="onContentDoubleClick"
+      @keydown.f2="onContentF2"
+    >
+      <div v-if="showSwitch" class="inline-field-switch">
+        <span>
+          {{
+            $t(booleanValue === null ? 'empty' : booleanValue ? 'yes' : 'no')
+          }}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          class="inline-field-switch-toggle"
+          :aria-checked="booleanValue === true ? 'true' : 'false'"
+          :aria-labelledby="captionId"
+          @click="$emit('update-boolean', booleanValue !== true)"
+        />
+        <button
+          v-if="!required && booleanValue !== null"
+          type="button"
+          :aria-label="$t('clear', { label })"
+          :title="$t('clear', { label })"
+          @click="$emit('update-boolean', null)"
+        >
+          <AppIcon name="close" />
+        </button>
+      </div>
+
+      <OzmaLink
+        v-else-if="link"
+        class="inline-field-value inline-field-link"
+        :link="link"
+        :intercept-click="onLinkClick"
+        @goto="$emit('goto', $event)"
+      >
+        {{ valueText }}
+        <AppIcon name="open_in_new" />
+      </OzmaLink>
+
+      <button
+        v-else-if="editable"
+        ref="value"
+        type="button"
+        class="inline-field-value"
+        :class="{ 'inline-field-value--empty': empty }"
+        :aria-label="valueLabel"
+        aria-keyshortcuts="Enter F2"
+        @click="onValueClick"
+        @dblclick="open"
+        @keydown.enter.prevent="open"
+        @keydown.space.prevent="open"
+      >
+        {{ valueText }}
+      </button>
+
+      <span
+        v-else
+        class="inline-field-value"
+        :class="{ 'inline-field-value--empty': empty }"
+      >
+        {{ valueText }}
+      </span>
+
+      <button
+        v-if="editable && !showSwitch"
+        ref="pencil"
+        type="button"
+        class="inline-field-pencil"
+        :aria-label="$t('edit', { label })"
+        :title="$t('edit', { label })"
+        @click="open"
+      >
+        <AppIcon name="edit" />
+      </button>
+    </div>
+
+    <div
+      v-if="validationError && !$isMobile"
+      class="inline-field-error"
+      role="alert"
+    >
+      {{ validationError }}
+    </div>
+
+    <Portal v-if="active && $isMobile" to="input-popup-portal">
+      <InlineFieldSheet
+        :label="label"
+        :apply-label="$t('apply').toString()"
+        :cancel-label="$t('cancel').toString()"
+        :error="validationError"
+        @accept="$emit('accept')"
+        @cancel="$emit('cancel')"
+        @editor-keydown="onEditorKeydown"
+      >
+        <template #default="sheet">
+          <slot :autofocus="sheet.autofocus" :modal="true" />
+        </template>
+      </InlineFieldSheet>
+    </Portal>
+  </div>
+</template>
+
+<script lang="ts">
+import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
+import { Portal } from 'portal-vue'
+import type { Link } from '@/links'
+import type { ColorVariantAttribute } from '@/utils_colors'
+import {
+  getColorVariantAttributeClassName,
+  getColorVariantAttributeVariables,
+} from '@/utils_colors'
+import InlineFieldSheet from './InlineFieldSheet.vue'
+
+export interface IInlineField {
+  text: string
+  link: Link | null
+  active: boolean
+  editMode: boolean
+  editable: boolean
+  pending: boolean
+  saving: boolean
+  error: boolean
+  validationError: string | null
+  longText: boolean
+  showSwitch: boolean
+  booleanValue: boolean | null
+  commitOnBlur: boolean
+}
+
+@Component({ components: { InlineFieldSheet, Portal } })
+export default class InlineField extends Vue {
+  @Prop({ type: String, required: true }) label!: string
+  @Prop({ type: String, required: true }) text!: string
+  @Prop({ type: Object }) link!: Link | null
+  @Prop({ type: Object }) variant!: ColorVariantAttribute | undefined
+  @Prop({ type: String }) backgroundColor!: string | null
+  @Prop({ type: Boolean }) active!: boolean
+  @Prop({ type: Boolean }) editMode!: boolean
+  @Prop({ type: Boolean }) editable!: boolean
+  @Prop({ type: Boolean }) required!: boolean
+  @Prop({ type: Boolean }) empty!: boolean
+  @Prop({ type: Boolean }) pending!: boolean
+  @Prop({ type: Boolean }) saving!: boolean
+  @Prop({ type: Boolean }) error!: boolean
+  @Prop({ type: String, default: null }) validationError!: string | null
+  @Prop({ type: Boolean }) longText!: boolean
+  @Prop({ type: Boolean }) showSwitch!: boolean
+  @Prop({ type: Boolean, default: null }) booleanValue!: boolean | null
+  @Prop({ type: Boolean }) commitOnBlur!: boolean
+
+  private restoreEditorFocus = true
+  private linkClickTimer: number | null = null
+
+  private get captionId(): string {
+    return `${this.uid}-caption`
+  }
+
+  private get variantClass(): string | null {
+    return this.variant ? getColorVariantAttributeClassName(this.variant) : null
+  }
+
+  private get valueStyle() {
+    const variables = this.variant
+      ? getColorVariantAttributeVariables(this.variant)
+      : null
+    return { ...variables, backgroundColor: this.backgroundColor ?? undefined }
+  }
+
+  private get valueText(): string {
+    if (this.empty) return this.required ? this.$t('missing').toString() : '—'
+
+    return this.text
+  }
+
+  private get valueLabel(): string {
+    return `${this.label}: ${this.valueText}`
+  }
+
+  private get status(): string | null {
+    if (this.error) return 'save_error'
+    if (this.saving) return 'saving'
+    if (this.pending) return 'pending'
+    if (!this.editable) return 'read_only'
+    if (this.required && this.empty) return 'required'
+    return null
+  }
+
+  private onValueClick(event: MouseEvent) {
+    if (
+      this.$isMobile ||
+      this.editMode ||
+      (this.required && this.empty) ||
+      event.detail === 0
+    ) {
+      this.open()
+    }
+  }
+
+  private onCaptionClick() {
+    if (this.$isMobile && this.editable) this.open()
+  }
+
+  private cancelPendingLinkClick() {
+    if (this.linkClickTimer !== null) {
+      window.clearTimeout(this.linkClickTimer)
+      this.linkClickTimer = null
+    }
+  }
+
+  private open() {
+    this.cancelPendingLinkClick()
+    this.$emit('open')
+  }
+
+  private onLinkClick(event: MouseEvent, navigate: () => void) {
+    if (!this.editable || this.$isMobile || event.detail === 0) {
+      navigate()
+      return
+    }
+
+    this.cancelPendingLinkClick()
+    if (event.detail === 1) {
+      this.linkClickTimer = window.setTimeout(() => {
+        this.linkClickTimer = null
+        navigate()
+      }, 450)
+    }
+  }
+
+  private onContentDoubleClick(event: MouseEvent) {
+    if (
+      this.editable &&
+      !this.$isMobile &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      event.target instanceof Element &&
+      event.target.closest('.inline-field-link')
+    ) {
+      event.preventDefault()
+      this.open()
+    }
+  }
+
+  private onContentF2(event: KeyboardEvent) {
+    if (this.editable && !this.showSwitch) {
+      event.preventDefault()
+      this.open()
+    }
+  }
+
+  private onEditorKeydown(event: KeyboardEvent) {
+    if (event.isComposing) return
+
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      this.$emit('cancel')
+    } else if (
+      event.key === 'Enter' &&
+      ((this.commitOnBlur && event.target instanceof HTMLInputElement) ||
+        event.ctrlKey ||
+        event.metaKey)
+    ) {
+      event.preventDefault()
+      event.stopPropagation()
+      this.$emit('accept')
+    }
+  }
+
+  private onEditorFocusout(event: FocusEvent) {
+    if (
+      !this.commitOnBlur ||
+      !(event.target instanceof HTMLInputElement) ||
+      (event.relatedTarget instanceof Node &&
+        this.$el.contains(event.relatedTarget))
+    ) {
+      return
+    }
+
+    this.restoreEditorFocus = false
+    this.$emit('accept')
+  }
+
+  @Watch('active')
+  private onActiveChanged(active: boolean) {
+    if (active) {
+      this.restoreEditorFocus = true
+      return
+    }
+
+    if (
+      !this.restoreEditorFocus ||
+      (!this.$isMobile &&
+        document.activeElement !== document.body &&
+        !this.$el.contains(document.activeElement))
+    ) {
+      return
+    }
+
+    void this.$nextTick(() => {
+      if (this.active) return
+
+      const control = (this.$refs.value ?? this.$refs.pencil) as
+        | HTMLElement
+        | undefined
+      control?.focus({ preventScroll: true })
+    })
+  }
+
+  private beforeDestroy() {
+    this.cancelPendingLinkClick()
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+@include variant-to-local('cell');
+
+.inline-field {
+  --inline-accent: var(--border-focus, var(--primary));
+  --inline-muted: var(--text-secondary, var(--default-foregroundDarkerColor));
+
+  display: grid;
+  grid-template-columns: min(150px, 45%) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 16px;
+  margin: 0 -8px;
+  border-bottom: 1px solid var(--editorial-divider, var(--border-subtle));
+  border-radius: 6px;
+  padding: 0 8px;
+  width: calc(100% + 16px);
+  min-height: 36px;
+
+  @include mobile {
+    min-height: 44px;
+  }
+}
+
+.inline-field--long {
+  align-items: start;
+}
+
+.inline-field-caption {
+  padding: 7px 0;
+  color: var(--inline-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.inline-field-indicator {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 4px;
+  line-height: 1;
+}
+
+.inline-field-dot {
+  display: inline-block;
+  border-radius: 50%;
+  background-color: var(--editorial-pending, var(--warning));
+  width: 7px;
+  height: 7px;
+
+  &--required {
+    background-color: var(--editorial-required, var(--warning));
+  }
+
+  &--read_only {
+    background-color: var(--editorial-readonly, var(--inline-muted));
+  }
+
+  &--save_error {
+    background-color: var(--danger, var(--FailColor));
+  }
+}
+
+.inline-field-content {
+  display: flex;
+  align-items: start;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  min-width: 0;
+  min-height: 32px;
+
+  .inline-field--editing &,
+  &:hover,
+  &:focus-within {
+    background-color: var(
+      --surface-inset,
+      var(--default-backgroundDarker1Color)
+    );
+  }
+
+  .inline-field--editing &:not(:focus-within) {
+    box-shadow: inset 0 1px var(--border-strong);
+  }
+
+  .inline-field--active & {
+    box-shadow: var(--focus-ring);
+    border-color: var(--inline-accent);
+    background-color: var(--surface-card, var(--default-backgroundColor));
+  }
+
+  .inline-field--active.inline-field--invalid & {
+    border-color: var(--danger, var(--FailColor));
+  }
+
+  @include mobile {
+    align-items: center;
+    min-height: 42px;
+  }
+}
+
+.inline-field-value {
+  flex: 1 1 0;
+  padding: 7px 8px;
+  min-width: 0;
+  min-height: 32px;
+  color: var(--cell-foregroundColor, var(--default-foregroundColor));
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: end;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  .inline-field--long & {
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: start;
+  }
+
+  @include mobile {
+    padding: 11px 8px;
+    min-height: 42px;
+  }
+}
+
+.inline-field-value--empty {
+  color: var(--inline-muted);
+
+  .inline-field--invalid & {
+    background: var(--warning-tint, transparent);
+    color: var(--editorial-required, var(--warning));
+  }
+}
+
+.inline-field-link {
+  color: var(--link, var(--primary));
+  text-decoration: underline;
+}
+
+.inline-field-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  ::v-deep .form-control {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    padding: 6px 8px !important;
+    min-height: 32px !important;
+    font-weight: 500;
+    font-size: 13px !important;
+    line-height: 1.35;
+  }
+}
+
+.inline-field button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--inline-accent);
+    outline-offset: -2px;
+  }
+}
+
+.inline-field-pencil,
+.inline-field-actions button,
+.inline-field-switch button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 4px 8px;
+  min-width: 24px;
+  min-height: 32px;
+  color: var(--inline-muted);
+
+  @include mobile {
+    min-width: 40px;
+    min-height: 42px;
+  }
+}
+
+.inline-field-pencil {
+  opacity: 0;
+
+  .inline-field-content:hover &,
+  .inline-field-content:focus-within & {
+    opacity: 1;
+  }
+
+  @include mobile {
+    opacity: 1;
+  }
+}
+
+.inline-field-pencil .material-icons,
+.inline-field-actions .material-icons,
+.inline-field-switch .material-icons,
+.inline-field-link .material-icons {
+  font-size: 13px;
+}
+
+.inline-field-readonly {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: center;
+  vertical-align: middle;
+  gap: 3px;
+  margin-left: 4px;
+  border-radius: 6px;
+  background-color: var(--surface-inset);
+  padding: 2px 4px;
+  color: var(--editorial-readonly, var(--inline-muted));
+  font-size: 11px;
+  line-height: 1.35;
+
+  .material-icons {
+    font-size: 11px;
+  }
+}
+
+.inline-field-actions,
+.inline-field-switch {
+  display: flex;
+  align-items: center;
+}
+
+.inline-field-switch {
+  justify-content: end;
+  gap: 6px;
+  padding: 0 8px;
+  width: 100%;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.inline-field-switch button.inline-field-switch-toggle {
+  position: relative;
+  border-radius: 10px;
+  background: var(--border-strong, var(--default-borderColor));
+  padding: 0;
+  width: 34px;
+  min-width: 34px;
+  height: 20px;
+  min-height: 20px;
+
+  &[aria-checked='true'] {
+    background: var(--accent-500, var(--primary));
+  }
+
+  &::before {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    border-radius: 50%;
+    background: white;
+    width: 14px;
+    height: 14px;
+    content: '';
+  }
+
+  &[aria-checked='true']::before {
+    left: 17px;
+  }
+}
+
+.inline-field-error {
+  grid-column: 2;
+  padding: 2px 0 4px;
+  color: var(--danger, var(--FailColor));
+  font-size: 12px;
+}
+</style>

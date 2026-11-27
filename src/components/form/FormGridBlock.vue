@@ -37,14 +37,12 @@
       </b-row>
       <template v-else-if="blockContent.type === 'section_with_sub_blocks'">
         <template v-for="(subBlock, subBlockI) in blockContent.subBlocks">
-          <!-- Sub-block with card: rendered as a glass card -->
-          <div
-            v-if="subBlock.hasCard"
-            :key="subBlockI"
-            :class="['form_sub_block', { 'form_sub_block--unstyled': !formSubBlocksEnabled }]"
-            :style="subBlock.color && formSubBlocksEnabled ? { '--sub-block-color': subBlock.color } : {}"
-          >
-            <div v-if="subBlock.title" class="form_sub_block__title">
+          <div v-if="subBlock.hasCard" :key="subBlockI" class="form_sub_block">
+            <div
+              v-if="subBlock.title"
+              class="form_sub_block__title"
+              :style="sectionTitleStyle(subBlock.color)"
+            >
               {{ subBlock.title }}
             </div>
             <b-row>
@@ -84,6 +82,17 @@ import { Vue, Component, Prop } from 'vue-property-decorator'
 
 import type { GridElement } from '@/components/form/FormGrid.vue'
 
+const editorialSectionColors: Record<string, string> = {
+  '99,120,200': 'blue',
+  '20,184,166': 'teal',
+  '168,85,247': 'violet',
+  '234,179,8': 'amber',
+  '217,119,87': 'clay',
+  '16,185,129': 'green',
+  '236,72,153': 'pink',
+  '59,130,246': 'sky',
+}
+
 @Component({
   name: 'FormGridBlock',
 })
@@ -101,12 +110,17 @@ export default class FormGridBlock extends Vue {
     return this.parentFullWidth && this.blockContent.size === 12
   }
 
-  get formSubBlocksEnabled(): boolean {
-    return this.$store.state.settings.current.getEntry(
-      'form_sub_blocks',
-      Boolean,
-      false,
-    )
+  sectionTitleStyle(color?: string): Record<string, string> {
+    if (!color) return {}
+    const channels = /^rgba\((\d+,\d+,\d+),0?\.(?:09|10?|11|12|13)\)$/i.exec(
+      color.replace(/\s/g, ''),
+    )?.[1]
+    const tint = channels && editorialSectionColors[channels]
+    return {
+      '--form-section-color': tint
+        ? `var(--editorial-section-${tint}, ${color})`
+        : color,
+    }
   }
 }
 </script>
@@ -183,17 +197,9 @@ export default class FormGridBlock extends Vue {
 .form_sub_block {
   border: 1px solid var(--default-borderColor);
   border-radius: 1.5rem;
-  background: var(--sub-block-color, var(--backgroundColor)) !important;
+  background: var(--backgroundColor) !important;
   padding: 1.5rem;
   margin-bottom: 0.75rem;
-
-  &.form_sub_block--unstyled {
-    border: none;
-    border-radius: 0;
-    background: transparent !important;
-    padding: 0;
-    margin-bottom: 0;
-  }
 
   @include mobile {
     padding: 1rem 0.75rem 0.75rem 0.75rem;
@@ -205,13 +211,29 @@ export default class FormGridBlock extends Vue {
 }
 
 .form_sub_block__title {
+  --form-section-tint: color-mix(
+    in srgb,
+    var(--form-section-color, transparent) 32%,
+    transparent
+  );
+
   margin-bottom: 1.25rem;
+  box-shadow: 0 0 0 0.25rem var(--form-section-tint, transparent);
+  border-radius: 0.375rem;
+  background-color: var(--form-section-tint, transparent);
   padding-bottom: 0;
   color: var(--default-foregroundDarkerColor);
-  font-size: 0.75rem;
   font-weight: 700;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+
+  @supports (color: rgb(from red r g b / 20%)) {
+    --form-section-tint: rgb(
+      from var(--form-section-color) r g b /
+        min(alpha, var(--form-section-tint-strength, 0.16))
+    );
+  }
 }
 
 .has-no-content {

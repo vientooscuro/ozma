@@ -10,6 +10,7 @@ export default Vue.component('OzmaLink', {
     link: { type: Object, default: null },
     noHref: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
+    interceptClick: { type: Function },
   },
   render: (createElement, context) => {
     const link = context.props.link as Link | null
@@ -39,8 +40,15 @@ export default Vue.component('OzmaLink', {
           return
         }
         e.preventDefault()
-        vueEmit(context, 'click')
-        void handler.handler()
+        const navigate = () => {
+          vueEmit(context, 'click')
+          void handler.handler()
+        }
+        if (context.props.interceptClick) {
+          context.props.interceptClick(e, navigate)
+        } else {
+          navigate()
+        }
       },
     }
 

@@ -24,6 +24,12 @@ export default Vue.extend({
     modalOnly: { type: Boolean },
     isCellEdit: { type: Boolean },
     forceModalOnMobile: { type: Boolean },
+    inlinePresentation: { type: Boolean },
+    inlineActive: { type: Boolean },
+    inlineEditMode: { type: Boolean },
+    inlinePending: { type: Boolean },
+    inlineSaving: { type: Boolean },
+    inlineError: { type: Boolean },
   },
   render(createElement, context) {
     const value = context.props.value as ICombinedValue
@@ -52,6 +58,9 @@ export default Vue.extend({
         closeModalInput: passHandler('close-modal-input'),
         goto: passHandler('goto'),
         blur: passHandler('blur'),
+        'inline-open': passHandler('inline-open'),
+        'inline-close': passHandler('inline-close'),
+        'inline-cancel': passHandler('inline-cancel'),
       },
     })
   },

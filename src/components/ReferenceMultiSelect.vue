@@ -54,6 +54,7 @@
       @load-more="loadMore"
       @popup-opened="$emit('popup-opened')"
       @popup-closed="onPopupClosed"
+      @escape="$emit('escape')"
     >
       <template #option="select">
         <div class="option-wrapper">

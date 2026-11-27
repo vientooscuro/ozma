@@ -42,6 +42,7 @@
         :required="required"
         :disabled="disabled"
         :rows="textareaRows"
+        :max-rows="inlineEditor && !height ? 10 : undefined"
         @focus="onFocus"
         @blur="$emit('blur')"
         @input="$emit('update:value', $event)"
@@ -66,6 +67,7 @@ export default class Textarea extends Vue {
   // FIXME: remove this and style parent nodes instead.
   // Perhaps we need "autosize" prop instead?
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
+  @Prop({ type: Boolean, default: false }) inlineEditor!: boolean
 
   /* Used only for editing in tables, we need it to make content scrollable when it's can't fit to screen.
    * CSS-only solution doesn't work in Safari */
@@ -130,7 +132,7 @@ export default class Textarea extends Vue {
   private get textareaRows(): number | null {
     if (this.height) return null
 
-    return this.rows
+    return this.inlineEditor ? 1 : this.rows
   }
 
   private get style() {

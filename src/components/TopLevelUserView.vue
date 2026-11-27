@@ -80,6 +80,7 @@
       <HeaderPanel
         class="header-panel"
         type="root"
+        inline-form-scope="root"
         :title="titleOrNewEntry ?? undefined"
         :buttons="buttons"
         :is-enable-filter="enableFilter"

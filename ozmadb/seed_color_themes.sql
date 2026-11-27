@@ -775,4 +775,62 @@ BEGIN
       (tid, 'warming-warm', '#000000', '#F3E5A7', '#FFF4CC', 'normal', 'normal', 'none'),
       (tid, 'warning', '#000000', NULL, '#ffbc5c', 'normal', 'normal', 'none');
   END IF;
+
+  -- Keep the semantic variants from the matching Glass theme.
+  with palettes(name, source_name, localized_name, text_color, page, surface, border, control_border, accent, accent_text) as (
+    values
+      ('light-glass-editorial', 'light-glass-warm',
+        '{"en": "Light Editorial Glass", "ru": "Светлая стеклянная Editorial"}'::jsonb,
+        '#141413', '#f7f7f4', '#ffffff', '#e4e3dd', '#d5d4cc', '#15635a', '#fdfdfb'),
+      ('dark-glass-editorial', 'dark-glass',
+        '{"en": "Dark Editorial Glass", "ru": "Тёмная стеклянная Editorial"}'::jsonb,
+        '#edece6', '#121211', '#1b1b19', '#2c2b28', '#3a3935', '#4fd1be', '#141413')
+  ), source_themes as (
+    select p.*, (
+      select t.id
+      from funapp.color_themes t
+      join public.schemas s on s.id = t.schema_id
+      where t.name = p.source_name
+      order by (t.schema_id = funapp_id) desc, s.name
+      limit 1
+    ) as theme_id
+    from palettes p
+  ), new_themes as (
+    insert into funapp.color_themes (schema_id, name, localized_name)
+    select funapp_id, s.name, s.localized_name
+    from source_themes s
+    where s.theme_id is not null and not exists (
+      select 1 from funapp.color_themes t where t.name = s.name
+    )
+    on conflict (schema_id, name) do nothing
+    returning id, name
+  )
+  insert into funapp.color_variants (
+    theme_id, name, foreground, border, background, font_weight, font_style, text_decoration
+  )
+  select n.id, v.*
+  from new_themes n
+  join source_themes s on s.name = n.name
+  cross join lateral (
+    select name,
+      coalesce(o.foreground, v.foreground),
+      coalesce(o.border, v.border),
+      coalesce(o.background, v.background),
+      coalesce(v.font_weight, 'normal'),
+      coalesce(v.font_style, 'normal'),
+      coalesce(v.text_decoration, 'none')
+    from (select * from funapp.color_variants where theme_id = s.theme_id) v
+    full join (values
+      ('default', s.text_color, s.border, s.surface),
+      ('pageBackground', s.text_color, s.border, s.page),
+      ('background', s.text_color, s.border, s.page),
+      ('reference', s.text_color, s.control_border, s.surface),
+      ('table', s.text_color, s.border, s.surface),
+      ('table-background', s.text_color, s.border, s.surface),
+      ('button', s.accent_text, s.accent, s.accent),
+      ('primary', s.accent_text, s.accent, s.accent),
+      ('ctaButton', s.accent_text, s.accent, s.accent),
+      ('outline-primary', s.accent, s.accent, 'transparent')
+    ) o(name, foreground, border, background) using (name)
+  ) v;
 END $$;

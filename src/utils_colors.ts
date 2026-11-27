@@ -8,6 +8,7 @@ import FunDBAPI, {
 } from '@ozma-io/ozmadb-js/client'
 import { store } from '@/main'
 import { mapMaybe, objectMap, safeJsonParse } from '@/utils'
+import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
 import { cachedInSession } from '@/session_cache'
 
 const ThemeRef = z.object({
@@ -499,11 +500,87 @@ const loadThemesUncached = async (): Promise<ThemesMap> => {
   )
 }
 
+const editorialThemes = {
+  [lightEditorialTheme]: {
+    source: 'light-glass-warm',
+    localized: {
+      en: 'Light Editorial Glass',
+      ru: 'Светлая стеклянная Editorial',
+    },
+    text: '#141413',
+    page: '#f7f7f4',
+    surface: '#ffffff',
+    border: '#e4e3dd',
+    controlBorder: '#d5d4cc',
+    accent: '#15635a',
+    accentText: '#fdfdfb',
+  },
+  [darkEditorialTheme]: {
+    source: 'dark-glass',
+    localized: {
+      en: 'Dark Editorial Glass',
+      ru: 'Тёмная стеклянная Editorial',
+    },
+    text: '#edece6',
+    page: '#121211',
+    surface: '#1b1b19',
+    border: '#2c2b28',
+    controlBorder: '#3a3935',
+    accent: '#4fd1be',
+    accentText: '#141413',
+  },
+}
+
+const withEditorialThemes = (themes: ThemesMap): ThemesMap => {
+  const schemas = Object.keys(themes).sort().map((schema) => themes[schema])
+  const missing: Record<ThemeName, ITheme> = {}
+  for (const [name, palette] of Object.entries(editorialThemes)) {
+    if (schemas.some((schema) => Object.hasOwn(schema, name))) continue
+
+    const source =
+      themes.funapp?.[palette.source] ??
+      schemas.find((schema) => Object.hasOwn(schema, palette.source))?.[
+        palette.source
+      ]
+    if (!source) continue
+
+    const { localized, text, page, surface, border, controlBorder, accent, accentText } = palette
+    const colorVariants = { ...source.colorVariants }
+    const overrides: Record<string, RawColorVariant> = {
+      default: { foreground: text, background: surface, border },
+      pageBackground: { foreground: text, background: page, border },
+      background: { foreground: text, background: page, border },
+      reference: { foreground: text, background: surface, border: controlBorder },
+      table: { foreground: text, background: surface, border },
+      'table-background': { foreground: text, background: surface, border },
+      button: { foreground: accentText, background: accent, border: accent },
+      primary: { foreground: accentText, background: accent, border: accent },
+      ctaButton: { foreground: accentText, background: accent, border: accent },
+      'outline-primary': {
+        foreground: accent,
+        background: 'transparent',
+        border: accent,
+      },
+    }
+    for (const [variantName, colors] of Object.entries(overrides)) {
+      colorVariants[variantName] = colorVariantFromRaw({
+        ...colorVariants[variantName],
+        ...colors,
+      })
+    }
+    missing[name] = { localized, colorVariants }
+  }
+
+  // UI updates can arrive before the catalog seed. Keep the same refs in both paths.
+  if (Object.keys(missing).length === 0) return themes
+  return { ...themes, funapp: { ...themes.funapp, ...missing } }
+}
+
 /* `funapp.color_variants` alone is ~800 rows and half a megabyte of JSON, refetched on
    every cold load. Themes change about never, so serve them from the session cache;
    `reload` drops it when someone actually edits one. */
-export const loadThemes = (): Promise<ThemesMap> =>
-  cachedInSession('themes', loadThemesUncached)
+export const loadThemes = async (): Promise<ThemesMap> =>
+  withEditorialThemes(await cachedInSession('themes', loadThemesUncached))
 
 const colorVariantPropToCssVariableEntry = (
   variantKey: VariantKey,

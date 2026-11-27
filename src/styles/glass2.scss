@@ -206,7 +206,9 @@ html[data-theme-style='light-glass-warm'] {
    html level so poppers/modals/toasts rendered outside #app inherit too. */
 html[data-theme-style='dark-glass'],
 html[data-theme-style='light-glass-cool'],
-html[data-theme-style='light-glass-warm'] {
+html[data-theme-style='light-glass-warm'],
+html[data-theme-style='light-glass-editorial'],
+html[data-theme-style='dark-glass-editorial'] {
   --glass-blur: blur(24px) saturate(150%);
   --glass-blur-strong: blur(40px) saturate(160%);
   --radius-input: 12px;
@@ -312,7 +314,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-shell;
 }
 
@@ -341,7 +345,9 @@ html[data-theme-style='light-glass-warm'] {
 
 html[data-theme-style='dark-glass'],
 html[data-theme-style='light-glass-cool'],
-html[data-theme-style='light-glass-warm'] {
+html[data-theme-style='light-glass-warm'],
+html[data-theme-style='light-glass-editorial'],
+html[data-theme-style='dark-glass-editorial'] {
   @include glass2-scrollbars;
 }
 
@@ -401,7 +407,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-banner;
 }
 
@@ -454,7 +462,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-header;
 }
 
@@ -560,7 +570,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-menu;
 }
 
@@ -656,7 +668,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-buttons;
 }
 
@@ -811,7 +825,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-inputs;
 }
 
@@ -830,10 +846,6 @@ html[data-theme-style='light-glass-warm'] {
 
   .form_sub_block {
     margin-bottom: 1.25rem !important;
-
-    /* Honor per-section colors from the view definition (subBlock.color →
-       --sub-block-color inline var in FormGridBlock.vue). */
-    background: var(--sub-block-color, var(--surface-card)) !important;
   }
 
   .form_sub_block:last-child {
@@ -999,8 +1011,63 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-form;
+}
+
+#app[data-theme-style='light-glass-editorial'] {
+  --form-section-tint-strength: 0.13;
+}
+
+#app[data-theme-style='dark-glass-editorial'] {
+  --form-section-tint-strength: 0.12;
+}
+
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
+  .form_sub_block {
+    margin-bottom: 20px !important;
+    border-radius: 12px !important;
+    padding: 0 !important;
+
+    &:last-child {
+      margin-bottom: 0 !important;
+    }
+
+    > .form_sub_block__title {
+      margin-bottom: 0 !important;
+      box-shadow: none;
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 11px 11px 0 0;
+      padding: 11px 16px !important;
+      color: var(--text-primary) !important;
+      font-weight: 700 !important;
+      font-size: 12px !important;
+      letter-spacing: 0.05em !important;
+    }
+
+    > .row {
+      padding: var(--form-card-padding);
+
+      > .form_grid_block__column:has(.inline-field) {
+        margin-bottom: 0 !important;
+
+        &.col-lg-12 {
+          padding-inline: 0;
+        }
+
+        @media (width < 992px) {
+          padding-inline: 0;
+        }
+      }
+
+      > .form_grid_block__column:has(.border-label):not(:has(.inline-field)) {
+        padding-top: 1rem;
+      }
+    }
+  }
 }
 
 /* ── Table: flat rows (§6.4) ── */
@@ -1221,7 +1288,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-table;
 }
 
@@ -1281,7 +1350,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-table-fixed;
 }
 
@@ -1358,7 +1429,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-table-cells;
 }
 
@@ -1381,7 +1454,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-chips;
 }
 
@@ -1586,7 +1661,9 @@ html[data-theme-style='light-glass-warm'] {
 
 html[data-theme-style='dark-glass'],
 html[data-theme-style='light-glass-cool'],
-html[data-theme-style='light-glass-warm'] {
+html[data-theme-style='light-glass-warm'],
+html[data-theme-style='light-glass-editorial'],
+html[data-theme-style='dark-glass-editorial'] {
   @include glass2-overlays;
 }
 
@@ -1665,7 +1742,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-pagination;
 }
 
@@ -1750,7 +1829,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-table-polish;
 }
 
@@ -1887,7 +1968,9 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-page-header;
 }
 
@@ -2047,6 +2130,8 @@ html[data-theme-style='light-glass-warm'] {
 
 #app[data-theme-style='dark-glass'],
 #app[data-theme-style='light-glass-cool'],
-#app[data-theme-style='light-glass-warm'] {
+#app[data-theme-style='light-glass-warm'],
+#app[data-theme-style='light-glass-editorial'],
+#app[data-theme-style='dark-glass-editorial'] {
   @include glass2-brand-bar;
 }

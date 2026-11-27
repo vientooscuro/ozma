@@ -28,6 +28,8 @@ export const lucideInnerSvg: Record<string, string> = {
     '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
   'ellipsis-vertical':
     '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>',
+  'eye':
+    '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
   'grip-vertical':
     '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
   'house':
@@ -109,6 +111,7 @@ export const materialToLucide: Record<string, string> = {
   table: 'table',
   today: 'calendar-check',
   unfold_more: 'chevrons-up-down',
+  visibility: 'eye',
 }
 
 // Returns a complete inline-SVG string for a material icon name, or null

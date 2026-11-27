@@ -7,7 +7,9 @@
             "invalid_uv": "Nested user view rows should be JSON objects with 'ref' and 'args' defined",
             "iframe_no_markup": "Iframe requires `iframe_markup`, `iframe_src` or `iframe_srcdoc` attribute",
             "data_will_load_after_save": "Data will load after save",
-            "select_view": "Add in modal window"
+            "select_view": "Add in modal window",
+            "invalid_value": "Enter a valid value",
+            "required_value": "Enter a value"
         },
         "ru": {
             "yes": "Да",
@@ -16,7 +18,9 @@
             "invalid_uv": "Столбцы со вложенными представлениями должны быть JSON-объектами с заданными полями 'ref' и 'args'",
             "iframe_no_markup": "Для Iframe необходим атрибут `iframe_markup`, `iframe_src` или `iframe_srcdoc`",
             "data_will_load_after_save": "Данные загрузятся после сохранения",
-            "select_view": "Создать во вложенном окне"
+            "select_view": "Создать во вложенном окне",
+            "invalid_value": "Введите допустимое значение",
+            "required_value": "Заполните поле"
         },
         "es": {
             "yes": "Sí",
@@ -25,7 +29,9 @@
             "invalid_uv": "Las filas de vista de usuario añadidas deben ser objetos JSON con `ref`` y `args` definidos",
             "iframe_no_markup": "Iframe requiere el atributo `iframe_markup`, `iframe_src` o `iframe_srcdoc`",
             "data_will_load_after_save": "Los datos se cargarán después de guardar",
-            "select_view": "Añadir la  ventana modal"
+            "select_view": "Añadir la  ventana modal",
+            "invalid_value": "Introduzca un valor válido",
+            "required_value": "Introduzca un valor"
         }
     }
 </i18n>
@@ -47,7 +53,13 @@
       :disabled="isDisabled"
       :hide-required-and-disabled-icons="hideRequiredAndDisabledIcons"
       :empty="valueIsNull"
+      :inline="inlineField"
       @close-modal-input="$emit('close-modal-input')"
+      @inline-open="openInline"
+      @inline-accept="acceptInline"
+      @inline-cancel="cancelInline"
+      @update-boolean="updateInlineBoolean"
+      @goto="$emit('goto', $event)"
       @focus="onFocus"
       @blur="onBlur"
     >
@@ -66,15 +78,16 @@
           @input="updateValue"
           @focus="iSlot.onFocus"
           @blur="iSlot.onBlur"
-          @enter-pressed="$emit('close-modal-input', $event)"
+          @enter-pressed="onControlEnter"
           @tab-pressed="$emit('close-modal-input', $event)"
         />
         <Textarea
-          v-else-if="inputType.name === 'textarea'"
-          :value="value"
+          v-else-if="inputType.name === 'textarea' || isInlineMarkdown"
+          :value="isInlineEditing ? textValue : value"
           :is-cell-edit="isCellEdit"
+          :inline-editor="isInlineEditing"
           :disabled="isDisabled"
-          :height="customHeight"
+          :height="isInlineEditing ? null : customHeight"
           :required="!isNullable"
           :autofocus="autofocus || iSlot.autofocus"
           :text-align="textAlign"
@@ -94,13 +107,13 @@
           @input="updateValue"
           @focus="iSlot.onFocus"
           @blur="iSlot.onBlur"
-          @enter-pressed="$emit('close-modal-input', $event)"
+          @enter-pressed="onControlEnter"
           @tab-pressed="$emit('close-modal-input', $event)"
         />
         <Calendar
           v-else-if="inputType.name === 'calendar'"
           ref="control"
-          :value="value"
+          :value="editorValue"
           :autofocus="autofocus || iSlot.autofocus"
           :is-cell-edit="isCellEdit"
           :show-time="inputType.showTime"
@@ -114,7 +127,7 @@
           :background-color="cellColor"
           @focus="iSlot.onFocus"
           @blur="iSlot.onBlur"
-          @enter-pressed="$emit('close-modal-input', $event)"
+          @enter-pressed="onControlEnter"
           @tab-pressed="$emit('close-modal-input', $event)"
           @update:value="updateValue"
         />
@@ -122,11 +135,11 @@
           v-else-if="inputType.name === 'select'"
           ref="control"
           :single="inputType.single"
-          :value="value"
+          :value="editorValue"
           :label="usedCaption"
           :options="inputType.options"
           :height="customHeight"
-          :autofocus="autofocus || iSlot.autofocus"
+          :autofocus="selectAutofocus(iSlot.autofocus)"
           :required="!isNullable"
           :disabled="isDisabled"
           :is-cell-edit="isCellEdit"
@@ -135,17 +148,18 @@
           @update:value="updateValue"
           @focus="iSlot.onFocus"
           @blur="iSlot.onBlur"
+          @escape="cancelInline"
         />
         <ArrayReferenceField
           v-else-if="inputType.name === 'array_select'"
           ref="control"
-          :value="value"
+          :value="editorValue"
           :label="usedCaption"
           :options-view="inputType.optionsView"
           :reference-entity="inputType.entity"
           :link-attr="inputType.linkAttr"
           :height="customHeight"
-          :autofocus="autofocus || iSlot.autofocus"
+          :autofocus="selectAutofocus(iSlot.autofocus)"
           :required="!isNullable"
           :disabled="isDisabled"
           :background-color="cellColor"
@@ -156,6 +170,7 @@
           @update:value="updateValue"
           @popup-opened="iSlot.onFocus"
           @popup-closed="iSlot.onBlur"
+          @escape="cancelInline"
         />
         <CodeEditor
           v-else-if="inputType.name === 'codeeditor'"
@@ -235,8 +250,8 @@
           v-else-if="inputType.name === 'reference'"
           ref="control"
           :is-cell-edit="isCellEdit"
-          :value="value"
-          :pun="pun"
+          :value="editorValue"
+          :pun="inlineDraft ? undefined : pun"
           :referencing-field="fieldRef"
           :referencing-row-id="rowId"
           :label="usedCaption"
@@ -246,7 +261,7 @@
           :options-view="inputType.optionsView"
           :link-attr="inputType.linkAttr"
           :home-schema="homeSchema"
-          :autofocus="autofocus || iSlot.autofocus"
+          :autofocus="selectAutofocus(iSlot.autofocus)"
           :nullable="isNullable"
           :disabled="isDisabled"
           :background-color="cellColor"
@@ -259,6 +274,7 @@
           @update:buttons="buttons = $event"
           @popup-opened="iSlot.onFocus"
           @popup-closed="iSlot.onBlur"
+          @escape="cancelInline"
           @update:value="updateValue($event)"
           @goto="$emit('goto', $event)"
         />
@@ -345,7 +361,7 @@ import { namespace } from 'vuex-class'
 
 import { IEntityRef } from '@ozma-io/ozmadb-js/client'
 import { getFieldAttributes } from '@/field_attributes'
-import { valueIsNull, valueToText } from '@/values'
+import { valueFromRaw, valueIsNull, valueToText } from '@/values'
 import { IQuery, attrToQuerySelf, attrObjectToQuery } from '@/state/query'
 import { ISelectOption } from '@/components/multiselect/MultiSelect.vue'
 import { AutoSaveLock } from '@/state/staging_changes'
@@ -361,12 +377,14 @@ import { attrToButtons } from '@/components/buttons/buttons'
 import FormInputPlaceholder from '@/components/FormInputPlaceholder.vue'
 import type { MarkdownEditType } from '@/components/editors/MarkdownEditor.vue'
 import { IReferenceSelectAction } from '@/components/ReferenceMultiSelect.vue'
-import { EntityRef } from '@/links'
+import { attrToLinkRef, EntityRef } from '@/links'
 import { IIframeRef } from '@/api'
 import { ITime } from '@/components/Calendar.vue'
 import type { ConvertedBoundAttributesMap } from '@/user_views/combined'
-import { formatRawValue } from '@/user_views/format'
+import { formatRawValue, tryFormatRawValue } from '@/user_views/format'
 import { UserString, isOptionalUserString } from '@/state/translations'
+import { findLink } from '@/utils'
+import type { IInlineField } from '@/components/form/InlineField.vue'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
 
 interface ITextType {
@@ -515,6 +533,23 @@ const closeAfterUpdateTypes: Set<IType['name']> = new Set([
   'select',
   'reference',
 ])
+const inlineInputTypes: Set<IType['name']> = new Set([
+  'text',
+  'textarea',
+  'array',
+  'codeeditor',
+  'markdown',
+  'select',
+  'array_select',
+  'reference',
+  'calendar',
+])
+const inlinePopupTypes: Set<IType['name']> = new Set([
+  'select',
+  'array_select',
+  'reference',
+  'calendar',
+])
 const hideRequiredAndDisabledIconsTypes: Set<IType['name']> = new Set([
   'buttons',
   'user_view',
@@ -643,6 +678,12 @@ export default class FormControl extends Vue {
   // FIXME: maybe we can get rid of this?
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
   @Prop({ type: Boolean, default: false }) forceModalOnMobile!: boolean
+  @Prop({ type: Boolean }) inlinePresentation!: boolean
+  @Prop({ type: Boolean }) inlineActive!: boolean
+  @Prop({ type: Boolean }) inlineEditMode!: boolean
+  @Prop({ type: Boolean }) inlinePending!: boolean
+  @Prop({ type: Boolean }) inlineSaving!: boolean
+  @Prop({ type: Boolean }) inlineError!: boolean
 
   private buttons: Button[] = []
   private filterString = ''
@@ -670,6 +711,9 @@ export default class FormControl extends Vue {
   private argumentEditorProps: IArgumentEditorProps | null = null
   private enumFallbackVariantByValue: Record<string, unknown> = {}
   private enumFallbackVariantDefault: unknown = undefined
+  private inlineDraft: { value: unknown } | null = null
+  private inlineValidationError: string | null = null
+  private inlineClosing = false
 
   @Watch('fieldRef', { immediate: true, deep: true })
   onFieldRefChanged() {
@@ -758,11 +802,77 @@ export default class FormControl extends Vue {
     return hideRequiredAndDisabledIconsTypes.has(this.inputType.name)
   }
 
+  private get usesInlinePresentation(): boolean {
+    return this.inlinePresentation && inlineInputTypes.has(this.inputType.name)
+  }
+
+  private get isInlineEditing(): boolean {
+    return this.usesInlinePresentation && this.inlineActive && !this.isDisabled
+  }
+
+  private get isInlineMarkdown(): boolean {
+    return (
+      this.isInlineEditing &&
+      this.inputType.name === 'markdown' &&
+      this.inputType.editType === 'markdown'
+    )
+  }
+
+  private get editorValue() {
+    return this.isInlineEditing && this.inlineDraft
+      ? this.inlineDraft.value
+      : this.value
+  }
+
+  private get inlineField(): IInlineField | undefined {
+    if (!this.usesInlinePresentation) return undefined
+
+    const inputType = this.inputType
+    const booleanValue = typeof this.value === 'boolean' ? this.value : null
+    const isBoolean = this.type.type === 'bool'
+    const formatted = tryFormatRawValue(this.type, this.value, {
+      getCellAttr: (name) => this.attributes[name],
+      columnAttributeMappings: this.attributeMappings,
+    })
+    const textLink =
+      inputType.name === 'text' && typeof this.value === 'string'
+        ? findLink(this.value)
+        : null
+    const link =
+      inputType.name === 'reference' && !this.valueIsNull
+        ? attrToLinkRef(inputType.linkAttr, this.value, {
+            homeSchema: this.homeSchema,
+          })
+        : textLink
+          ? { type: 'href' as const, href: textLink.href, target: 'blank' as const }
+          : null
+    return {
+      text:
+        formatted ??
+        (isBoolean && booleanValue !== null
+          ? this.$t(booleanValue ? 'yes' : 'no').toString()
+          : this.pun ?? valueToText(this.type, this.value)),
+      link,
+      active: this.isInlineEditing,
+      editMode: this.inlineEditMode,
+      editable: !this.isDisabled,
+      pending: this.inlinePending,
+      saving: this.inlineSaving,
+      error: this.inlineError,
+      validationError: this.inlineValidationError,
+      longText: this.isMultiline,
+      showSwitch:
+        isBoolean && this.inlineEditMode && !this.isDisabled && !this.$isMobile,
+      booleanValue,
+      commitOnBlur: inputType.name === 'text' || inputType.name === 'array',
+    }
+  }
+
   // Textual representation of `value`.
   get textValue() {
     // Don't format if a value is editable.
     if (!this.isDisabled) {
-      return valueToText(this.type, this.value)
+      return valueToText(this.type, this.editorValue)
     } else {
       return formatRawValue(this.type, this.value, {
         getCellAttr: (name) => this.attributes[name],
@@ -1332,12 +1442,88 @@ export default class FormControl extends Vue {
   }
 
   private updateValue(newValue: unknown) {
+    if (this.usesInlinePresentation) {
+      if (!this.isInlineEditing || this.inlineClosing) return
+
+      this.inlineDraft = { value: newValue }
+      this.inlineValidationError = null
+      if (
+        !this.$isMobile &&
+        (this.inputType.name === 'reference' ||
+          (this.inputType.name === 'select' && this.inputType.single))
+      ) {
+        this.acceptInline()
+      }
+      return
+    }
+
     if (this.value !== newValue) {
       this.$emit('update', newValue)
     }
 
     if (closeAfterUpdateTypes.has(this.inputType.name)) {
       this.$emit('close-modal-input')
+    }
+  }
+
+  @Watch('isInlineEditing')
+  private resetInlineDraft() {
+    this.inlineDraft = null
+    this.inlineValidationError = null
+    this.inlineClosing = false
+  }
+
+  private selectAutofocus(autofocus = false): boolean {
+    return this.isInlineEditing && this.$isMobile
+      ? false
+      : this.autofocus || autofocus
+  }
+
+  private onControlEnter(event: KeyboardEvent) {
+    if (this.isInlineEditing) {
+      this.acceptInline()
+    } else {
+      this.$emit('close-modal-input', event)
+    }
+  }
+
+  private openInline() {
+    if (!this.isDisabled && !this.isInlineEditing) {
+      this.$emit('inline-open', () => this.acceptInline())
+    }
+  }
+
+  private acceptInline(): boolean {
+    if (!this.isInlineEditing || this.inlineClosing) return true
+
+    const draft = this.inlineDraft
+    if (draft && draft.value !== this.value && this.fieldType) {
+      const field = { fieldType: this.fieldType, isNullable: this.isNullable }
+      if (valueFromRaw(field, draft.value) === undefined) {
+        const key = valueIsNull(draft.value) ? 'required_value' : 'invalid_value'
+        this.inlineValidationError = this.$t(key).toString()
+        return false
+      }
+    }
+
+    this.inlineClosing = true
+    if (draft && draft.value !== this.value) {
+      this.$emit('update', draft.value)
+    }
+    this.$emit('inline-close')
+    return true
+  }
+
+  private cancelInline() {
+    if (!this.isInlineEditing || this.inlineClosing) return
+
+    this.inlineClosing = true
+    this.$emit('inline-cancel')
+  }
+
+  private updateInlineBoolean(value: boolean | null) {
+    if (!this.isDisabled && value !== this.value) {
+      this.$emit('update', value)
     }
   }
 
@@ -1353,7 +1539,7 @@ export default class FormControl extends Vue {
       this.$root.$emit('form-input-focused')
     }
 
-    if (this.autoSaveLock === null) {
+    if (!this.usesInlinePresentation && this.autoSaveLock === null) {
       const lock = await this.addAutoSaveLock()
       this.autoSaveLock = lock
     }
@@ -1362,6 +1548,14 @@ export default class FormControl extends Vue {
   }
 
   private onBlur() {
+    if (
+      this.isInlineEditing &&
+      !this.$isMobile &&
+      inlinePopupTypes.has(this.inputType.name)
+    ) {
+      // ValueSelect buffers the final selection until the next Vue tick.
+      void this.$nextTick(() => this.acceptInline())
+    }
     this.removeAutoSaveLockFormControl()
     this.$emit('blur')
   }
@@ -1370,6 +1564,9 @@ export default class FormControl extends Vue {
     this.headerPanelResizeObserver?.disconnect()
     this.nestedBoxResizeObserver?.disconnect()
     this.removeAutoSaveLockFormControl()
+    if (this.isInlineEditing && !this.inlineClosing) {
+      this.$emit('inline-cancel')
+    }
     this.$emit('blur')
   }
 }

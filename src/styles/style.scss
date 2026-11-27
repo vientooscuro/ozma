@@ -1140,7 +1140,7 @@ html[data-theme-style='light-glass'] .vm--overlay {
     inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
   border: 1px solid rgba(255, 255, 255, 0.75) !important;
   border-radius: 20px !important;
-  background: var(--sub-block-color, rgba(255, 255, 255, 0.42)) !important;
+  background: rgb(255 255 255 / 42%) !important;
   padding: 1.25rem 1.375rem !important;
 }
 
@@ -1888,7 +1888,9 @@ html[data-theme-style='light-glass-warm'] {
 html[data-theme-style='light-glass'],
 html[data-theme-style='dark-glass'],
 html[data-theme-style='light-glass-cool'],
-html[data-theme-style='light-glass-warm'] {
+html[data-theme-style='light-glass-warm'],
+html[data-theme-style='light-glass-editorial'],
+html[data-theme-style='dark-glass-editorial'] {
   /* Base glass structure — shared by all statuses.
      will-change: transform promotes the toast to its own GPU compositing layer,
      decoupling its repaint from the animated blobs inside #app. */
@@ -1995,3 +1997,4 @@ html[data-theme-style='light-glass-warm'] {
 
 /* Glass Themes 2.0 — dark-glass (new look) + light-glass-cool. */
 @import 'glass2';
+@import 'editorial';

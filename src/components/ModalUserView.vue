@@ -48,6 +48,7 @@
     <template #header>
       <HeaderPanel
         :type="'modal'"
+        :inline-form-scope="uid"
         :title="titleOrNewEntry ?? undefined"
         :buttons="buttons"
         :is-enable-filter="enableFilter"

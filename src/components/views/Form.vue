@@ -7,7 +7,14 @@
             "ok": "OK",
             "cancel": "Cancel",
             "yes": "Yes",
-            "no": "No"
+            "no": "No",
+            "card_mode": "Card mode",
+            "preview_mode": "View",
+            "edit_mode": "Edit",
+            "all_changes_saved": "All changes saved",
+            "unsaved_changes": "Unsaved changes",
+            "saving_changes": "Saving changes",
+            "save_failed": "Changes could not be saved"
         },
         "ru": {
             "item_not_found": "Запись не найдена",
@@ -16,7 +23,14 @@
             "ok": "ОК",
             "cancel": "Отмена",
             "yes": "Да",
-            "no": "Нет"
+            "no": "Нет",
+            "card_mode": "Режим карточки",
+            "preview_mode": "Просмотр",
+            "edit_mode": "Редактирование",
+            "all_changes_saved": "Все изменения сохранены",
+            "unsaved_changes": "Есть несохранённые изменения",
+            "saving_changes": "Сохранение изменений",
+            "save_failed": "Не удалось сохранить изменения"
         },
         "es": {
             "item_not_found": "El registro no está encontrado",
@@ -25,7 +39,14 @@
             "ok": "OK",
             "cancel": "Cancelar",
             "yes": "Sí",
-            "no": "No"
+            "no": "No",
+            "card_mode": "Modo de ficha",
+            "preview_mode": "Vista",
+            "edit_mode": "Editar",
+            "all_changes_saved": "Todos los cambios guardados",
+            "unsaved_changes": "Cambios sin guardar",
+            "saving_changes": "Guardando cambios",
+            "save_failed": "No se pudieron guardar los cambios"
         }
     }
 </i18n>
@@ -37,6 +58,7 @@
       { 'contains-only-one-iframe': containsOnlyOneIframe },
       { 'animations-disabled': !uiAnimationsEnabled },
       { 'has-full-width-nested-userview': hasFullWidthNestedUserView },
+      { 'view-form--inline-root': inlinePresentation && isTopLevel },
     ]"
   >
     <Errorbox
@@ -56,6 +78,45 @@
       >
         {{ $t('delete_confirmation') }}
       </b-modal>
+
+      <portal
+        v-if="showInlineToolbar"
+        :to="inlineFormHeaderTarget(scope)"
+        :disabled="!isRoot"
+      >
+        <div class="inline-form-toolbar">
+          <div
+            v-if="!forceInlineEditing"
+            class="inline-form-modes"
+            role="group"
+            :aria-label="$t('card_mode')"
+          >
+            <button
+              type="button"
+              :aria-pressed="!isInlineEditing"
+              @click="inlineEditing = false"
+            >
+              <AppIcon name="visibility" />
+              {{ $t('preview_mode') }}
+            </button>
+            <button
+              type="button"
+              :aria-pressed="isInlineEditing"
+              @click="inlineEditing = true"
+            >
+              <AppIcon name="edit" />
+              {{ $t('edit_mode') }}
+            </button>
+          </div>
+          <span
+            :class="['inline-form-status', 'inline-form-status--' + saveStatus]"
+            role="status"
+          >
+            <span class="inline-form-status-dot" aria-hidden="true" />
+            {{ $t(saveStatus) }}
+          </span>
+        </div>
+      </portal>
 
       <div v-if="showPagination" class="pagination-wrapper">
         <div class="pagination">
@@ -87,6 +148,8 @@
         :uv="uv"
         :blocks="gridBlocks"
         :row="firstRow.row"
+        entry-key="first"
+        :row-ref="firstRow.ref"
         :locked="addedLocked"
         :scope="scope"
         :level="level"
@@ -104,6 +167,8 @@
         :uv="uv"
         :blocks="gridBlocks"
         :row="uv.newRows[rowId]"
+        :entry-key="`added-${rowId}`"
+        :row-ref="{ type: 'added', id: rowId }"
         :locked="addedLocked"
         :scope="scope"
         :level="level"
@@ -125,6 +190,8 @@
         :uv="uv"
         :blocks="gridBlocks"
         :row="uv.rows[rowI]"
+        :entry-key="`existing-${rowI}`"
+        :row-ref="{ type: 'existing', position: rowI }"
         :scope="scope"
         :level="level"
         :is-top-level="isTopLevel"
@@ -168,11 +235,15 @@ import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
 import { namespace } from 'vuex-class'
 import InfiniteLoading, { StateChanger } from 'vue-infinite-loading'
 
-import { tryDicts, mapMaybe } from '@/utils'
+import { deepEquals, tryDicts, mapMaybe } from '@/utils'
 import {
   interfaceButtonVariant,
   bootstrapVariantAttribute,
 } from '@/utils_colors'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialTheme } from '@/utils/glass2'
+import type { CurrentSettings } from '@/state/settings'
+import type { CurrentChanges } from '@/state/staging_changes'
 import { UserView } from '@/components'
 import Errorbox from '@/components/Errorbox.vue'
 import BaseUserView, {
@@ -182,6 +253,11 @@ import BaseUserView, {
   IBaseViewExtra,
 } from '@/components/BaseUserView'
 import FormEntry from '@/components/views/form/FormEntry.vue'
+import type { IInlineForm } from '@/components/views/form/inline_form'
+import {
+  inlineFormHeaderTarget,
+  inlineFormKey,
+} from '@/components/views/form/inline_form'
 import { attrToLink, Link } from '@/links'
 import { ICurrentQueryHistory } from '@/state/query'
 import {
@@ -280,6 +356,9 @@ const settings = namespace('settings')
   useLazyLoad: true,
 })
 @Component({
+  provide(this: UserViewForm) {
+    return { [inlineFormKey]: this.inlineForm }
+  },
   components: {
     FormEntry,
     Errorbox,
@@ -292,6 +371,76 @@ export default class UserViewForm extends mixins<
 >(BaseUserView) {
   @query.State('current') query!: ICurrentQueryHistory | null
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
+  @settings.State('current') currentSettings!: CurrentSettings
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+  private inlineEditing: boolean | null = null
+  private activeField: { key: string; finalize: () => boolean } | null = null
+  readonly inlineFormHeaderTarget = inlineFormHeaderTarget
+
+  get inlineForm(): IInlineForm {
+    return {
+      enabled: () => this.inlinePresentation,
+      editing: () => this.isInlineEditing,
+      isActive: (field) => this.activeField?.key === field,
+      open: (field, finalize) => {
+        if (this.activeField?.key === field) return
+        if (this.activeField && !this.activeField.finalize()) return
+        this.activeField = { key: field, finalize }
+      },
+      close: (field) => {
+        if (this.activeField?.key === field) this.activeField = null
+      },
+    }
+  }
+
+  private get inlinePresentation(): boolean {
+    return (
+      isEditorialTheme(this.currentThemeRef) &&
+      !this.selectionMode &&
+      !this.containsOnlyOneIframe
+    )
+  }
+
+  private get forceInlineEditing(): boolean {
+    return (
+      this.uv.args.args === null ||
+      this.uv.attributes['edit_mode'] === 'always'
+    )
+  }
+
+  private get isInlineEditing(): boolean {
+    if (this.forceInlineEditing) return true
+    if (this.inlineEditing !== null) return this.inlineEditing
+    return !this.currentSettings.getEntry('form_inline_edit', Boolean, true)
+  }
+
+  private get showInlineToolbar(): boolean {
+    if (!this.inlinePresentation) return false
+    const isEditable = (row: IFormExtendedRowCommon | undefined) =>
+      row?.values.some((value) => Boolean(value.info?.field))
+    return Boolean(
+      isEditable(this.firstRow?.row) ||
+        this.newRowsPositions.some((id) => isEditable(this.uv.newRows[id])) ||
+        this.shownRowPositions.some((position) =>
+          isEditable(this.uv.rows?.[position]),
+        ),
+    )
+  }
+
+  private get saveStatus(): string {
+    const changes: CurrentChanges = this.$store.state.staging.current
+    if (changes.isScopeEmpty(this.scope)) return 'all_changes_saved'
+    if (this.currentSubmit !== null) return 'saving_changes'
+    if (this.$store.state.errors.errors.staging?.length) return 'save_failed'
+    return 'unsaved_changes'
+  }
+
+  @Watch('inlinePresentation')
+  private resetInlineEditing() {
+    this.inlineEditing = null
+    this.activeField = null
+  }
+
   private deletedOne = false
   private toBeDeletedRef: RowRef | null = null
 
@@ -998,7 +1147,10 @@ export default class UserViewForm extends mixins<
   }
 
   @Watch('uv')
-  private uvChanged() {
+  private uvChanged(uv: IFormCombinedUserView, oldUv: IFormCombinedUserView) {
+    if (this.inlinePresentation && !deepEquals(uv.args, oldUv.args)) {
+      this.resetInlineEditing()
+    }
     void this.init()
 
     // Select row automatically if saved with a button.
@@ -1102,7 +1254,7 @@ export default class UserViewForm extends mixins<
     return this.$store.state.settings.current.getEntry(
       'form_sub_blocks',
       Boolean,
-      false,
+      isEditorialTheme(this.currentThemeRef),
     )
   }
 

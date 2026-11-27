@@ -35,6 +35,7 @@
     @clear-values="clearValues"
     @popup-opened="$emit('focus')"
     @popup-closed="$emit('blur')"
+    @escape="$emit('escape')"
   />
 </template>
 

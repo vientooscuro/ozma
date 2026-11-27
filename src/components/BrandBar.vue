@@ -103,6 +103,7 @@ import type { IUserViewRef } from '@ozma-io/ozmadb-js/client'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import { homeLink } from '@/utils'
+import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
 import { defaultVariantAttribute } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import type { Button } from '@/components/buttons/buttons'
@@ -115,6 +116,12 @@ import ProfileButton from '@/components/ProfileButton.vue'
 const settings = namespace('settings')
 const query = namespace('query')
 const mainMenu = namespace('mainMenu')
+
+const siblingThemeNames: Partial<Record<string, string>> = {
+  [darkEditorialTheme]: lightEditorialTheme,
+  [lightEditorialTheme]: darkEditorialTheme,
+  'dark-glass': 'light-glass-cool',
+}
 
 // Brand bar (Phase 2 §5): rendered by TopLevelUserView in glass2 themes
 // only. Brand + main-menu category tabs + theme quick-toggle + avatar.
@@ -180,8 +187,7 @@ export default class BrandBar extends Vue {
   get siblingThemeRef(): IThemeRef | null {
     const current = this.currentThemeRef
     if (current === null) return null
-    const targetName =
-      current.name === 'dark-glass' ? 'light-glass-cool' : 'dark-glass'
+    const targetName = siblingThemeNames[current.name] ?? 'dark-glass'
     const themes = this.currentSettings.themes
     if (themes[current.schema]?.[targetName] !== undefined) {
       return { schema: current.schema, name: targetName }
@@ -193,7 +199,8 @@ export default class BrandBar extends Vue {
   }
 
   get themeToggleIcon(): string {
-    return this.currentThemeRef?.name === 'dark-glass'
+    const name = this.currentThemeRef?.name
+    return name === 'dark-glass' || name === darkEditorialTheme
       ? 'light_mode'
       : 'dark_mode'
   }

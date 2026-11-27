@@ -9,6 +9,7 @@ import { namespace } from 'vuex-class'
 import * as monaco from 'monaco-editor'
 
 import { CurrentSettings } from '@/state/settings'
+import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
 
 const tokenRules = (
   keyword: string,
@@ -612,8 +613,15 @@ export default class CodeEditor extends Vue {
     const themeStyleName = this.currentThemeStyleName
     if (themeStyleName === 'light-glass') return 'ozma-light-glass'
     if (themeStyleName === 'light-glass-cool') return 'ozma-light-glass-cool'
-    if (themeStyleName === 'light-glass-warm') return 'ozma-light-glass-warm'
-    if (themeStyleName === 'dark-glass') return 'ozma-dark-glass'
+    if (
+      themeStyleName === 'light-glass-warm' ||
+      themeStyleName === lightEditorialTheme
+    ) {
+      return 'ozma-light-glass-warm'
+    }
+    if (themeStyleName === 'dark-glass' || themeStyleName === darkEditorialTheme) {
+      return 'ozma-dark-glass'
+    }
     if (themeStyleName.endsWith('-glass')) {
       return this.isDarkTheme ? 'ozma-dark-glass' : 'ozma-light-glass'
     }

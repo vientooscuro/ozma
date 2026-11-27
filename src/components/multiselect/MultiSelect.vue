@@ -155,7 +155,7 @@
               @keydown.up="offsetHoveredOption(-1)"
               @keydown.down="offsetHoveredOption(1)"
               @keydown.enter.prevent.stop="filterInputFinished"
-              @keydown.esc.prevent.stop="showPopup = false"
+              @keydown.esc.prevent.stop="onFilterEscape"
               @focus="onFilterInputFocus"
               @mousedown.stop
               @click.stop
@@ -655,6 +655,11 @@ export default class MultiSelect extends Vue {
 
   onFilterInputFocus() {
     this.$emit('focus')
+  }
+
+  onFilterEscape() {
+    this.$emit('escape')
+    this.showPopup = false
   }
 
   @Watch('showPopup', { immediate: true })
