@@ -478,6 +478,20 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 
+  .tabbed-modal > .vm--overlay {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .tabbed-modal > .vm--modal {
+    backface-visibility: visible;
+    will-change: auto;
+
+    .userview-overlay {
+      overscroll-behavior-y: contain;
+    }
+  }
+
   .tabbed-modal > .vm--modal:has(> .header .modal__tab_header.selected .editorial-record-header) {
     --record-max-width: none;
 
