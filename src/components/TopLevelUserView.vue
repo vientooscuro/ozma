@@ -80,6 +80,7 @@
       class="userview-upper-div"
       :class="{
         'editorial-table-page': useEditorialTablePage,
+        'editorial-home-page': useEditorialHomePage,
         'editorial-students-list': useEditorialStudentsList,
       }"
     >
@@ -88,6 +89,7 @@
         type="root"
         :record-view="isFormView"
         :table-view="isTableView"
+        :menu-view="useEditorialHomePage"
         inline-form-scope="root"
         :students-list="useEditorialStudentsList"
         :title="titleOrNewEntry ?? undefined"
@@ -390,13 +392,16 @@ export default class TopLevelUserView extends Vue {
   }
 
   private get navigationButtons(): Button[] {
+    const back: Button = {
+      type: 'callback',
+      icon: 'arrow_back',
+      variant: interfaceButtonVariant,
+      callback: () => this.$router.back(),
+    }
+    if (this.useEditorialHomePage) return [back]
+
     return [
-      {
-        type: 'callback',
-        icon: 'arrow_back',
-        variant: interfaceButtonVariant,
-        callback: () => this.$router.back(),
-      },
+      back,
       {
         type: 'link',
         icon: 'home',
@@ -419,6 +424,16 @@ export default class TopLevelUserView extends Vue {
 
   get useEditorialTablePage(): boolean {
     return this.isTableView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialHomePage(): boolean {
+    const source = this.query?.root.args.source
+    return Boolean(
+      isEditorialTheme(this.currentThemeRef) &&
+      source?.type === 'named' &&
+      source.ref.schema === 'user' &&
+      source.ref.name === 'main',
+    )
   }
 
   get titleOrNewEntry(): string | null {

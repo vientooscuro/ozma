@@ -50,7 +50,10 @@
       :force-show="visible"
       @document-click="onPopupDocumentClick"
     >
-      <div class="popper shadow">
+      <div
+        class="popper shadow"
+        :class="{ 'editorial-argument-popper': editorial }"
+      >
         <div
           class="arguments-editor"
           @keyup.enter="apply"
@@ -168,6 +171,7 @@ export default class ArgumentEditor extends Vue {
     ArgumentName,
     unknown
   > | null
+  @Prop({ type: Boolean, default: false }) editorial!: boolean
 
   @settings.Getter('developmentModeEnabled') developmentModeEnabled!: boolean
 
@@ -429,5 +433,80 @@ export default class ArgumentEditor extends Vue {
 
 .filters-modal ::v-deep > .vm--modal {
   border-radius: 1.25rem;
+}
+
+.editorial-argument-popper.popper {
+  box-shadow: 0 12px 28px -8px rgb(0 0 0 / 20%) !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--text-primary);
+
+  .arguments-editor {
+    gap: 0;
+    width: min(22rem, calc(100vw - 24px));
+    max-height: min(65dvh, 30rem);
+  }
+
+  .container-fluid {
+    min-height: 0;
+    padding: 12px;
+    overscroll-behavior: contain;
+  }
+
+  .container-fluid ::v-deep .row > .col-12:not(:last-child) {
+    margin-bottom: 8px;
+  }
+
+  ::v-deep {
+    .input_container .border-label {
+      top: auto;
+      z-index: auto;
+      margin: 0 0 4px;
+      background: transparent;
+      padding: 0;
+      max-width: 100%;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .input-slot {
+      border-radius: var(--radius-input);
+    }
+
+    .input-slot :is(.form-control, .select-container, .focus-entire) {
+      box-shadow: none !important;
+      border-color: var(--border-subtle) !important;
+      border-radius: var(--radius-input) !important;
+      background: var(--surface-inset) !important;
+      min-height: 32px;
+      color: var(--text-primary);
+      font-size: 13px;
+
+      &:is(:focus, :focus-within) {
+        border-color: var(--border-focus) !important;
+      }
+    }
+  }
+
+  .footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: end;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border-subtle);
+    padding: 8px 12px;
+  }
+
+  .apply-button {
+    margin: 0;
+    border-radius: var(--radius-button);
+    min-height: 32px;
+    width: auto;
+    font-size: 12.5px;
+  }
 }
 </style>

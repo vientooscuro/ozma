@@ -3,18 +3,21 @@
         "en": {
             "add_child_tooplip": "Add child row",
             "edit_cell": "Edit cell",
+            "edit_field": "Edit “{field}”",
             "yes": "Yes",
             "no": "No"
         },
         "ru": {
             "add_child_tooplip": "Добавить подстроку",
             "edit_cell": "Редактировать ячейку",
+            "edit_field": "Редактировать «{field}»",
             "yes": "Да",
             "no": "Нет"
         },
         "es": {
             "add_child_tooplip": "Agregar la  fila secundaria",
             "edit_cell": "Editar celda",
+            "edit_field": "Editar «{field}»",
             "yes": "Sí",
             "no": "No"
         }
@@ -38,7 +41,8 @@
         'table-master-cell': isMasterCell,
         'table-payment-cell': isPaymentCell,
         'table-status-cell': statusTone !== null,
-        'editorial-text-cell': canShowEditorialTextEditor,
+        'editorial-cell': editorial,
+        'editorial-editable-cell': canShowEditorialEditor,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,
         select_fixed: value.extra.selected && column.fixed,
@@ -56,14 +60,16 @@
     @mouseup="$emit('cell-mouseup', $refs.cell, $event)"
     @contextmenu.prevent="$emit('cell-contextmenu', $refs.cell, $event)"
   >
-    <div v-if="value.extra.selected" class="selection-overlay" />
+    <div v-if="!editorial && value.extra.selected" class="selection-overlay" />
     <button
-      v-if="canShowEditorialTextEditor"
+      v-if="canShowEditorialEditor"
       type="button"
       class="editorial-text-cell-pencil"
-      tabindex="-1"
-      :aria-label="$t('edit_cell').toString()"
+      :tabindex="value.extra.cursor ? 0 : -1"
+      :title="editCellLabel"
+      :aria-label="editCellLabel"
       @mousedown.stop
+      @keydown.enter.stop
       @click.stop="$emit('cell-edit')"
     >
       <AppIcon name="edit" aria-hidden="true" />
@@ -344,6 +350,11 @@ const outgoingPayments = new Set([
 const normalizeSemanticValue = (value: unknown) =>
   typeof value === 'string' ? value.trim().toLowerCase() : ''
 
+const amountFormatter = new Intl.NumberFormat('ru-RU', {
+  maximumSignificantDigits: 21,
+  useGrouping: true,
+})
+
 const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
   if (variant.type === 'existing') {
     const className = variant.className.toLowerCase()
@@ -412,40 +423,33 @@ export default class TableCell extends Vue {
     return this.value.info?.field?.fieldType?.type ?? null
   }
 
-  get canShowEditorialTextEditor(): boolean {
+  get canShowEditorialEditor(): boolean {
     if (
       !this.editorial ||
       this.column.type === 'buttons' ||
-      this.getCellAttr('soft_disabled') ||
-      this.getCellAttr('barcode_camera_input')
+      !this.value.info?.field ||
+      this.getCellAttr('soft_disabled')
     ) {
-      return false
-    }
-
-    const fieldType = this.fieldTypeName
-    if (fieldType !== 'string' && fieldType !== 'int' && fieldType !== 'decimal') {
       return false
     }
 
     const control = this.getCellAttr('control')
-    if (
+    return !(
       control === 'user_view' ||
       control === 'static_text' ||
       control === 'static_image' ||
       control === 'buttons' ||
-      control === 'iframe'
-    ) {
-      return false
-    }
-
-    if (fieldType === 'int') return true
-    const textType = this.getCellAttr('text_type')
-    return (
-      textType !== 'multiline' &&
-      textType !== 'codeeditor' &&
-      textType !== 'markdown' &&
-      textType !== 'wysiwyg'
+      control === 'iframe' ||
+      control === 'barcode' ||
+      control === 'qrcode'
     )
+  }
+
+  get editCellLabel(): string {
+    const field = this.$ustOrEmpty(this.column.caption).trim()
+    return field
+      ? this.$t('edit_field', { field }).toString()
+      : this.$t('edit_cell').toString()
   }
 
   get requiredButEmpty() {
@@ -595,12 +599,59 @@ export default class TableCell extends Vue {
     )
   }
 
+  private get signedAmountText(): string | null {
+    const amount = this.value.value
+    const type = this.valueType.type
+    const source = this.uv.args.source
+    if (
+      !this.editorial ||
+      this.column.columnInfo.name !== 'amount' ||
+      (type !== 'int' && type !== 'decimal') ||
+      typeof amount !== 'number' ||
+      !Number.isFinite(amount) ||
+      source.type !== 'named'
+    ) {
+      return null
+    }
+
+    const { schema, name } = source.ref
+    const bonusHistory = schema === 'base' && name === 'contact_loyalty_bonuses'
+    if (!bonusHistory && !this.isPaymentCell) return null
+    if (amount === 0) return '0'
+
+    const outgoing =
+      schema === 'fin' &&
+      name === 'transactions_for_account_table_conn' &&
+      this.accountDirectionIsOutgoing
+    const sign = amount < 0 || outgoing ? '−' : '+'
+    const grouped = amountFormatter
+      .format(Math.abs(amount))
+      .replaceAll('\u00a0', '\u202f')
+    return `${sign}${grouped}`
+  }
+
+  private get accountDirectionIsOutgoing(): boolean {
+    const index = this.uv.info.columns.findIndex(
+      ({ name }) => name === 'direction',
+    )
+    const direction = this.row.values[index]
+    return (
+      direction !== undefined &&
+      outgoingPayments.has(
+        normalizeSemanticValue(direction.pun ?? currentValue(direction)),
+      )
+    )
+  }
+
   get valueHtml() {
-    return formatValueToHtml(this.valueType, this.value, {
-      getCellAttr: (name) => this.getCellAttr(name),
-      columnAttributeMappings:
-        this.uv.columnAttributeMappings[this.columnIndex],
-    })
+    return (
+      this.signedAmountText ??
+      formatValueToHtml(this.valueType, this.value, {
+        getCellAttr: (name) => this.getCellAttr(name),
+        columnAttributeMappings:
+          this.uv.columnAttributeMappings[this.columnIndex],
+      })
+    )
   }
 
   get studentsSurnameLink() {
@@ -1014,13 +1065,12 @@ export default class TableCell extends Vue {
   font-size: 0.875rem;
   user-select: none;
 
-  &.cursor {
+  &.cursor:not(.editorial-cell) {
     box-shadow:
       inset 2px 2px 0 var(--FocusBorderColor),
       inset -2px -2px 0 var(--FocusBorderColor);
   }
-  &.cursor,
-  &.selected {
+  &:is(.cursor, .selected):not(.editorial-cell) {
     border-bottom-color: var(--FocusBorderColor);
   }
 }
@@ -1046,11 +1096,6 @@ export default class TableCell extends Vue {
 
 .table-td.cell-alpha-blur > .td-content,
 .table-td.fixed-cell > .td-content {
-  position: relative;
-  z-index: 1;
-}
-
-.editorial-text-cell > .td-content {
   position: relative;
   z-index: 1;
 }
@@ -1083,7 +1128,13 @@ export default class TableCell extends Vue {
   }
 }
 
-.editorial-text-cell:is(:hover, :focus-within, .cursor) {
+.editorial-cell:is(.cursor, .selected),
+.editorial-editable-cell:is(:hover, :focus-within) {
+  > .td-content {
+    position: relative;
+    z-index: 1;
+  }
+
   &::after {
     position: absolute;
     inset: 3px 5px;
@@ -1092,7 +1143,17 @@ export default class TableCell extends Vue {
     pointer-events: none;
     content: '';
   }
+}
 
+.editorial-cell.selected::after {
+  background: color-mix(in srgb, var(--accent-500) 12%, var(--surface-inset));
+}
+
+.editorial-cell.cursor::after {
+  background: var(--surface-inset);
+}
+
+.editorial-editable-cell:is(:hover, :focus-within, .cursor) {
   > .td-content {
     padding-inline-start: 18px;
   }

@@ -32,6 +32,7 @@
         'editorial-table-header': useEditorialTableLayout,
         'editorial-table-header--modal':
           useEditorialTableLayout && type === 'modal',
+        'editorial-menu-header': menuView,
         'glass2-root': useGlass2RootLayout,
         'editorial-record-header': useEditorialRecordLayout,
         'editorial-v2-record-header': useEditorialV2RecordLayout,
@@ -41,7 +42,7 @@
       },
     ]"
   >
-    <template v-if="useEditorialTableLayout">
+    <template v-if="useEditorialTableLayout || menuView">
       <div class="editorial-table-heading">
         <div class="editorial-table-heading-main">
           <div
@@ -99,7 +100,7 @@
           <slot name="right-slot" />
         </div>
       </div>
-      <div class="editorial-table-toolbar">
+      <div v-if="useEditorialTableLayout" class="editorial-table-toolbar">
         <SearchPanel
           v-if="isEnableFilter"
           class="editorial-table-search"
@@ -113,6 +114,7 @@
         <ArgumentEditor
           v-if="argumentEditorProps && hasEditableArguments"
           ref="tableArgumentEditor"
+          editorial
           :userView="argumentEditorProps.userView"
           :applyArguments="argumentEditorProps.applyArguments"
           :initialArgumentsSnapshot="
@@ -481,6 +483,7 @@ export default class HeaderPanel extends Vue {
     | undefined
   @Prop({ type: Boolean, default: false }) recordView!: boolean
   @Prop({ type: Boolean, default: false }) tableView!: boolean
+  @Prop({ type: Boolean, default: false }) menuView!: boolean
   @Prop({ type: Boolean, default: false }) studentsList!: boolean
   @Prop({ type: String }) inlineFormScope!: string | undefined
   // Glass2 page header extras (§4); ignored by the legacy branch.
@@ -686,6 +689,7 @@ export default class HeaderPanel extends Vue {
       isGlass2Theme(this.currentThemeRef) &&
       this.type === 'root' &&
       !this.useEditorialTableLayout &&
+      !this.menuView &&
       !this.useEditorialRecordLayout
     )
   }

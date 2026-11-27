@@ -41,7 +41,7 @@ html[data-theme-style='dark-glass-editorial'] {
     align-items: center;
     gap: 6px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-input);
     background: var(--table-status-fill) !important;
     padding: 1px 9px 1px 8px !important;
     max-width: 100%;

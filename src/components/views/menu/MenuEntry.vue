@@ -1,5 +1,13 @@
 <template>
-  <b-col :md="entry.size || 12" class="menu-item-column">
+  <b-col
+    :md="entry.size || 12"
+    class="menu-item-column"
+    :class="{
+      'menu-item-column--editorial': editorialHome,
+      'menu-item-column--editorial-group':
+        editorialHome && entry.content && !$ustOrEmpty(entry.name),
+    }"
+  >
     <template v-if="entry.content">
       <div
         :class="[
@@ -14,7 +22,11 @@
           },
         ]"
       >
-        <MenuHeading :level="level + 1">
+        <MenuHeading
+          v-if="!editorialHome || $ustOrEmpty(entry.name)"
+          :level="level + 1"
+          class="menu-category-heading"
+        >
           <span
             class="menu-header menuHeader-variant menuHeader-local-variant"
             :title="$ustOrEmpty(entry.name)"
@@ -34,6 +46,7 @@
             :key="index"
             :entry="subEntry"
             :level="level + 1"
+            :editorial-home="editorialHome"
             @goto="$emit('goto', $event)"
           />
         </b-row>
@@ -55,7 +68,7 @@
           v-else
           class="icon"
           :class="{ 'no-icon': !entry.icon }"
-          :name="entry.icon || 'chevron_right'"
+          :name="entry.icon || (editorialHome ? 'table' : 'chevron_right')"
         />
         <span class="name" :title="$ustOrEmpty(entry.name)">
           {{ $ustOrEmpty(entry.name) }}
@@ -73,6 +86,12 @@
         >
           {{ entry.badge.value }}
         </b-badge>
+        <AppIcon
+          v-if="editorialHome"
+          class="editorial-menu-chevron"
+          name="chevron_right"
+          aria-hidden="true"
+        />
       </OzmaLink>
     </template>
   </b-col>
@@ -120,6 +139,7 @@ const scaleFactor = 0.85
 export default class MenuEntry extends Vue {
   @Prop({ type: Number, required: false, default: 0 }) level!: number
   @Prop({ type: Object, required: true }) entry!: MenuValue
+  @Prop({ type: Boolean, default: false }) editorialHome!: boolean
 
   get titleStyle(): { fontSize: string } {
     if (this.level > 0) {
@@ -306,5 +326,135 @@ export default class MenuEntry extends Vue {
     background: var(--badge-backgroundColor) !important;
     color: var(--badge-foregroundColor) !important;
   }
+}
+
+#app .menu-item-column--editorial {
+  --menu-heading-tint: var(--editorial-section-blue);
+  --menu-heading-accent: var(--link);
+
+  display: block;
+  padding: 0;
+  min-width: 0;
+  max-width: none;
+
+  &:nth-child(4n + 2) {
+    --menu-heading-tint: var(--editorial-section-teal);
+    --menu-heading-accent: var(--accent-500);
+  }
+
+  &:nth-child(4n + 3) {
+    --menu-heading-tint: var(--editorial-section-amber);
+    --menu-heading-accent: var(--warning);
+  }
+
+  &:nth-child(4n + 4) {
+    --menu-heading-tint: var(--editorial-section-violet);
+    --menu-heading-accent: var(--purple);
+  }
+
+  > .menu_category_block:not(.menu-block-untitled) {
+    margin: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--surface-card);
+    padding: 0;
+    height: auto;
+  }
+
+  .menu-category-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--menu-heading-tint);
+    padding: 8px 12px;
+    min-height: 36px;
+
+    &::before {
+      flex: none;
+      border-radius: 2px;
+      background: var(--menu-heading-accent);
+      width: 6px;
+      height: 6px;
+      content: '';
+    }
+  }
+
+  .menu-header {
+    color: var(--text-primary);
+    font-weight: 650;
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .menu_category_block:not(.menu-block-untitled) > .menu_entries {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 5px !important;
+  }
+
+  > .menu-entry {
+    gap: 8px;
+    margin: 0;
+    border-radius: var(--radius-input);
+    padding: 5px 7px;
+    min-height: 33px;
+
+    > .icon {
+      display: inline-grid;
+      flex: 0 0 20px;
+      place-items: center;
+      font-size: 15px;
+      line-height: 1;
+      text-align: center;
+    }
+
+    > .name {
+      flex: 1 1 auto;
+      margin: 0;
+      min-width: 0;
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    > .badge {
+      flex-shrink: 0;
+      margin-inline-start: 0 !important;
+      border-radius: var(--radius-input);
+      padding: 2px 5px;
+      min-width: 19px;
+      font-size: 11px;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    > .editorial-menu-chevron {
+      flex: none;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+  }
+}
+
+#app .menu-item-column--editorial-group,
+#app .menu-item-column--editorial-group > .menu_category_block,
+#app .menu-item-column--editorial-group > .menu_category_block > .menu_entries {
+  display: contents;
 }
 </style>

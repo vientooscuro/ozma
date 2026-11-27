@@ -193,26 +193,21 @@ export default class TableCellEdit extends Vue {
   }
 }
 
-.table-cell-edit:has(> .form-control--editorial-table-text) {
+.editorial-table > .table-cell-edit {
   align-items: center;
-  border: 0 !important;
-  background: var(--surface-card);
   box-shadow: none;
+  border: 0 !important;
+  border-radius: 8px;
+  background: var(--surface-card);
   padding: 3px 5px;
-  width: var(--table-cell-edit-width);
-  min-width: 0;
 
-  ::v-deep .input-slot .input-group:not(.select-container) {
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 5px;
+  ::v-deep .input-slot :is(.input-group, .select-container, .textarea-field_cell-edit) {
+    box-shadow: none !important;
     border: 1px solid var(--border-subtle) !important;
     border-radius: 6px;
     background: var(--surface-inset) !important;
-    box-shadow: none;
-    padding-inline-start: 8px;
 
-    &:focus-within {
+    &:is(:focus, :focus-within) {
       border-color: color-mix(
         in srgb,
         var(--border-focus) 45%,
@@ -221,22 +216,9 @@ export default class TableCellEdit extends Vue {
     }
   }
 
-  ::v-deep .form-control.input-field {
-    background: transparent !important;
-    padding: 5px 8px 5px 0 !important;
-    min-width: 0;
-    height: auto;
-    min-height: 28px !important;
-    color: var(--text-primary) !important;
-    font-weight: 500;
-    font-size: 13px !important;
-    line-height: 1.35;
-  }
-
-  ::v-deep .table-text-editor-pencil {
-    flex: 0 0 auto;
-    color: var(--text-muted);
-    font-size: 13px;
+  ::v-deep .input-slot .textarea-field_cell-edit {
+    padding: 6px 8px;
+    width: 100%;
   }
 
   ::v-deep .indicator-container.cell-edit {
@@ -249,6 +231,38 @@ export default class TableCellEdit extends Vue {
     width: 8px;
     height: 8px;
     pointer-events: none;
+  }
+}
+
+.editorial-table > .table-cell-edit:has(
+  > :is(.form-control--editorial-table-text, .form-control--editorial-table-calendar)
+) {
+  width: var(--table-cell-edit-width);
+  min-width: 0;
+
+  ::v-deep .input-slot .input-group {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    padding-inline-start: 8px;
+  }
+
+  ::v-deep .form-control:is(.input-field, .calendar-input) {
+    background: transparent !important;
+    padding: 5px 8px 5px 0 !important;
+    min-width: 0;
+    height: auto;
+    min-height: 28px !important;
+    color: var(--text-primary) !important;
+    font-weight: 500;
+    font-size: 13px !important;
+    line-height: 1.35;
+  }
+
+  ::v-deep :is(.table-text-editor-pencil, .calendar-icon .material-icons) {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 14px;
   }
 }
 </style>

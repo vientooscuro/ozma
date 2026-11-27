@@ -584,7 +584,7 @@ export default class InlineField extends Vue {
   padding: 6px 0;
   min-width: 0;
   color: var(--inline-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.35;
 }
 
@@ -681,7 +681,7 @@ export default class InlineField extends Vue {
   min-width: 0;
   color: var(--cell-foregroundColor, var(--text-primary));
   font-weight: 500;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
   text-align: end;
 
@@ -752,7 +752,7 @@ export default class InlineField extends Vue {
     padding: 6px 8px !important;
     min-height: 32px !important;
     font-weight: 500;
-    font-size: 13px !important;
+    font-size: 14px !important;
     line-height: 1.35;
   }
 }
@@ -831,7 +831,7 @@ export default class InlineField extends Vue {
   background: var(--surface-inset);
   padding: 1px 4px;
   color: var(--editorial-readonly, var(--inline-muted));
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -848,7 +848,7 @@ export default class InlineField extends Vue {
   padding: 0 8px;
   width: 100%;
   min-height: 32px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .inline-field-switch button.inline-field-switch-toggle {
@@ -885,7 +885,7 @@ export default class InlineField extends Vue {
   grid-column: 2;
   padding: 2px 0 4px;
   color: var(--danger, var(--FailColor));
-  font-size: 12px;
+  font-size: 13px;
 
   .inline-field--long & {
     grid-column: 1;
@@ -929,7 +929,7 @@ export default class InlineField extends Vue {
     display: block;
     grid-column: 1 / -1;
     color: var(--inline-muted);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.35;
   }
 

@@ -26,7 +26,7 @@
         disabled: disabled,
       },
     ]"
-    :style="{ minWidth: isCellEdit ? '10rem' : undefined }"
+    :style="{ minWidth: isCellEdit && !editorialCell ? '10rem' : undefined }"
   >
     <popper
       ref="popup"
@@ -53,7 +53,7 @@
       <div slot="reference" class="calendar_container" @click="openPopup">
         <!-- eslint-enable vue/no-deprecated-slot-attribute -->
         <div class="main-input">
-          <b-input-group class="focus-entire">
+          <b-input-group :class="{ 'focus-entire': !editorialCell }">
             <b-input
               ref="control"
               type="text"
@@ -160,6 +160,7 @@ export default class Calendar extends Vue {
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
   @Prop({ type: String }) backgroundColor!: string
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
+  @Prop({ type: Boolean, default: false }) editorialCell!: boolean
 
   private isPopupOpen = false
   private documentMouseDownHandler = (event: MouseEvent) =>

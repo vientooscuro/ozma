@@ -22,11 +22,20 @@
   <div
     :class="[
       'menu_container',
-      { menu_container__centered: isCentered, 'is-mobile': $isMobile },
+      {
+        menu_container__centered: isCentered && !editorialHome,
+        'editorial-home': editorialHome,
+        'is-mobile': $isMobile,
+      },
     ]"
   >
     <b-container class="menu-b-container">
-      <b-row :class="[{ 'justify-content-center': isCentered }]">
+      <b-row
+        :class="{
+          'justify-content-center': isCentered && !editorialHome,
+          'editorial-home-grid': editorialHome,
+        }"
+      >
         <b-col v-if="typeof entriesOrError === 'string'" cols="12">
           <span>
             {{ entriesOrError }}
@@ -37,6 +46,7 @@
           v-else
           :key="index"
           :entry="entry"
+          :editorial-home="editorialHome"
           @goto="$emit('goto', $event)"
         />
       </b-row>
@@ -47,6 +57,7 @@
 <script lang="ts">
 import { Component } from 'vue-property-decorator'
 import { mixins } from 'vue-class-component'
+import { namespace } from 'vuex-class'
 import * as R from 'ramda'
 
 import { tryDicts, mapMaybe } from '@/utils'
@@ -54,6 +65,8 @@ import {
   colorVariantFromAttribute,
   bootstrapVariantAttribute,
 } from '@/utils_colors'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialTheme } from '@/utils/glass2'
 import { UserView } from '@/components'
 import BaseUserView, { EmptyBaseUserView } from '@/components/BaseUserView'
 import MenuEntry, {
@@ -65,11 +78,25 @@ import { attrToLink, IAttrToLinkOpts } from '@/links'
 import { currentValue, valueToPunnedText } from '@/user_views/combined'
 import { rawToUserString, UserString } from '@/state/translations'
 
+const settings = namespace('settings')
+
 @UserView()
 @Component({ components: { MenuEntry } })
 export default class UserViewMenu extends mixins<EmptyBaseUserView>(
   BaseUserView,
 ) {
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+
+  private get editorialHome(): boolean {
+    const source = this.uv.args.source
+    return (
+      isEditorialTheme(this.currentThemeRef) &&
+      source.type === 'named' &&
+      source.ref.schema === 'user' &&
+      source.ref.name === 'main'
+    )
+  }
+
   get linkOpts(): IAttrToLinkOpts {
     return {
       homeSchema: this.uv.homeSchema ?? undefined,
@@ -293,6 +320,46 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
   @media screen and (max-width: 575px) {
     .menu_container {
       margin-top: 0;
+    }
+  }
+}
+
+#app .editorial-home {
+  padding: 8px 24px 24px;
+  width: 100%;
+
+  .menu-b-container {
+    width: 100%;
+  }
+
+  .editorial-home-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+    margin: 0;
+  }
+
+  @media (width < 1200px) {
+    .editorial-home-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 920px) {
+    padding-inline: 16px;
+
+    .editorial-home-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 600px) {
+    padding-inline: 12px;
+
+    .editorial-home-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
     }
   }
 }

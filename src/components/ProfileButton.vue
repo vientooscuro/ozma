@@ -137,7 +137,9 @@
     <button
       slot="reference"
       type="button"
-      class="material-button rounded-circle clear-option-button"
+      class="profile-trigger material-button rounded-circle clear-option-button"
+      :aria-label="$t('account').toString()"
+      :aria-expanded="show ? 'true' : 'false'"
       :style="{ padding: 0 }"
       @click.capture="show = !show"
     >

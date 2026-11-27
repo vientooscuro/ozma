@@ -38,7 +38,10 @@
 
 <template>
   <div
-    :class="{ 'form-control--editorial-table-text': editorialTableText }"
+    :class="{
+      'form-control--editorial-table-text': editorialTableText,
+      'form-control--editorial-table-calendar': editorialTableCalendar,
+    }"
     style="width: 100%"
   >
     <InputSlot
@@ -120,6 +123,7 @@
           :value="editorValue"
           :autofocus="autofocus || iSlot.autofocus"
           :is-cell-edit="isCellEdit"
+          :editorial-cell="editorialTableCalendar"
           :show-time="inputType.showTime"
           :time-step="inputType.timeStep ? inputType.timeStep : undefined"
           :time-default="
@@ -812,11 +816,18 @@ export default class FormControl extends Vue {
 
   get editorialTableText(): boolean {
     return (
-      this.isCellEdit &&
-      isEditorialTheme(this.currentThemeRef) &&
+      this.isEditorialCellEdit &&
       this.inputType.name === 'text' &&
       !this.isQRCodeInput
     )
+  }
+
+  get editorialTableCalendar(): boolean {
+    return this.isEditorialCellEdit && this.inputType.name === 'calendar'
+  }
+
+  private get isEditorialCellEdit(): boolean {
+    return this.isCellEdit && isEditorialTheme(this.currentThemeRef)
   }
 
   get hideRequiredAndDisabledIcons() {

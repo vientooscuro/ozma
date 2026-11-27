@@ -198,25 +198,36 @@
           right
           no-caret
           boundary="viewport"
+          :popper-opts="{
+            positionFixed: true,
+            modifiers: {
+              offset: { offset: '0, 6' },
+              preventOverflow: { padding: 12 },
+            },
+          }"
         >
           <template #button-content>
             <AppIcon name="view_column" />
             {{ $t('editorial_columns') }}
           </template>
-          <b-dropdown-form>
-            <b-form-checkbox
+          <b-dropdown-form class="editorial-column-options">
+            <label
               v-for="index in availableColumns"
               :key="index"
-              :checked="columns[index].visible"
-              :disabled="
-                (useEditorialStudentsList &&
-                  columns[index].columnInfo.name === 'last_name') ||
-                (columns[index].visible && columnIndexes.length === 1)
-              "
-              @change="setColumnVisible(index, $event)"
+              class="editorial-column-option"
             >
-              {{ $ustOrEmpty(columns[index].caption) }}
-            </b-form-checkbox>
+              <input
+                type="checkbox"
+                :checked="columns[index].visible"
+                :disabled="
+                  (useEditorialStudentsList &&
+                    columns[index].columnInfo.name === 'last_name') ||
+                  (columns[index].visible && columnIndexes.length === 1)
+                "
+                @change="setColumnVisible(index, !columns[index].visible)"
+              />
+              <span>{{ $ustOrEmpty(columns[index].caption) }}</span>
+            </label>
           </b-dropdown-form>
         </b-dropdown>
       </portal>
@@ -5545,7 +5556,7 @@ tr {
   width: var(--technical-column-width);
 }
 
-.table-wrapper:not(.multiple-cells-selected) ::v-deep {
+.table-wrapper:not(.multiple-cells-selected, .editorial-table) ::v-deep {
   .table-td.selected {
     box-shadow:
       inset 2px 2px 0 var(--FocusBorderColor),
