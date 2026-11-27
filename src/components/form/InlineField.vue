@@ -896,6 +896,105 @@ export default class InlineField extends Vue {
   display: none;
 }
 
+.view-form--editorial-create {
+  .inline-field:not(:where(.view-form--editorial-create .view-form *)) {
+    gap: 4px 12px;
+    border-bottom: 0;
+    padding-block: 3px;
+
+    &:not(.inline-field--long) {
+      grid-template-columns: clamp(7rem, 35%, 12rem) minmax(0, 1fr);
+
+      @container editorial-record (width < 480px) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    &.inline-field--long {
+      padding-block: 7px;
+    }
+
+    .inline-field-caption {
+      padding-block: 0;
+      color: var(--text-secondary);
+    }
+
+    .inline-field-content {
+      border-radius: var(--radius-input);
+      color: var(--text-primary);
+    }
+
+    .inline-field-content.cell-local-variant {
+      background-color: transparent !important;
+    }
+
+    &.inline-field--editing .inline-field-content.cell-local-variant {
+      align-items: center;
+      gap: 4px;
+      box-shadow: none;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--surface-inset) !important;
+      padding: 0 8px;
+      min-height: 34px;
+
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--border-default);
+        }
+      }
+    }
+
+    .inline-field-value {
+      justify-content: start;
+      padding-inline: 2px;
+      text-align: start;
+    }
+
+    &.inline-field--editable .inline-field-value {
+      color: var(--text-primary);
+    }
+
+    &.inline-field--missing .inline-field-value--empty {
+      color: var(--editorial-required, var(--warning));
+    }
+
+    &.inline-field--editable .inline-field-link {
+      color: var(--link);
+    }
+
+    .inline-field-pencil {
+      position: static;
+      order: 1;
+      opacity: 1;
+      width: 24px;
+      pointer-events: auto;
+    }
+
+    .inline-field-switch {
+      justify-content: start;
+      padding-inline: 2px;
+    }
+
+    .inline-field-editor {
+      ::v-deep .form-control {
+        color: var(--text-primary);
+      }
+
+      ::v-deep .calendar-icon {
+        border: 0;
+        background-color: transparent !important;
+        color: var(--text-muted);
+      }
+    }
+
+    @container editorial-record (width < 480px) {
+      .inline-field-error {
+        grid-column: 1;
+      }
+    }
+  }
+}
+
 .editorial-student-v2,
 .editorial-student-marketing {
   .inline-field {

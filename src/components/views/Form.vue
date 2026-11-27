@@ -68,6 +68,10 @@
       { 'animations-disabled': !uiAnimationsEnabled },
       { 'has-full-width-nested-userview': hasFullWidthNestedUserView },
       { 'view-form--editorial-record': inlinePresentation && isRoot },
+      {
+        'view-form--editorial-create':
+          inlinePresentation && isRoot && uv.args.args === null,
+      },
       { 'editorial-student-v2': editorialStudentV2 },
       { 'editorial-student-marketing': editorialStudentMarketing },
     ]"

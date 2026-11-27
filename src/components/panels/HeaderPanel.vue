@@ -4,19 +4,22 @@
     "shared_section": "Shared section", "student_history": "Change history",
     "students": "Students", "students_import": "Import", "student_create": "New student",
     "students_more": "More actions", "breadcrumb": "Breadcrumbs",
-    "students_remove_filter": "Remove filter {label}", "yes": "yes", "no": "no"
+    "students_remove_filter": "Remove filter {label}", "yes": "yes", "no": "no",
+    "save_record": "Save", "saving_record": "Saving…"
   },
   "ru": {
     "shared_section": "общий блок", "student_history": "История изменений",
     "students": "Студенты", "students_import": "Импорт", "student_create": "Новый студент",
     "students_more": "Ещё действия", "breadcrumb": "Хлебные крошки",
-    "students_remove_filter": "Убрать фильтр «{label}»", "yes": "да", "no": "нет"
+    "students_remove_filter": "Убрать фильтр «{label}»", "yes": "да", "no": "нет",
+    "save_record": "Сохранить", "saving_record": "Сохранение…"
   },
   "es": {
     "shared_section": "Sección compartida", "student_history": "Historial de cambios",
     "students": "Estudiantes", "students_import": "Importar", "student_create": "Nuevo estudiante",
     "students_more": "Más acciones", "breadcrumb": "Ruta de navegación",
-    "students_remove_filter": "Quitar filtro {label}", "yes": "sí", "no": "no"
+    "students_remove_filter": "Quitar filtro {label}", "yes": "sí", "no": "no",
+    "save_record": "Guardar", "saving_record": "Guardando…"
   }
 }
 </i18n>
@@ -35,6 +38,7 @@
         'editorial-menu-header': menuView,
         'glass2-root': useGlass2RootLayout,
         'editorial-record-header': useEditorialRecordLayout,
+        'editorial-record-header--create': useEditorialCreateLayout,
         'editorial-v2-record-header': useEditorialV2RecordLayout,
         'editorial-v2-record-header--admin':
           useEditorialV2RecordLayout && editorialRecordKind === 'admin',
@@ -208,6 +212,17 @@
           :buttons="editorialUtilityButtons"
           @goto="$emit('goto', $event)"
         />
+        <b-button
+          v-if="useEditorialCreateLayout"
+          type="button"
+          class="editorial-create-save editorial-panel-primary"
+          variant="primary"
+          :disabled="savingRecord"
+          @click.stop="$emit('save')"
+        >
+          <AppIcon name="save" aria-hidden="true" />
+          {{ $t(savingRecord ? 'saving_record' : 'save_record') }}
+        </b-button>
         <slot name="right-slot" />
       </div>
       <portal-target
@@ -482,6 +497,8 @@ export default class HeaderPanel extends Vue {
     | 'component'
     | undefined
   @Prop({ type: Boolean, default: false }) recordView!: boolean
+  @Prop({ type: Boolean, default: false }) createRecord!: boolean
+  @Prop({ type: Boolean, default: false }) savingRecord!: boolean
   @Prop({ type: Boolean, default: false }) tableView!: boolean
   @Prop({ type: Boolean, default: false }) menuView!: boolean
   @Prop({ type: Boolean, default: false }) studentsList!: boolean
@@ -696,6 +713,10 @@ export default class HeaderPanel extends Vue {
 
   get useEditorialRecordLayout(): boolean {
     return this.recordView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialCreateLayout(): boolean {
+    return this.useEditorialRecordLayout && this.createRecord
   }
 
   get useEditorialV2RecordLayout(): boolean {

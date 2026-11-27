@@ -153,6 +153,10 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 
+  .userview-upper-div:has(> .editorial-record-header--create) {
+    --record-max-width: 1200px;
+  }
+
   .editorial-record-header,
   .view-form--editorial-record {
     --record-gutter: clamp(16px, 4%, 32px);
@@ -214,13 +218,22 @@ html[data-theme-style='dark-glass-editorial'] {
       padding-block: 12px 8px;
 
       .editorial-panel-actions {
-        flex-basis: 100%;
+        flex-basis: var(--record-action-basis, 100%);
       }
 
       .editorial-panel-primary {
         order: -1;
       }
     }
+  }
+
+  .editorial-record-header--create.header-panel {
+    --record-heading-basis: 185px;
+    --record-action-basis: auto;
+    --record-action-gap: 8px;
+    --record-action-justify: end;
+
+    padding-block: 12px;
   }
 
   .editorial-panel-heading {
@@ -232,7 +245,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .editorial-record-header .editorial-panel-heading {
-    flex-basis: 244px;
+    flex-basis: var(--record-heading-basis, 244px);
     gap: 6px;
   }
 
@@ -277,6 +290,8 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .editorial-panel-actions {
     flex: 0 1 auto;
+    justify-content: var(--record-action-justify, normal);
+    gap: var(--record-action-gap, 4px);
     max-width: 100%;
 
     .buttons-panel {
@@ -331,6 +346,15 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .editorial-panel-secondary .button-caption,
   .editorial-panel-primary .button-caption {
+    font-weight: 600;
+  }
+
+  .editorial-panel-actions .editorial-create-save {
+    --panel-action-size: 32px;
+    --panel-action-font: 13px;
+
+    display: inline-flex;
+    align-items: center;
     font-weight: 600;
   }
 
@@ -463,6 +487,20 @@ html[data-theme-style='dark-glass-editorial'] {
     > .content,
     > .header .modal__tab_header.selected {
       background: var(--bg-app) !important;
+    }
+  }
+
+  .tabbed-modal > .vm--modal:has(> .header .modal__tab_header.selected .editorial-record-header--create) {
+    --record-max-width: 1200px;
+  }
+
+  &:has(.modal__tab_header.selected .editorial-record-header--create)
+    .main-div > .save-cluster,
+  &:not(:has(.vm--modal))
+    .main-div:has(> .userview-upper-div > .editorial-record-header--create)
+    > .save-cluster {
+    :is(.save-button, .saving-indicator) {
+      display: none;
     }
   }
 

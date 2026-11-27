@@ -54,6 +54,7 @@
     ]"
     :data-students-column="studentsList ? column.columnInfo.name : undefined"
     :data-payment-direction="paymentDirection"
+    :data-amount-sign="amountSign"
     @click="$emit('cell-click', $refs.cell, $event)"
     @mousedown="$emit('cell-mousedown', $refs.cell, $event)"
     @mouseover="$emit('cell-mouseover', $refs.cell, $event)"
@@ -234,6 +235,7 @@ import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
+import { getNumberFormatter } from '@/utils'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
@@ -599,13 +601,12 @@ export default class TableCell extends Vue {
     )
   }
 
-  private get signedAmountText(): string | null {
+  private get signedAmount(): number | null {
     const amount = this.value.value
     const type = this.valueType.type
     const source = this.uv.args.source
     if (
       !this.editorial ||
-      this.column.columnInfo.name !== 'amount' ||
       (type !== 'int' && type !== 'decimal') ||
       typeof amount !== 'number' ||
       !Number.isFinite(amount) ||
@@ -615,18 +616,47 @@ export default class TableCell extends Vue {
     }
 
     const { schema, name } = source.ref
-    const bonusHistory = schema === 'base' && name === 'contact_loyalty_bonuses'
-    if (!bonusHistory && !this.isPaymentCell) return null
-    if (amount === 0) return '0'
+    const column = this.column.columnInfo.name
+    const field = this.value.info?.fieldRef.name
+    if (schema === 'base' && name === 'contact_loyalty_bonuses') {
+      return column === 'value' || column === 'amount' || field === 'value'
+        ? amount
+        : null
+    }
 
+    if (!this.isPaymentCell || (column !== 'amount' && field !== 'amount'))
+      return null
+    if (amount <= 0) return amount
     const outgoing =
-      schema === 'fin' &&
-      name === 'transactions_for_account_table_conn' &&
-      this.accountDirectionIsOutgoing
-    const sign = amount < 0 || outgoing ? '−' : '+'
-    const grouped = amountFormatter
-      .format(Math.abs(amount))
-      .replaceAll('\u00a0', '\u202f')
+      (name === 'transactions_for_account_table_conn' &&
+        this.accountDirectionIsOutgoing) ||
+      (name === 'transactions_for_contact_table_conn' &&
+        (this.getCellAttr('option_variant') === 'amount_outcome' ||
+          this.getCellAttr('cell_color') === 'amount_outcome'))
+    return outgoing ? -amount : amount
+  }
+
+  get amountSign(): 'negative' | 'positive' | 'zero' | null {
+    const amount = this.signedAmount
+    if (amount === null) return null
+    if (amount === 0) return 'zero'
+    return amount < 0 ? 'negative' : 'positive'
+  }
+
+  private get signedAmountText(): string | null {
+    const amount = this.signedAmount
+    if (amount === null) return null
+    if (amount === 0) return '0'
+    const sign = amount < 0 ? '−' : '+'
+    const fractionDigits = this.getCellAttr('fraction_digits')
+    const formatter =
+      typeof fractionDigits === 'number' &&
+      Number.isInteger(fractionDigits) &&
+      fractionDigits >= 0 &&
+      fractionDigits <= 20
+        ? getNumberFormatter('ru', fractionDigits)
+        : amountFormatter
+    const grouped = formatter.format(Math.abs(amount))
     return `${sign}${grouped}`
   }
 

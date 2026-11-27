@@ -49,6 +49,8 @@
       <HeaderPanel
         :type="'modal'"
         :record-view="isFormView"
+        :create-record="view.args.args === null"
+        :saving-record="savingRecord"
         :table-view="isTableView"
         :inline-form-scope="uid"
         :title="titleOrNewEntry ?? undefined"
@@ -61,6 +63,7 @@
         :record-count="rowCount"
         @update:filter-string="filterString = $event"
         @goto="$emit('goto', $event)"
+        @save="$emit('save')"
       >
         <template #left-slot>
           <ButtonsPanel
@@ -152,6 +155,7 @@ export default class ModalUserView extends Vue {
   @Prop({ type: Boolean, default: false }) selectionMode!: boolean
   @Prop({ type: Object, required: true }) view!: IQuery
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
+  @Prop({ type: Boolean, default: false }) savingRecord!: boolean
 
   private title: UserString | null = null
   private buttons: Button[] = []

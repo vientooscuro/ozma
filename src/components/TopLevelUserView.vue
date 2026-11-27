@@ -67,10 +67,12 @@
         is-root
         :view="window.query"
         :autofocus="query.selectedWindow === window.key"
+        :saving-record="savingInProgress || Boolean(autoSaveInProgress)"
         @close="closeWindow(window.key)"
         @goto-previous="goBack(window.key)"
         @go-back="$router.back()"
         @goto="push({ ...$event, key: window.key })"
+        @save="saveView"
       />
     </template>
 
@@ -88,6 +90,8 @@
         class="header-panel"
         type="root"
         :record-view="isFormView"
+        :create-record="query.root.args.args === null"
+        :saving-record="savingInProgress || Boolean(autoSaveInProgress)"
         :table-view="isTableView"
         :menu-view="useEditorialHomePage"
         inline-form-scope="root"
@@ -103,6 +107,7 @@
         :record-count="rowCount"
         @update:filter-string="replaceSearch({ key: null, search: $event })"
         @goto="push({ ...$event, key: null })"
+        @save="saveView"
       >
         <template #left-slot>
           <ButtonsPanel

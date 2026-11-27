@@ -566,3 +566,30 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 }
+
+#app:is(
+    [data-theme-style='light-glass-editorial'],
+    [data-theme-style='dark-glass-editorial']
+  )
+  .editorial-table td[data-amount-sign] {
+  --signed-amount-color: var(--text-primary);
+
+  &[data-amount-sign='positive'] {
+    --signed-amount-color: var(--editorial-table-positive);
+  }
+
+  &[data-amount-sign='negative'] {
+    --signed-amount-color: var(--danger);
+  }
+
+  .td-content :is(.cell-text, .reference-option) {
+    border: 0;
+    background: transparent !important;
+    padding: 0;
+    color: var(--signed-amount-color);
+
+    > :is(.text, .reference-text) {
+      color: inherit;
+    }
+  }
+}
