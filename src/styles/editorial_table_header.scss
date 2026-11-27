@@ -158,6 +158,14 @@
     line-height: 1;
     white-space: nowrap;
 
+    &.button-only-icon {
+      --editorial-button-padding: 0;
+      --editorial-button-width: var(--editorial-control-height);
+
+      justify-content: center;
+      gap: 0;
+    }
+
     &:hover {
       border-color: var(
         --editorial-button-hover-border,
