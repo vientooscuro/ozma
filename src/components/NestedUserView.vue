@@ -13,6 +13,7 @@
     @update:enable-filter="$emit('update:enable-filter', $event)"
     @update:title="$emit('update:title', $event)"
     @update:is-loading="$emit('update:is-loading', $event)"
+    @update:row-count="$emit('update:row-count', $event)"
     @update:argument-editor-props="
       $emit('update:argument-editor-props', $event)
     "

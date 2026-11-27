@@ -27,6 +27,7 @@ export default Vue.extend({
     inlinePresentation: { type: Boolean },
     inlineActive: { type: Boolean },
     inlineEditMode: { type: Boolean },
+    inlineDoubleTap: { type: Boolean },
     inlinePending: { type: Boolean },
     inlineSaving: { type: Boolean },
     inlineError: { type: Boolean },

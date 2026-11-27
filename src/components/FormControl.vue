@@ -316,6 +316,7 @@
         :is-enable-filter="enableFilter"
         :view="inputType"
         :filter-string="filterString"
+        :record-count="nestedRowCount"
         :is-loading="isUserViewLoading"
         :argument-editor-props="argumentEditorProps"
         @update:filter-string="filterString = $event"
@@ -338,6 +339,7 @@
           @update:buttons="buttons = $event"
           @update:enable-filter="enableFilter = $event"
           @update:is-loading="isUserViewLoading = $event"
+          @update:row-count="nestedRowCount = $event"
           @update:title="title = $event"
           @goto="$emit('goto', $event)"
           @update:argument-editor-props="argumentEditorProps = $event"
@@ -681,6 +683,7 @@ export default class FormControl extends Vue {
   @Prop({ type: Boolean }) inlinePresentation!: boolean
   @Prop({ type: Boolean }) inlineActive!: boolean
   @Prop({ type: Boolean }) inlineEditMode!: boolean
+  @Prop({ type: Boolean }) inlineDoubleTap!: boolean
   @Prop({ type: Boolean }) inlinePending!: boolean
   @Prop({ type: Boolean }) inlineSaving!: boolean
   @Prop({ type: Boolean }) inlineError!: boolean
@@ -690,6 +693,7 @@ export default class FormControl extends Vue {
   private title: UserString | null = null
   private enableFilter = false
   private isUserViewLoading = false
+  private nestedRowCount: number | null = null
   // Height of the nested view's header panel, exposed to CSS so that the
   // table's sticky column headers can pin right below it.
   private nestedHeaderHeight: number | null = null
@@ -855,12 +859,16 @@ export default class FormControl extends Vue {
       link,
       active: this.isInlineEditing,
       editMode: this.inlineEditMode,
+      doubleTap: this.inlineDoubleTap,
       editable: !this.isDisabled,
       pending: this.inlinePending,
       saving: this.inlineSaving,
       error: this.inlineError,
       validationError: this.inlineValidationError,
       longText: this.isMultiline,
+      markdownHint:
+        (inputType.name === 'markdown' && inputType.editType === 'markdown') ||
+        (inputType.name === 'textarea' && this.fieldRef?.name === 'notes'),
       showSwitch:
         isBoolean && this.inlineEditMode && !this.isDisabled && !this.$isMobile,
       booleanValue,

@@ -36,6 +36,7 @@ export interface IGridSection<T> extends IGridBase {
   content: GridElement<T>[]
   singleUserViewSection?: boolean
   hasNoContent?: boolean
+  inset?: boolean
 }
 
 export interface IGridSubBlock<T> {
@@ -43,6 +44,8 @@ export interface IGridSubBlock<T> {
   shared?: boolean
   collapsible?: boolean
   hasCard: boolean
+  splitColumns?: boolean
+  shortcuts?: { title: string; target: string }[]
   color?: string
   content: GridElement<T>[]
 }
@@ -52,6 +55,8 @@ export interface IGridSectionWithSubBlocks<T> extends IGridBase {
   title?: string
   subBlocks: IGridSubBlock<T>[]
   hasNoContent?: boolean
+  stack?: boolean
+  anchor?: string
 }
 
 export type GridElement<T> = IGridInput<T> | IGridSection<T> | IGridSectionWithSubBlocks<T>

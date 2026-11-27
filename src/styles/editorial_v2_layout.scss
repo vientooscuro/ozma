@@ -1,0 +1,138 @@
+#app:is(
+    [data-theme-style='light-glass-editorial'],
+    [data-theme-style='dark-glass-editorial']
+  ) {
+  .view-form.editorial-student-v2 {
+    --record-gutter: clamp(16px, 3vw, 32px);
+
+    margin-inline: auto;
+    padding: 8px var(--record-gutter) 48px !important;
+    width: 100%;
+    max-width: 1440px;
+
+    @media (width >= 992px) {
+      .form-grid-layout:has(> .form-grid-stack) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+
+        > .form_grid_block__column {
+          grid-column: 1 / -1;
+        }
+
+        > .form-grid-stack {
+          grid-column: auto;
+        }
+      }
+    }
+
+    .form-grid-fields--split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+
+      @media (width >= 768px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 32px;
+      }
+
+      > .form_grid_block__column {
+        margin: 0 !important;
+        padding: 0;
+        min-width: 0;
+        max-width: 100%;
+
+        > div > .form-grid-fields > .form_grid_block__column {
+          margin: 0 !important;
+          padding-inline: 0;
+          min-width: 0;
+        }
+      }
+    }
+  }
+
+  .view-form:is(.editorial-student-v2, .editorial-student-marketing) {
+    .form_sub_block > .form_sub_block__title {
+      font-weight: 500 !important;
+      font-size: 13.5px !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+    }
+
+    .form-sub-block-caption {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+
+      &::before {
+        flex: 0 0 8px;
+        border-radius: 3px;
+        background-color: var(--form-section-color, var(--text-muted));
+        height: 8px;
+        content: '';
+
+        @supports (color: rgb(from red r g b / 100%)) {
+          background-color: rgb(
+            from var(--form-section-color, var(--text-muted)) r g b / 100%
+          );
+        }
+      }
+    }
+
+    .form-grid-field-inset {
+      &:not(:has(.element-block > div > span > *)) {
+        display: none;
+      }
+
+      > div > .form-grid-fields {
+        margin-block: 6px 2px;
+        border: 1px dashed var(--border-default);
+        border-radius: var(--radius-input);
+        padding: 4px 8px;
+
+        > .element-block {
+          margin: 0 !important;
+          padding-inline: 0;
+
+          &:not(:has(> div > span > *)) {
+            display: none;
+          }
+        }
+      }
+    }
+  }
+
+  .editorial-student-marketing {
+    .form_grid_block__column[id] {
+      scroll-margin-block-start: 48px;
+    }
+
+    .form-grid-shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 0 16px 10px;
+
+      > button {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: var(--radius-input);
+        background: var(--surface-inset);
+        padding: 3px 6px;
+        color: var(--link);
+        font-size: 12px;
+
+        &:hover {
+          text-decoration: underline;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--border-focus);
+          outline-offset: 1px;
+        }
+
+        .material-icons {
+          font-size: 13px;
+        }
+      }
+    }
+  }
+}

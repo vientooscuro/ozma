@@ -117,6 +117,7 @@ import { interfaceButtonVariant } from '@/utils_colors'
 import { convertToWords } from '@/utils'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
+import type UserView from '@/components/UserView.vue'
 import { ErrorKey } from '@/state/errors'
 import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
@@ -152,6 +153,11 @@ export default class ModalUserView extends Vue {
   private filterString = ''
   private isUserViewLoading = false
   private isFormView = false
+
+  finishFieldEditing(): boolean {
+    const view = this.$refs.userViewRef as UserView | undefined
+    return view?.finishFieldEditing() ?? true
+  }
 
   private argumentEditorProps: IArgumentEditorProps | null = null
   private overlayBlurEnabled = true

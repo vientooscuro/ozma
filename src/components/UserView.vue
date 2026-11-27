@@ -729,13 +729,15 @@ export default class UserView extends Vue {
   private formModeOverride: { argument: string; value: string } | null = null
   private switchingFormMode = false
 
-  private async switchFormMode(argument: string, value: string) {
-    if (this.switchingFormMode) return
+  finishFieldEditing(): boolean {
     const form = this.$refs.userViewRef as
       | (Vue & { finishFieldEditing?: () => boolean })
       | undefined
-    if (form?.finishFieldEditing?.() === false) return
+    return form?.finishFieldEditing?.() ?? true
+  }
 
+  private async switchFormMode(argument: string, value: string) {
+    if (this.switchingFormMode || !this.finishFieldEditing()) return
     const previous = this.formModeOverride
     const next = { argument, value }
     this.formModeOverride = next

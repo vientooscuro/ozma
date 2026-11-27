@@ -44,7 +44,7 @@
     thead tr,
     thead th,
     .table-footer-cell {
-      height: 28px;
+      height: var(--table-heading-height, 28px);
     }
 
     thead th {
@@ -59,29 +59,30 @@
       border-radius: 0;
       background: var(--surface-card);
       color: var(--text-muted);
-      font-weight: 600;
-      font-size: 11px;
+      font-weight: var(--table-heading-weight, 600);
+      font-size: var(--table-heading-font-size, 11px);
       line-height: 14px;
     }
 
     thead th,
     thead .table-th {
-      background: var(--bg-app) !important;
+      background: var(--table-heading-background, var(--bg-app)) !important;
     }
 
     th:not(.select-row-cell, .add-entry-cell) .table-th {
-      padding: 6px var(--table-inline-padding);
+      padding: var(--table-heading-padding, 6px) var(--table-inline-padding);
     }
 
     .table-th .column-capture {
-      letter-spacing: 0.04em !important;
+      letter-spacing: var(--table-heading-tracking, 0.04em) !important;
+      text-transform: var(--table-heading-case, uppercase) !important;
       word-break: normal;
       overflow-wrap: normal;
     }
 
     th.wrapped-caption {
       height: auto;
-      min-height: 28px;
+      min-height: var(--table-heading-height, 28px);
     }
 
     .sorting-wrapper {
@@ -106,7 +107,7 @@
     }
 
     tbody .table-tr > .table-td {
-      --td-vertical-padding: 7px;
+      --td-vertical-padding: var(--table-row-padding, 7px);
 
       vertical-align: var(--td-vertical-align, middle) !important;
     }
@@ -180,7 +181,7 @@
 
     th:is(.add-entry-cell, .select-row-cell) .table-th {
       justify-content: center;
-      height: 26px;
+      height: calc(var(--table-heading-height, 28px) - 2px);
     }
 
     .add-entry-cell .table-th > span,
@@ -230,7 +231,8 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    > .custom-table
+    &:not(.editorial-student-table)
+      > .custom-table
       tbody
       .table-tr:not(:hover, :focus-within, .selected)
       :is(.select-row-cell .checkbox, .add-entry-cell .icon-link) {
@@ -301,6 +303,81 @@
     .glass2-page-number {
       height: 24px;
       min-height: 24px;
+    }
+  }
+
+  &.editorial-student-table {
+    --table-row-h: 38px;
+    --table-row-padding: 10px;
+    --table-inline-padding: 12px;
+    --table-heading-height: 33px;
+    --table-heading-padding: 8px;
+    --table-heading-background: var(
+      --editorial-record-table-head,
+      var(--surface-inset)
+    );
+    --table-heading-weight: 500;
+    --table-heading-font-size: 12px;
+    --table-heading-case: none;
+    --table-heading-tracking: normal;
+
+    > .custom-table {
+      thead th:last-child .table-th {
+        padding-inline-end: 16px;
+      }
+
+      thead
+        th:nth-child(1 of :not(.select-row-cell, .add-entry-cell))
+        .table-th {
+        padding-inline-start: 16px;
+      }
+
+      tbody .table-tr > .table-td:last-child {
+        padding-inline-end: 16px;
+      }
+
+      tbody .table-tr > .table-td:nth-child(1 of .table-td) {
+        padding-inline-start: 16px;
+        font-weight: 500;
+
+        .reference-text {
+          font-weight: 500;
+        }
+      }
+    }
+
+    > .footer,
+    > .button-container {
+      padding-inline: 12px;
+    }
+
+    .student-row-tools {
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      margin-inline-start: auto;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      padding: 0;
+      width: 28px;
+      height: 28px;
+      color: var(--text-muted);
+
+      &:hover,
+      &[aria-pressed='true'] {
+        background: var(--surface-hover);
+        color: var(--text-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--border-focus);
+        outline-offset: -2px;
+      }
+
+      .material-icons {
+        font-size: 16px;
+      }
     }
   }
 }

@@ -14,7 +14,11 @@
     "no": "No",
     "clear": "Clear {label}",
     "apply": "Apply",
-    "cancel": "Cancel"
+    "save": "Save",
+    "cancel": "Cancel",
+    "markdown_hint": "Markdown · double-click or press Enter to edit",
+    "markdown_touch_hint": "Markdown · tap to edit",
+    "markdown_double_tap_hint": "Markdown · double-tap to edit"
   },
   "ru": {
     "edit": "Редактировать «{label}»",
@@ -30,7 +34,11 @@
     "no": "Нет",
     "clear": "Очистить «{label}»",
     "apply": "Применить",
-    "cancel": "Отмена"
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "markdown_hint": "Markdown · двойной клик или Enter, чтобы изменить",
+    "markdown_touch_hint": "Markdown · нажмите, чтобы изменить",
+    "markdown_double_tap_hint": "Markdown · двойной тап, чтобы изменить"
   },
   "es": {
     "edit": "Editar {label}",
@@ -46,7 +54,11 @@
     "no": "No",
     "clear": "Limpiar {label}",
     "apply": "Aplicar",
-    "cancel": "Cancelar"
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "markdown_hint": "Markdown · haz doble clic o pulsa Intro para editar",
+    "markdown_touch_hint": "Markdown · toca para editar",
+    "markdown_double_tap_hint": "Markdown · toca dos veces para editar"
   }
 }
 </i18n>
@@ -58,6 +70,7 @@
       'inline-field--active': active,
       'inline-field--editable': editable,
       'inline-field--editing': editMode && editable,
+      'inline-field--double-tap': doubleTap && editable,
       'inline-field--invalid': error || validationError,
       'inline-field--missing': editable && required && empty,
       'inline-field--long': longText,
@@ -80,6 +93,7 @@
         role="group"
         :aria-labelledby="captionId"
         @keydown.capture="onEditorKeydown"
+        @keyup.esc.stop="$emit('cancel')"
         @focusout="onEditorFocusout"
       >
         <slot :autofocus="true" :modal="false" />
@@ -164,7 +178,7 @@
         :aria-label="valueLabel"
         aria-keyshortcuts="Enter F2"
         @click="onValueClick"
-        @dblclick="open"
+        @dblclick="onValueDoubleClick"
         @keydown.enter.prevent="open"
         @keydown.space.prevent="open"
       >
@@ -197,6 +211,13 @@
     </div>
 
     <div
+      v-if="markdownHint && editable && !active"
+      class="inline-field-markdown-hint"
+    >
+      {{ $t(markdownHintKey) }}
+    </div>
+
+    <div
       v-if="validationError && !$isMobile"
       class="inline-field-error"
       role="alert"
@@ -207,7 +228,7 @@
     <Portal v-if="active && $isMobile" to="input-popup-portal">
       <InlineFieldSheet
         :label="label"
-        :apply-label="$t('apply').toString()"
+        :apply-label="$t('save').toString()"
         :cancel-label="$t('cancel').toString()"
         :error="validationError"
         @accept="$emit('accept')"
@@ -233,17 +254,21 @@ import {
 } from '@/utils_colors'
 import InlineFieldSheet from './InlineFieldSheet.vue'
 
+const doubleTapDelay = 450
+
 export interface IInlineField {
   text: string
   link: Link | null
   active: boolean
   editMode: boolean
+  doubleTap: boolean
   editable: boolean
   pending: boolean
   saving: boolean
   error: boolean
   validationError: string | null
   longText: boolean
+  markdownHint: boolean
   showSwitch: boolean
   booleanValue: boolean | null
   commitOnBlur: boolean
@@ -258,6 +283,7 @@ export default class InlineField extends Vue {
   @Prop({ type: String }) backgroundColor!: string | null
   @Prop({ type: Boolean }) active!: boolean
   @Prop({ type: Boolean }) editMode!: boolean
+  @Prop({ type: Boolean }) doubleTap!: boolean
   @Prop({ type: Boolean }) editable!: boolean
   @Prop({ type: Boolean }) required!: boolean
   @Prop({ type: Boolean }) empty!: boolean
@@ -266,12 +292,14 @@ export default class InlineField extends Vue {
   @Prop({ type: Boolean }) error!: boolean
   @Prop({ type: String, default: null }) validationError!: string | null
   @Prop({ type: Boolean }) longText!: boolean
+  @Prop({ type: Boolean }) markdownHint!: boolean
   @Prop({ type: Boolean }) showSwitch!: boolean
   @Prop({ type: Boolean, default: null }) booleanValue!: boolean | null
   @Prop({ type: Boolean }) commitOnBlur!: boolean
 
   private restoreEditorFocus = true
   private linkClickTimer: number | null = null
+  private previousTap: { area: 'caption' | 'value'; time: number } | null = null
 
   private get captionId(): string {
     return `${this.uid}-caption`
@@ -302,6 +330,28 @@ export default class InlineField extends Vue {
     return !this.longText && !this.empty ? this.valueText : undefined
   }
 
+  private get markdownHintKey(): string {
+    if (!this.$isMobile) return 'markdown_hint'
+    return this.doubleTap ? 'markdown_double_tap_hint' : 'markdown_touch_hint'
+  }
+
+  private isTouchClick(event: MouseEvent): boolean {
+    return (
+      this.$isMobile ||
+      ('pointerType' in event && event.pointerType === 'touch')
+    )
+  }
+
+  private handleTap(area: 'caption' | 'value') {
+    const time = performance.now()
+    const previous = this.previousTap
+    if (previous?.area === area && time - previous.time <= doubleTapDelay) {
+      this.open()
+    } else {
+      this.previousTap = { area, time }
+    }
+  }
+
   private get status(): string | null {
     if (this.error) return 'save_error'
     if (this.saving) return 'saving'
@@ -311,6 +361,11 @@ export default class InlineField extends Vue {
   }
 
   private onValueClick(event: MouseEvent) {
+    if (this.doubleTap && event.detail > 0 && this.isTouchClick(event)) {
+      this.handleTap('value')
+      return
+    }
+
     if (
       this.$isMobile ||
       this.editMode ||
@@ -321,8 +376,14 @@ export default class InlineField extends Vue {
     }
   }
 
-  private onCaptionClick() {
-    if (this.$isMobile && this.editable) this.open()
+  private onValueDoubleClick(event: MouseEvent) {
+    if (!this.doubleTap || !this.isTouchClick(event)) this.open()
+  }
+
+  private onCaptionClick(event: MouseEvent) {
+    if (!this.editable) return
+    if (this.doubleTap && this.isTouchClick(event)) this.handleTap('caption')
+    else if (this.$isMobile) this.open()
   }
 
   private cancelPendingLinkClick() {
@@ -333,29 +394,36 @@ export default class InlineField extends Vue {
   }
 
   private open() {
+    this.previousTap = null
     this.cancelPendingLinkClick()
     this.$emit('open')
   }
 
   private onLinkClick(event: MouseEvent, navigate: () => void) {
-    if (!this.editable || this.$isMobile || event.detail === 0) {
+    const touch = this.isTouchClick(event)
+    if (!this.editable || (touch && !this.doubleTap) || event.detail === 0) {
       navigate()
       return
     }
 
+    if (touch && this.linkClickTimer !== null) {
+      this.open()
+      return
+    }
+
     this.cancelPendingLinkClick()
-    if (event.detail === 1) {
+    if (touch || event.detail === 1) {
       this.linkClickTimer = window.setTimeout(() => {
         this.linkClickTimer = null
         navigate()
-      }, 450)
+      }, doubleTapDelay)
     }
   }
 
   private onContentDoubleClick(event: MouseEvent) {
     if (
       this.editable &&
-      !this.$isMobile &&
+      !this.isTouchClick(event) &&
       !event.altKey &&
       !event.ctrlKey &&
       !event.metaKey &&
@@ -381,7 +449,6 @@ export default class InlineField extends Vue {
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      this.$emit('cancel')
     } else if (
       event.key === 'Enter' &&
       ((this.commitOnBlur && event.target instanceof HTMLInputElement) ||
@@ -461,6 +528,10 @@ export default class InlineField extends Vue {
     gap: 0 16px;
     min-height: 44px;
   }
+}
+
+.inline-field--double-tap {
+  touch-action: manipulation;
 }
 
 .inline-field--active,
@@ -779,6 +850,55 @@ export default class InlineField extends Vue {
 
   .inline-field--long & {
     grid-column: 1;
+  }
+}
+
+.inline-field-markdown-hint {
+  display: none;
+}
+
+.editorial-student-v2,
+.editorial-student-marketing {
+  .inline-field {
+    padding: 7px 8px;
+  }
+
+  .inline-field--active,
+  .inline-field--editing {
+    padding-block: 1px;
+  }
+
+  .inline-field--long {
+    gap: 6px;
+    padding-block: 9px 10px;
+
+    .inline-field-pencil {
+      inset-inline-end: 8px;
+    }
+  }
+
+  .inline-field-caption,
+  .inline-field-value {
+    padding-block: 0;
+  }
+
+  .inline-field--editing .inline-field-value {
+    padding-block: 6px;
+  }
+
+  .inline-field-markdown-hint {
+    display: block;
+    grid-column: 1 / -1;
+    color: var(--inline-muted);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  @include mobile {
+    .inline-field:not(.inline-field--long, .inline-field--editing)
+      .inline-field-value {
+      min-height: 29px;
+    }
   }
 }
 </style>

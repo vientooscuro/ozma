@@ -20,6 +20,19 @@
       "no_results": "No entries to show",
       "add_entry": "Add entry",
       "add_entry_in_modal": "Add new entry (in modal window)",
+      "row_tools": "Row controls",
+      "student_table": {
+        "amount": "Amount",
+        "when": "When",
+        "lifetime": "Validity period",
+        "product": "Product",
+        "comment": "Comment",
+        "transaction": "Transaction",
+        "refundable": "Refundable",
+        "type": "Type",
+        "data": "Details",
+        "note": "Note"
+      },
       "ok": "OK",
       "contextmenu_cut_tooltip": "Use Ctrl+X to cut selected cell",
       "contextmenu_copy_tooltip": "Use Ctrl+C to copy selected cell",
@@ -52,6 +65,19 @@
       "no_results": "Пусто",
       "add_entry": "Добавить запись",
       "add_entry_in_modal": "Добавить новую запись (в модальном окне)",
+      "row_tools": "Управление строками",
+      "student_table": {
+        "amount": "Сумма",
+        "when": "Когда",
+        "lifetime": "Срок жизни",
+        "product": "Продукт",
+        "comment": "Комментарий",
+        "transaction": "Транзакция",
+        "refundable": "Возвратные",
+        "type": "Тип",
+        "data": "Данные",
+        "note": "Примечание"
+      },
       "ok": "Продолжить",
       "contextmenu_cut_tooltip": "Нажмите Ctrl+X, чтобы вырезать выделенную ячейку",
       "contextmenu_copy_tooltip": "Нажмите Ctrl+C, чтобы скопировать выделенную ячейку",
@@ -84,6 +110,19 @@
       "no_results": "Vacio",
       "add_entry": "Añadir la entrada",
       "add_entry_in_modal": "Añadir la nueva entrada (en la ventana modal)",
+      "row_tools": "Controles de filas",
+      "student_table": {
+        "amount": "Importe",
+        "when": "Cuándo",
+        "lifetime": "Periodo de validez",
+        "product": "Producto",
+        "comment": "Comentario",
+        "transaction": "Transacción",
+        "refundable": "Reembolsables",
+        "type": "Tipo",
+        "data": "Datos",
+        "note": "Nota"
+      },
       "ok": "OK",
       "contextmenu_cut_tooltip": "Usar Ctrl + X para cortar la celda seleccionada",
       "contextmenu_copy_tooltip": "Usar Ctrl + C para copiar la celda seleccionada",
@@ -116,6 +155,7 @@
         {
           root: isRoot,
           'editorial-embedded-table': isEditorialEmbeddedTable,
+          'editorial-student-table': isStudentV2Table,
           'active-editing': editingValue !== null,
           mobile: $isMobile,
           'multiple-cells-selected': selectedCells.length > 1,
@@ -497,6 +537,17 @@
             :button="bottomAddButton"
             align-right
           />
+          <button
+            v-if="canShowStudentRowTools"
+            type="button"
+            class="student-row-tools"
+            :aria-pressed="studentRowToolsVisible ? 'true' : 'false'"
+            :aria-label="$t('row_tools').toString()"
+            :title="$t('row_tools').toString()"
+            @click="studentRowToolsRequested = !studentRowToolsRequested"
+          >
+            <AppIcon name="view_column" />
+          </button>
           <div
             v-if="uv.extra.lazyLoad.type === 'pagination'"
             class="pagination-wrapper"
@@ -600,7 +651,7 @@
               />
             </div>
           </div>
-          <div v-else class="total-rows">
+          <div v-else-if="statusLine" class="total-rows">
             {{ statusLine }}
           </div>
         </div>
@@ -1675,6 +1726,25 @@ export type ITableLazyLoad = z.infer<typeof TableLazyLoad>
 
 const stringArraySchema = z.array(z.string())
 const minColumnWidth = 50
+const studentSharedTableCaptions: Record<
+  'communication' | 'bonuses',
+  Record<string, string>
+> = {
+  communication: {
+    type: 'type',
+    data: 'data',
+    note: 'note',
+  },
+  bonuses: {
+    value: 'amount',
+    update_datetime: 'when',
+    lifetime: 'lifetime',
+    product: 'product',
+    comment: 'comment',
+    transaction: 'transaction',
+    is_refund_bonuses: 'refundable',
+  },
+}
 const embeddedColumnWidths: Partial<
   Record<ValueType['type'], [number, number]>
 > = {
@@ -1814,6 +1884,34 @@ export default class UserViewTable extends mixins<
     )
   }
 
+  private studentTableMode: 'admin' | 'marketing' | null = null
+  private studentTableViewportWidth = 0
+  private studentRowToolsRequested = false
+
+  get isStudentV2Table(): boolean {
+    return this.isEditorialEmbeddedTable && this.studentTableMode !== null
+  }
+
+  private get studentTableKind():
+    | 'accounts'
+    | 'communication'
+    | 'bonuses'
+    | null {
+    const source = this.uv.args.source
+    if (!this.isStudentV2Table || source.type !== 'named') return null
+
+    switch (`${source.ref.schema}.${source.ref.name}`) {
+      case 'fin.accounts_for_contact_table_conn':
+        return this.studentTableMode === 'admin' ? 'accounts' : null
+      case 'base.communication_ways_for_contact_table_conn':
+        return 'communication'
+      case 'base.contact_loyalty_bonuses':
+        return 'bonuses'
+      default:
+        return null
+    }
+  }
+
   // These two aren't computed properties for performance. They are computed during `init()` and mutated when other values change.
   // If `init()` is called again, their values after recomputation should be equal to those before it.
   currentFilter: string[] = []
@@ -1854,7 +1952,7 @@ export default class UserViewTable extends mixins<
   private getInitialColumnWidth(
     columnIndex: number,
     columnType: string,
-    caption: UserString,
+    captionWidth: number,
   ): number {
     const configuredWidth = z.coerce
       .number()
@@ -1872,21 +1970,29 @@ export default class UserViewTable extends mixins<
       configuredWidth,
       R.clamp(min, max, Math.round(configuredWidth * 0.65)),
     )
-    // Match the uppercase caption font, tracking and inline padding.
-    const widestCaptionWord = this.$ustOrEmpty(caption)
-      .toUpperCase()
+    return Math.max(compactWidth, captionWidth)
+  }
+
+  private getEmbeddedCaptionWidth(caption: UserString): number {
+    const text = this.$ustOrEmpty(caption)
+    const student = this.isStudentV2Table
+    const title = student ? text : text.toUpperCase()
+    const font = student
+      ? '500 12px Inter, sans-serif'
+      : '600 11px Inter, sans-serif'
+    const tracking = student ? 0 : 0.44
+    const padding = student ? 30 : 16
+    const widestCaptionWord = title
       .split(/\s+/u)
       .reduce(
         (width, word) =>
           Math.max(
             width,
-            getTextWidth(word, '600 11px Inter, sans-serif') +
-              [...word].length * 0.44,
+            getTextWidth(word, font) + [...word].length * tracking,
           ),
         0,
       )
-    const captionWidth = Math.min(184, Math.ceil(widestCaptionWord + 16))
-    return Math.max(compactWidth, captionWidth)
+    return Math.min(184, Math.ceil(widestCaptionWord + padding))
   }
 
   private normalizeColumnOrder(order: number[]): number[] {
@@ -1971,6 +2077,13 @@ export default class UserViewTable extends mixins<
 
   get columns() {
     let isTreeUnfoldColumnSet = false
+    let firstVisibleColumn = true
+    const minimumWidths: number[] = []
+    const kind = this.studentTableKind
+    const sharedCaptions =
+      kind === 'communication' || kind === 'bonuses'
+        ? studentSharedTableCaptions[kind]
+        : undefined
 
     // Общий предел строк заголовка на всю таблицу; каждая колонка может его
     // переопределить своим caption_lines.
@@ -1985,7 +2098,10 @@ export default class UserViewTable extends mixins<
 
     const columns = this.uv.info.columns.map((columnInfo, i): IColumn => {
       const captionAttr = rawToUserString(this.getColumnAttr(i, 'caption'))
-      const caption = captionAttr ?? columnInfo.name
+      const captionKey = sharedCaptions?.[columnInfo.name]
+      const caption = captionKey
+        ? this.$t(`student_table.${captionKey}`).toString()
+        : captionAttr ?? columnInfo.name
 
       const style: Record<string, unknown> = {}
 
@@ -1994,12 +2110,22 @@ export default class UserViewTable extends mixins<
         this.getColumnAttr(i, 'control') ??
           this.getColumnAttr(i, 'column_type'),
       )
+      const savedWidth = this.resizedColumnWidths[i]
+      const captionWidth =
+        this.isEditorialEmbeddedTable && savedWidth === undefined
+          ? this.getEmbeddedCaptionWidth(caption)
+          : 0
       const columnWidth = Math.max(
         minColumnWidth,
-        this.resizedColumnWidths[i] ??
-          this.getInitialColumnWidth(i, type, caption),
+        savedWidth ?? this.getInitialColumnWidth(i, type, captionWidth),
       )
       style['width'] = `${columnWidth}px`
+      minimumWidths.push(
+        Math.min(
+          columnWidth,
+          Math.max(64, captionWidth, Math.round(columnWidth * 0.64)),
+        ),
+      )
 
       const textAlignResult = z
         .enum(['left', 'center', 'right'])
@@ -2017,13 +2143,17 @@ export default class UserViewTable extends mixins<
       const fixedFromAttr = z.coerce
         .boolean()
         .parse(this.getColumnAttr(i, 'fixed'))
-      const fixedColumn =
-        i in this.pinnedColumns ? this.pinnedColumns[i] : fixedFromAttr
-
-      const visibleColumn = z.coerce
-        .boolean()
-        .default(true)
-        .parse(this.getColumnAttr(i, 'visible'))
+      const visibleColumn =
+        z.coerce
+          .boolean()
+          .default(true)
+          .parse(this.getColumnAttr(i, 'visible')) &&
+        !(sharedCaptions && columnInfo.name === 'contact')
+      const defaultFixed =
+        fixedFromAttr ||
+        (kind === 'accounts' && firstVisibleColumn && visibleColumn)
+      const fixedColumn = this.pinnedColumns[i] ?? defaultFixed
+      if (visibleColumn) firstVisibleColumn = false
 
       const captionLines = z.coerce
         .number()
@@ -2057,7 +2187,58 @@ export default class UserViewTable extends mixins<
       columns[0].treeUnfoldColumn = true
     }
 
+    if (this.isEditorialEmbeddedTable && this.studentTableMode === 'admin') {
+      this.fitStudentTableColumns(columns, minimumWidths)
+    }
     return columns
+  }
+
+  private fitStudentTableColumns(columns: IColumn[], minimumWidths: number[]) {
+    const available =
+      this.studentTableViewportWidth - this.technicalColumnsWidth
+    if (available <= 0) return
+
+    const flexible: number[] = []
+    let fixedWidth = 0
+    let preferredWidth = 0
+    for (const [index, column] of columns.entries()) {
+      if (!column.visible) continue
+      if (this.resizedColumnWidths[index] !== undefined) {
+        fixedWidth += column.width
+      } else {
+        flexible.push(index)
+        preferredWidth += column.width
+      }
+    }
+
+    const targetWidth = available - fixedWidth
+    if (flexible.length === 0 || targetWidth === preferredWidth) return
+    const shrinking = targetWidth < preferredWidth
+    if (
+      shrinking &&
+      this.studentTableKind !== 'communication' &&
+      this.studentTableKind !== 'bonuses'
+    ) {
+      return
+    }
+    const minimumWidth = shrinking
+      ? flexible.reduce((sum, index) => sum + minimumWidths[index], 0)
+      : 0
+    const targetFlexibleWidth = Math.max(minimumWidth, targetWidth)
+    const ratio =
+      (targetFlexibleWidth - minimumWidth) /
+      Math.max(1, preferredWidth - minimumWidth)
+
+    let distributedWidth = 0
+    let roundedWidth = 0
+    for (const index of flexible) {
+      const column = columns[index]
+      const minimum = shrinking ? minimumWidths[index] : 0
+      distributedWidth += minimum + (column.width - minimum) * ratio
+      column.width = Math.round(distributedWidth) - roundedWidth
+      roundedWidth += column.width
+      column.style.width = `${column.width}px`
+    }
   }
 
   get technicalColumnWidth() {
@@ -2097,12 +2278,16 @@ export default class UserViewTable extends mixins<
     return positions
   }
 
-  get showSelectionColumn() {
+  private get hasSelectionColumn() {
     const disableSelectionColumn =
       this.uv.attributes['disable_selection_column']
     return typeof disableSelectionColumn === 'boolean'
       ? !disableSelectionColumn
       : true
+  }
+
+  get showSelectionColumn() {
+    return this.hasSelectionColumn && this.studentRowToolsVisible
   }
 
   get useInfiniteScrolling() {
@@ -2416,7 +2601,6 @@ export default class UserViewTable extends mixins<
 
   @Watch('completeRowCount', { immediate: true })
   private updateRowCountToParent() {
-    if (!this.isTopLevel) return
     this.$emit('update:row-count', this.completeRowCount)
   }
 
@@ -2798,7 +2982,8 @@ export default class UserViewTable extends mixins<
     return (
       this.uv.extra.lazyLoad.type === 'pagination' ||
       Boolean(this.statusLine) ||
-      this.showBottomAddButton
+      this.showBottomAddButton ||
+      this.canShowStudentRowTools
     )
   }
 
@@ -2884,11 +3069,34 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  get showLinkColumn() {
+  private get hasLinkColumn() {
     return Boolean(
       this.uv.extra.hasRowLinks ||
         this.createEntryButton ||
         this.createEntryButtons,
+    )
+  }
+
+  get showLinkColumn() {
+    return this.hasLinkColumn && this.studentRowToolsVisible
+  }
+
+  get studentRowToolsVisible(): boolean {
+    return (
+      !this.isStudentV2Table ||
+      this.selectionMode ||
+      this.studentRowToolsRequested ||
+      this.selectedSome
+    )
+  }
+
+  get canShowStudentRowTools(): boolean {
+    return (
+      this.isStudentV2Table &&
+      ((this.shownRows.length > 0 &&
+        (this.hasSelectionColumn || this.uv.extra.hasRowLinks)) ||
+        (!this.softDisabled &&
+          Boolean(this.createEntryButton || this.createEntryButtons)))
     )
   }
 
@@ -3435,11 +3643,28 @@ export default class UserViewTable extends mixins<
   // its own horizontal scroll (`--pinned-headers` in FormGridBlock.vue). Sticky
   // headers can't reach past a scroll container, so their `top` is set by hand.
   private pinnedHeaderScroller: HTMLElement | null = null
+
+  private getStudentTableMode(
+    wrapper: HTMLElement | undefined,
+  ): 'admin' | 'marketing' | null {
+    if (!this.isEditorialEmbeddedTable) return null
+    const form = wrapper?.closest('.view-form')
+    if (form?.classList.contains('editorial-student-v2')) return 'admin'
+    if (form?.classList.contains('editorial-student-marketing'))
+      return 'marketing'
+    return null
+  }
+
   private onTableResize() {
     const breakpoint = 1000
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
     const tableWidth = ref?.offsetWidth ?? breakpoint
-    this.stickFixedColumns = tableWidth > breakpoint
+    this.studentTableMode = this.getStudentTableMode(ref)
+    if (this.studentTableMode === 'admin') {
+      this.studentTableViewportWidth = ref?.clientWidth ?? 0
+    }
+    const pinBreakpoint = this.studentTableKind === 'accounts' ? 400 : breakpoint
+    this.stickFixedColumns = tableWidth > pinBreakpoint
     const table = this.$refs['table'] as HTMLElement | undefined
     this.tableOverflowsWrapper =
       ref !== undefined &&
@@ -3544,6 +3769,10 @@ export default class UserViewTable extends mixins<
 
   protected updated() {
     this.observeTable()
+    const wrapper = this.$refs['tableWrapper'] as HTMLElement | undefined
+    if (this.getStudentTableMode(wrapper) !== this.studentTableMode) {
+      this.onTableResize()
+    }
   }
 
   protected mounted() {
@@ -3563,6 +3792,7 @@ export default class UserViewTable extends mixins<
       },
     )
     if (this.$refs['tableWrapper']) {
+      this.onTableResize()
       if (typeof ResizeObserver !== 'undefined') {
         this.tableResizeObserver = new ResizeObserver(
           debounceTillAnimationFrame(this.onTableResize),
@@ -3571,8 +3801,6 @@ export default class UserViewTable extends mixins<
           this.$refs['tableWrapper'] as HTMLElement,
         )
         this.observeTable()
-      } else {
-        this.onTableResize()
       }
     }
     this.rootEvents.forEach(([name, callback]) =>
@@ -4496,6 +4724,7 @@ export default class UserViewTable extends mixins<
   }
 
   get statusLine() {
+    if (this.isStudentV2Table) return null
     const totalAdded = this.uv.newRowsOrder.length
     let middleRowsLength: number
     if (!this.showTree) {

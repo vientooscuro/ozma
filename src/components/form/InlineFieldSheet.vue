@@ -14,6 +14,7 @@
       class="inline-field-sheet"
       :aria-labelledby="headingId"
       @keydown.capture="$emit('editor-keydown', $event)"
+      @keyup.esc.stop="$emit('cancel')"
     >
       <h2 :id="headingId">{{ label }}</h2>
       <div class="inline-field-sheet-body">
@@ -96,10 +97,20 @@ export default class InlineFieldSheet extends Vue {
   padding: 16px 16px max(16px, env(safe-area-inset-bottom));
   max-height: 90dvh;
 
+  &::before {
+    align-self: center;
+    border-radius: 4px;
+    background: var(--border-strong, var(--border-subtle));
+    width: 36px;
+    height: 4px;
+    content: '';
+  }
+
   h2 {
     margin: 0;
-    font-weight: 600;
-    font-size: 16px;
+    color: var(--text-muted, var(--default-foregroundColor));
+    font-weight: 500;
+    font-size: 13px;
     line-height: 1.35;
   }
 }
@@ -111,12 +122,10 @@ export default class InlineFieldSheet extends Vue {
 }
 
 .inline-field-sheet-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   flex: 0 0 auto;
-  justify-content: flex-end;
   gap: 8px;
-  border-top: 1px solid var(--editorial-divider, var(--border-subtle));
-  padding-top: 10px;
 
   ::v-deep .btn {
     min-height: 44px;

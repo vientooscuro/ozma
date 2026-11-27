@@ -1,8 +1,8 @@
 <i18n>
 {
-  "en": { "shared_section": "Shared section" },
-  "ru": { "shared_section": "общий блок" },
-  "es": { "shared_section": "Sección compartida" }
+  "en": { "shared_section": "Shared section", "student_history": "Change history" },
+  "ru": { "shared_section": "общий блок", "student_history": "История изменений" },
+  "es": { "shared_section": "Sección compartida", "student_history": "Historial de cambios" }
 }
 </i18n>
 
@@ -16,6 +16,9 @@
         compact: useCompactLayout,
         'glass2-root': useGlass2RootLayout,
         'editorial-record-header': useEditorialRecordLayout,
+        'editorial-v2-record-header': useEditorialV2RecordLayout,
+        'editorial-v2-record-header--admin':
+          useEditorialV2RecordLayout && editorialRecordKind === 'admin',
         'editorial-section-header': useEditorialSectionLayout,
       },
     ]"
@@ -26,13 +29,28 @@
         <div class="editorial-panel-title">
           <div v-if="isLoading && !title" class="title-placeholder" />
           <component
-            :is="useEditorialRecordLayout && type === 'root' ? 'h1' : 'h2'"
+            :is="
+              useEditorialV2RecordLayout ||
+              (useEditorialRecordLayout && type === 'root')
+                ? 'h1'
+                : 'h2'
+            "
             v-else-if="title"
             class="userview-title"
           >
-            {{ $ustOrEmpty(title) }}
+            {{ editorialTitle }}
+            <span
+              v-if="
+                useEditorialSectionLayout && !isLoading && recordCount !== null
+              "
+              class="editorial-table-count"
+              >{{ recordCount }}</span
+            >
           </component>
-          <portal-target v-if="inlineFormTarget" :name="inlineFormTarget" />
+          <portal-target
+            v-if="inlineFormTarget && !useEditorialV2RecordLayout"
+            :name="inlineFormTarget"
+          />
         </div>
         <span v-if="editorialSharedSection" class="editorial-shared-label">
           {{ $t('shared_section') }}
@@ -54,15 +72,10 @@
           "
         />
         <ButtonsPanel
-          v-if="editorialPanelButtons.panelButtons.length"
-          class="editorial-panel-secondary"
-          :buttons="editorialPanelButtons.panelButtons"
-          @goto="$emit('goto', $event)"
-        />
-        <ButtonsPanel
-          v-if="editorialPrimaryButton"
-          class="editorial-panel-primary"
-          :buttons="[editorialPrimaryButton]"
+          v-for="group in editorialActionGroups"
+          :key="group.kind"
+          :class="`editorial-panel-${group.kind}`"
+          :buttons="group.buttons"
           @goto="$emit('goto', $event)"
         />
         <ButtonsPanel
@@ -73,6 +86,11 @@
         />
         <slot name="right-slot" />
       </div>
+      <portal-target
+        v-if="inlineFormTarget && useEditorialV2RecordLayout"
+        class="editorial-v2-toolbar"
+        :name="inlineFormTarget"
+      />
     </template>
     <template v-else-if="useGlass2RootLayout">
       <div class="glass2-page-header">
@@ -265,7 +283,10 @@ import SearchPanel from '@/components/SearchPanel.vue'
 import { interfaceButtonVariant } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme, isGlass2Theme } from '@/utils/glass2'
-import { inlineFormHeaderTarget } from '@/components/views/form/inline_form'
+import {
+  inlineFormHeaderTarget,
+  studentCardKind,
+} from '@/components/views/form/inline_form'
 import { formModes } from '@/components/views/form/form_modes'
 import { UserString, isOptionalUserString } from '@/state/translations'
 import ArgumentEditor, {
@@ -319,6 +340,23 @@ export default class HeaderPanel extends Vue {
 
   get useEditorialRecordLayout(): boolean {
     return this.recordView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialV2RecordLayout(): boolean {
+    return this.useEditorialRecordLayout && this.editorialRecordKind !== null
+  }
+
+  get editorialRecordKind() {
+    const args = this.argumentEditorProps?.userView.args ?? this.view?.args
+    return args ? studentCardKind(args) : null
+  }
+
+  get editorialTitle(): string {
+    const title = this.$ustOrEmpty(this.title ?? '')
+    return this.useEditorialV2RecordLayout &&
+      this.editorialRecordKind === 'marketing'
+      ? title.replace(/^Студент \(маркетинг\):\s*/u, 'Студент: ')
+      : title
   }
 
   get useEditorialSectionLayout(): boolean {
@@ -375,6 +413,23 @@ export default class HeaderPanel extends Vue {
       if (button.type !== 'link') return [button]
       const { link } = button
       if (
+        this.useEditorialV2RecordLayout &&
+        link.type === 'query' &&
+        link.query.args.source.type === 'named' &&
+        link.query.args.source.ref.schema === 'admin' &&
+        link.query.args.source.ref.name === 'change_history'
+      ) {
+        return [
+          {
+            ...button,
+            caption: this.$t('student_history').toString(),
+            display: this.editorialIsDesktop
+              ? ('all' as const)
+              : button.display,
+          },
+        ]
+      }
+      if (
         this.useEditorialSectionLayout &&
         link.type === 'action' &&
         link.action.schema === 'fin' &&
@@ -410,6 +465,22 @@ export default class HeaderPanel extends Vue {
       ...this.fullscreenButtons,
       ...(extraButton.disabled ? [] : [extraButton]),
     ]
+  }
+
+  get editorialActionGroups() {
+    const secondary = {
+      kind: 'secondary',
+      buttons: this.editorialPanelButtons.panelButtons,
+    }
+    const primary = {
+      kind: 'primary',
+      buttons: this.editorialPrimaryButton ? [this.editorialPrimaryButton] : [],
+    }
+    const groups =
+      this.useEditorialV2RecordLayout && this.editorialRecordKind === 'admin'
+        ? [primary, secondary]
+        : [secondary, primary]
+    return groups.filter(({ buttons }) => buttons.length > 0)
   }
 
   get inlineFormTarget(): string | null {

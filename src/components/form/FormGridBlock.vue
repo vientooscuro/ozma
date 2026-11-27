@@ -8,6 +8,8 @@
 
 <template>
   <b-col
+    :id="anchor"
+    :tabindex="anchor ? -1 : undefined"
     cols="12"
     :lg="blockContent.size"
     :class="[
@@ -18,6 +20,10 @@
         'form_grid_block__column--nested-view':
           blockContent.type === 'element' && blockContent.isUserView,
         'form_grid_block__column--empty': hasNoContent,
+        'form-grid-stack':
+          blockContent.type === 'section_with_sub_blocks' && blockContent.stack,
+        'form-grid-field-inset':
+          blockContent.type === 'section' && blockContent.inset,
       },
     ]"
     :style="
@@ -78,13 +84,16 @@
               class="form_sub_block__title"
               :style="sectionTitleStyle(subBlock.color)"
             >
-              <span>{{ subBlock.title }}</span>
+              <span class="form-sub-block-caption">{{ subBlock.title }}</span>
               <span v-if="subBlock.shared" class="editorial-shared-label">
                 {{ $t('shared_section') }}
               </span>
               <AppIcon v-if="subBlock.collapsible" name="expand_more" />
             </component>
-            <b-row class="form-grid-fields">
+            <b-row
+              class="form-grid-fields"
+              :class="{ 'form-grid-fields--split': subBlock.splitColumns }"
+            >
               <FormGridBlock
                 v-for="(item, itemI) in subBlock.content"
                 :key="itemI"
@@ -95,6 +104,18 @@
                 <slot :element="slotProps.element" />
               </FormGridBlock>
             </b-row>
+            <div v-if="subBlock.shortcuts?.length" class="form-grid-shortcuts">
+              <button
+                v-for="shortcut in subBlock.shortcuts"
+                :key="shortcut.target"
+                type="button"
+                :aria-controls="shortcut.target"
+                @click="jumpToSection(shortcut.target)"
+              >
+                {{ shortcut.title }}
+                <AppIcon name="arrow_downward" />
+              </button>
+            </div>
           </component>
           <!-- Elements without sub-block: rendered with standard background -->
           <div
@@ -156,6 +177,18 @@ export default class FormGridBlock extends Vue {
   // way down from the form root takes all 12 columns.
   get isFullWidth(): boolean {
     return this.parentFullWidth && this.blockContent.size === 12
+  }
+
+  get anchor(): string | undefined {
+    return this.blockContent.type === 'section_with_sub_blocks'
+      ? this.blockContent.anchor
+      : undefined
+  }
+
+  jumpToSection(anchor: string): void {
+    const target = this.$el.ownerDocument.getElementById(anchor)
+    target?.scrollIntoView({ block: 'start' })
+    target?.focus({ preventScroll: true })
   }
 
   containsSingleView(content: GridElement<unknown>[]): boolean {

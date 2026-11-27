@@ -229,6 +229,7 @@ import {
   ScopeName,
 } from '@/state/staging_changes'
 import ModalUserView from '@/components/ModalUserView.vue'
+import type UserView from '@/components/UserView.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
 import { CurrentAuth, INoAuth } from '@/state/auth'
 import {
@@ -605,9 +606,19 @@ export default class TopLevelUserView extends Vue {
 
   private savingInProgress = false
   private async saveView() {
+    if (this.savingInProgress) return
+    const view = this.$refs.userViewRef as UserView | undefined
+    const modals = this.$refs.modalUserViews as ModalUserView[] | undefined
+    if (view?.finishFieldEditing() === false || modals?.some(modal => !modal.finishFieldEditing())) {
+      return
+    }
+
     this.savingInProgress = true
-    await this.saveChanges()
-    this.savingInProgress = false
+    try {
+      await this.saveChanges()
+    } finally {
+      this.savingInProgress = false
+    }
 
     if (this.errors.length === 0) {
       this.$bvToast.hide()

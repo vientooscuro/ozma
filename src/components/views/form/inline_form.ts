@@ -20,6 +20,7 @@ export const studentCardKind = ({
 export interface IInlineForm {
   enabled(): boolean
   editing(): boolean
+  doubleTap(): boolean
   isActive(field: string): boolean
   open(field: string, finalize: () => boolean): void
   close(field: string): void
