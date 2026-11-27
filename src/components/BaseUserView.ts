@@ -25,7 +25,11 @@ import {
   CombinedUserView,
   currentValue,
 } from '@/user_views/combined'
-import { equalEntityRef, valueIsNull } from '@/values'
+import {
+  allowsSignedGroupedNumber,
+  equalEntityRef,
+  valueIsNull,
+} from '@/values'
 import { NeverError, ObjectSet, tryDicts } from '@/utils'
 import { IAttrToQueryOpts } from '@/state/query'
 
@@ -275,11 +279,13 @@ export default class BaseUserView<
     fieldRef: IFieldRef
     id: AddedRowId
     value: unknown
+    allowSignedGroupedNumber?: boolean
   }) => Promise<void>
   @staging.Action('updateField') updateField!: (args: {
     fieldRef: IFieldRef
     id: RowId
     value: unknown
+    allowSignedGroupedNumber?: boolean
   }) => Promise<void>
   @staging.Action('registerSaveConfirm') registerSaveConfirm!: (args: {
     key: string
@@ -530,6 +536,23 @@ export default class BaseUserView<
     await this.registerSaveConfirm({ key, confirm })
   }
 
+  protected cellAllowsSignedGroupedNumber(ref: ValueRef): boolean {
+    const value = this.uv.getValueByRef(ref)
+    return (
+      value !== undefined &&
+      allowsSignedGroupedNumber(
+        value.value.info?.field?.fieldType,
+        tryDicts<string, unknown>(
+          'allow_signed_grouped_number',
+          value.value.attributes,
+          this.uv.columnAttributes[ref.column],
+          value.row.attributes,
+          this.uv.attributes,
+        ),
+      )
+    )
+  }
+
   async updateValue(ref: ValueRef, rawValue: unknown): Promise<ValueRef> {
     if (this.isReadonlyDemoInstance) {
       eventBus.emit('show-readonly-demo-modal')
@@ -537,6 +560,10 @@ export default class BaseUserView<
     }
 
     const value = this.uv.getValueByRef(ref)!
+    const input = {
+      value: rawValue,
+      allowSignedGroupedNumber: this.cellAllowsSignedGroupedNumber(ref),
+    }
     await this.checkSaveConfirm(ref)
     switch (ref.type) {
       case 'added': {
@@ -546,13 +573,13 @@ export default class BaseUserView<
           await this.setAddedField({
             fieldRef: updateInfo.fieldRef,
             id: ref.id,
-            value: rawValue,
+            ...input,
           })
         } else {
           await this.updateField({
             fieldRef: updateInfo.fieldRef,
             id: updateInfo.id,
-            value: rawValue,
+            ...input,
           })
         }
         return ref
@@ -562,7 +589,7 @@ export default class BaseUserView<
         await this.updateField({
           fieldRef: updateInfo.fieldRef,
           id: updateInfo.id!,
-          value: rawValue,
+          ...input,
         })
         return ref
       }
@@ -590,7 +617,7 @@ export default class BaseUserView<
             name: fieldName,
           },
           id,
-          value: rawValue,
+          ...input,
         })
         return { type: 'added', id, column: ref.column }
       }

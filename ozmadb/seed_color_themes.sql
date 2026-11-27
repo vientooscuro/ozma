@@ -781,10 +781,10 @@ BEGIN
     values
       ('light-glass-editorial', 'light-glass-warm',
         '{"en": "Light Editorial Glass", "ru": "Светлая стеклянная Editorial"}'::jsonb,
-        '#141413', '#f7f7f4', '#ffffff', '#e4e3dd', '#d5d4cc', '#15635a', '#fdfdfb'),
+        '#141413', '#f7f7f4', '#ffffff', '#e6e5df', '#d5d4cc', '#15635a', '#fdfdfb'),
       ('dark-glass-editorial', 'dark-glass',
         '{"en": "Dark Editorial Glass", "ru": "Тёмная стеклянная Editorial"}'::jsonb,
-        '#edece6', '#121211', '#1b1b19', '#2c2b28', '#3a3935', '#4fd1be', '#141413')
+        '#edeef0', '#0f1012', '#17181b', '#28292c', '#353639', '#5ee0cb', '#0f1012')
   ), source_themes as (
     select p.*, (
       select t.id

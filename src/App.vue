@@ -33,7 +33,11 @@
     class="default-variant default-local-variant"
   >
     <transition name="selection-panel-fade">
-      <div v-if="selectionPanel" class="selection-buttons-wrapper">
+      <div
+        v-if="selectionPanel"
+        class="selection-buttons-wrapper"
+        :class="{ 'editorial-students-selection': selectionPanel.studentsList }"
+      >
         <div class="selection-buttons-label">{{ selectionPanel.label }}</div>
         <div class="selection-buttons-panel">
           <ButtonsPanel :buttons="selectionPanel.buttons" />

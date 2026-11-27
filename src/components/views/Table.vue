@@ -21,6 +21,9 @@
       "add_entry": "Add entry",
       "add_entry_in_modal": "Add new entry (in modal window)",
       "row_tools": "Row controls",
+      "students_columns": "Columns",
+      "students_select_page": "Select all students on this page",
+      "students_shown": "Showing",
       "student_table": {
         "amount": "Amount",
         "when": "When",
@@ -66,6 +69,9 @@
       "add_entry": "Добавить запись",
       "add_entry_in_modal": "Добавить новую запись (в модальном окне)",
       "row_tools": "Управление строками",
+      "students_columns": "Колонки",
+      "students_select_page": "Выбрать всех студентов на странице",
+      "students_shown": "Показаны",
       "student_table": {
         "amount": "Сумма",
         "when": "Когда",
@@ -111,6 +117,9 @@
       "add_entry": "Añadir la entrada",
       "add_entry_in_modal": "Añadir la nueva entrada (en la ventana modal)",
       "row_tools": "Controles de filas",
+      "students_columns": "Columnas",
+      "students_select_page": "Seleccionar a todos los estudiantes de esta página",
+      "students_shown": "Se muestran",
       "student_table": {
         "amount": "Importe",
         "when": "Cuándo",
@@ -154,15 +163,14 @@
         'table-local-variant',
         {
           root: isRoot,
+          'editorial-students-table': useEditorialStudentsList,
           'editorial-embedded-table': isEditorialEmbeddedTable,
           'editorial-student-table': isStudentV2Table,
           'active-editing': editingValue !== null,
           mobile: $isMobile,
           'multiple-cells-selected': selectedCells.length > 1,
           'show-fixed-column-border':
-            showFixedColumnBorder &&
-            stickFixedColumns &&
-            !showVerticalBorders,
+            showFixedColumnBorder && stickFixedColumns && !showVerticalBorders,
           'stick-fixed-columns': stickFixedColumns,
           'selection-column-enabled': showSelectionColumn,
           'show-vertical-borders': showVerticalBorders,
@@ -170,12 +178,37 @@
         },
       ]"
       :style="
-        isEditorialEmbeddedTable
+        isEditorialEmbeddedTable || useEditorialStudentsList
           ? { '--technical-column-width': `${technicalColumnWidth}px` }
           : undefined
       "
       :infinite-wrapper="isRoot"
     >
+      <portal v-if="useEditorialStudentsList" to="editorial-students-columns">
+        <b-dropdown
+          class="editorial-students-columns"
+          variant="outline-secondary"
+          right
+          no-caret
+          boundary="viewport"
+        >
+          <template #button-content>
+            <AppIcon name="view_column" />
+            {{ $t('students_columns') }}
+          </template>
+          <b-dropdown-form>
+            <b-form-checkbox
+              v-for="index in studentsAvailableColumns"
+              :key="index"
+              :checked="columns[index].visible"
+              :disabled="columns[index].columnInfo.name === 'last_name'"
+              @change="setStudentsColumnVisible(index, $event)"
+            >
+              {{ $ustOrEmpty(columns[index].caption) }}
+            </b-form-checkbox>
+          </b-dropdown-form>
+        </b-dropdown>
+      </portal>
       <TableCellEdit
         v-if="editingValue"
         ref="tableCellEdit"
@@ -304,7 +337,17 @@
                 @click="toggleAllRows"
               >
                 <div class="table-th">
+                  <input
+                    v-if="useEditorialStudentsList"
+                    class="students-row-checkbox"
+                    type="checkbox"
+                    :checked="studentsPageSelection.all"
+                    :indeterminate.prop="studentsPageSelection.some && !studentsPageSelection.all"
+                    :aria-label="$t('students_select_page').toString()"
+                    @click.stop="toggleStudentsPage"
+                  />
                   <Checkbox
+                    v-else
                     :checked="selectedAll"
                     :indeterminate="!selectedAll && selectedSome"
                   />
@@ -418,6 +461,8 @@
               :not-existing="row.notExisting"
               :show-link-column="showLinkColumn"
               :show-selection-column="showSelectionColumn"
+              :students-list="useEditorialStudentsList"
+              :editorial="editorialTheme"
               @select="selectTableRow(rowIndex, $event)"
               @cell-click="
                 clickCell(
@@ -559,7 +604,14 @@
                 small
                 label="Next page is loading"
               />
-              <div class="current-rows">
+              <div v-if="studentsPaginationSummary" class="current-rows">
+                {{ $t('students_shown') }}
+                <strong>{{ studentsPaginationSummary.range }}</strong>
+                <template v-if="studentsPaginationSummary.total !== null">
+                  {{ $t('of') }} {{ studentsPaginationSummary.total }}
+                </template>
+              </div>
+              <div v-else class="current-rows">
                 {{ currentRows }}
               </div>
               <div class="select-wrapper">
@@ -577,17 +629,22 @@
               <button
                 type="button"
                 class="glass2-page-nav"
+                :aria-label="$t('pagination_back').toString()"
                 :disabled="glass2PrevPageDisabled"
                 @click="goToPrevPage"
               >
-                {{ $t('pagination_back').toString() }}
+                <AppIcon v-if="useEditorialStudentsList" name="chevron_left" />
+                <template v-else>{{
+                  $t('pagination_back').toString()
+                }}</template>
               </button>
               <template v-for="pageSlot in glass2PaginationSlots">
                 <span
                   v-if="pageSlot.type === 'ellipsis'"
                   :key="pageSlot.key"
                   class="glass2-page-ellipsis"
-                >…</span>
+                  >…</span
+                >
                 <button
                   v-else
                   :key="'page' + pageSlot.page"
@@ -596,6 +653,9 @@
                     'glass2-page-number',
                     { current: pageSlot.page === glass2CurrentPage },
                   ]"
+                  :aria-current="
+                    pageSlot.page === glass2CurrentPage ? 'page' : undefined
+                  "
                   @click="goToPage(pageSlot.page)"
                 >
                   {{ pageSlot.page + 1 }}
@@ -604,10 +664,14 @@
               <button
                 type="button"
                 class="glass2-page-nav"
+                :aria-label="$t('pagination_forward').toString()"
                 :disabled="glass2NextPageDisabled"
                 @click="goToNextPage"
               >
-                {{ $t('pagination_forward').toString() }}
+                <AppIcon v-if="useEditorialStudentsList" name="chevron_right" />
+                <template v-else>{{
+                  $t('pagination_forward').toString()
+                }}</template>
               </button>
             </div>
             <div v-else class="pagination">
@@ -760,7 +824,12 @@ import {
   outlinedInterfaceButtonVariant,
 } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialTheme, isGlass2Theme } from '@/utils/glass2'
+import {
+  isEditorialStudentsList,
+  isEditorialTheme,
+  isGlass2Theme,
+  parseStudentsListTitle,
+} from '@/utils/glass2'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import { Button } from '@/components/buttons/buttons'
@@ -1757,7 +1826,22 @@ const embeddedColumnWidths: Partial<
 const tableLayoutSchema = z.object({
   widths: z.record(z.coerce.number()).default({}),
   order: z.array(z.coerce.number()).default([]),
+  visibility: z.record(z.boolean()).default({}),
 })
+
+const studentsListColumnWidths = new Map([
+  ['last_name', 157],
+  ['first_name', 91],
+  ['patronymic', 100],
+  ['nickname', 115],
+  ['activation_date', 120],
+  ['sex', 89],
+  ['email', 189],
+  ['phone', 151],
+  ['telegram', 119],
+  ['is_client', 67],
+  ['stage', 130],
+])
 
 interface ITableFooterOptions {
   count: boolean
@@ -1879,8 +1963,17 @@ export default class UserViewTable extends mixins<
   }
 
   get isEditorialEmbeddedTable(): boolean {
+    return !this.isRoot && this.level > 0 && this.editorialTheme
+  }
+
+  get editorialTheme(): boolean {
+    return isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialStudentsList(): boolean {
     return (
-      !this.isRoot && this.level > 0 && isEditorialTheme(this.currentThemeRef)
+      this.isTopLevel &&
+      isEditorialStudentsList(this.currentThemeRef, this.uv.args.source)
     )
   }
 
@@ -1954,6 +2047,12 @@ export default class UserViewTable extends mixins<
     columnType: string,
     captionWidth: number,
   ): number {
+    const name = this.uv.info.columns[columnIndex].name
+    const studentWidth = this.useEditorialStudentsList
+      ? studentsListColumnWidths.get(name)
+      : undefined
+    if (studentWidth !== undefined) return studentWidth
+
     const configuredWidth = z.coerce
       .number()
       .default(200)
@@ -2019,7 +2118,10 @@ export default class UserViewTable extends mixins<
   private get tableLayoutSettingName(): string {
     const source = this.uv.args.source
     if (source.type === 'named') {
-      return `table_layout_${source.ref.schema}.${source.ref.name}`
+      const prefix = this.useEditorialStudentsList
+        ? 'table_layout_editorial_'
+        : 'table_layout_'
+      return `${prefix}${source.ref.schema}.${source.ref.name}`
     }
     const serialized = JSON.stringify(source)
     let hash = 0
@@ -2038,10 +2140,12 @@ export default class UserViewTable extends mixins<
     if (!parsed.success) {
       this.customColumnOrder = this.normalizeColumnOrder([])
       this.resizedColumnWidths = {}
+      this.studentsColumnVisibility = {}
       return
     }
 
     this.customColumnOrder = this.normalizeColumnOrder(parsed.data.order)
+    this.studentsColumnVisibility = parsed.data.visibility
     const widths: Record<number, number> = {}
     Object.entries(parsed.data.widths).forEach(([columnIndex, width]) => {
       const index = Number(columnIndex)
@@ -2058,21 +2162,44 @@ export default class UserViewTable extends mixins<
     if (this.persistColumnLayoutTimeoutId !== null) {
       clearTimeout(this.persistColumnLayoutTimeoutId)
     }
+    const name = this.tableLayoutSettingName
+    const value = JSON.stringify({
+      widths: this.resizedColumnWidths,
+      order: this.normalizeColumnOrder(this.customColumnOrder),
+      ...(this.useEditorialStudentsList
+        ? { visibility: this.studentsColumnVisibility }
+        : {}),
+    })
     this.persistColumnLayoutTimeoutId = setTimeout(() => {
       this.persistColumnLayoutTimeoutId = null
-      const value = JSON.stringify({
-        widths: this.resizedColumnWidths,
-        order: this.normalizeColumnOrder(this.customColumnOrder),
-      })
-      void this.writeUserSettings({
-        name: this.tableLayoutSettingName,
-        value,
-      })
+      void this.writeUserSettings({ name, value })
     }, 300)
   }
 
   private get orderedColumnIndexes(): number[] {
     return this.normalizeColumnOrder(this.customColumnOrder)
+  }
+
+  private studentsColumnVisibility: Record<number, boolean> = {}
+
+  get studentsAvailableColumns(): number[] {
+    return this.orderedColumnIndexes.filter((index) =>
+      this.isColumnVisibleByAttribute(index),
+    )
+  }
+
+  setStudentsColumnVisible(index: number, visible: boolean) {
+    this.removeCellEditing()
+    this.deselectAllCells({ clearCursor: true })
+    this.$set(this.studentsColumnVisibility, index, visible)
+    this.schedulePersistColumnLayout()
+  }
+
+  private isColumnVisibleByAttribute(index: number): boolean {
+    return z.coerce
+      .boolean()
+      .default(true)
+      .parse(this.getColumnAttr(index, 'visible'))
   }
 
   get columns() {
@@ -2144,13 +2271,15 @@ export default class UserViewTable extends mixins<
         .boolean()
         .parse(this.getColumnAttr(i, 'fixed'))
       const visibleColumn =
-        z.coerce
-          .boolean()
-          .default(true)
-          .parse(this.getColumnAttr(i, 'visible')) &&
-        !(sharedCaptions && columnInfo.name === 'contact')
+        this.isColumnVisibleByAttribute(i) &&
+        !(sharedCaptions && columnInfo.name === 'contact') &&
+        (!this.useEditorialStudentsList ||
+          columnInfo.name === 'last_name' ||
+          (this.studentsColumnVisibility[i] ??
+            studentsListColumnWidths.has(columnInfo.name)))
       const defaultFixed =
         fixedFromAttr ||
+        (this.useEditorialStudentsList && columnInfo.name === 'last_name') ||
         (kind === 'accounts' && firstVisibleColumn && visibleColumn)
       const fixedColumn = this.pinnedColumns[i] ?? defaultFixed
       if (visibleColumn) firstVisibleColumn = false
@@ -2187,7 +2316,10 @@ export default class UserViewTable extends mixins<
       columns[0].treeUnfoldColumn = true
     }
 
-    if (this.isEditorialEmbeddedTable && this.studentTableMode === 'admin') {
+    if (
+      this.useEditorialStudentsList ||
+      (this.isEditorialEmbeddedTable && this.studentTableMode === 'admin')
+    ) {
       this.fitStudentTableColumns(columns, minimumWidths)
     }
     return columns
@@ -2242,6 +2374,7 @@ export default class UserViewTable extends mixins<
   }
 
   get technicalColumnWidth() {
+    if (this.useEditorialStudentsList) return 60
     if (this.isEditorialEmbeddedTable) return 28
 
     // FIXME It's  already calculated in App.vue but I don' want to pass it here.
@@ -2253,9 +2386,10 @@ export default class UserViewTable extends mixins<
     return 4 * fontSize
   }
   get technicalColumnsWidth() {
-    const showLink = this.isEditorialEmbeddedTable
-      ? this.showLinkColumn
-      : this.uv.extra.hasRowLinks
+    const showLink =
+      this.isEditorialEmbeddedTable || this.useEditorialStudentsList
+        ? this.showLinkColumn
+        : this.uv.extra.hasRowLinks
     const columns = Number(this.showSelectionColumn) + Number(showLink)
     return this.technicalColumnWidth * columns
   }
@@ -2265,7 +2399,10 @@ export default class UserViewTable extends mixins<
   }
 
   private get showVerticalBorders(): boolean {
-    return this.settings.getEntry('table_vertical_borders', Boolean, true)
+    return (
+      !this.useEditorialStudentsList &&
+      this.settings.getEntry('table_vertical_borders', Boolean, true)
+    )
   }
 
   get fixedColumnPositions() {
@@ -2572,6 +2709,25 @@ export default class UserViewTable extends mixins<
     }
 
     return `${fromRow}-${toRow}${rowCount}`
+  }
+
+  get studentsPaginationSummary() {
+    const lazyLoad = this.uv.extra.lazyLoad
+    if (!this.useEditorialStudentsList || lazyLoad.type !== 'pagination') {
+      return null
+    }
+
+    const { perPage, currentPage } = lazyLoad.pagination
+    const count =
+      this.completeRowCount ??
+      parseStudentsListTitle(String(this.uv.attributes.title ?? '')).count
+    const to = Math.min((currentPage + 1) * perPage, count ?? Infinity)
+    const from = Math.min(to, currentPage * perPage + 1)
+    const format = new Intl.NumberFormat(this.$i18n.locale)
+    return {
+      range: `${format.format(from)}–${format.format(to)}`,
+      total: count === null ? null : format.format(count),
+    }
   }
 
   private get currentVisualPage() {
@@ -3055,7 +3211,7 @@ export default class UserViewTable extends mixins<
   }
 
   get fixedColumnIndexes() {
-    if (this.isEditorialEmbeddedTable) {
+    if (this.isEditorialEmbeddedTable || this.useEditorialStudentsList) {
       return this.columnIndexes.filter((index) => this.columns[index].fixed)
     }
     return mapMaybe((col, colI) => (col.fixed ? colI : undefined), this.columns)
@@ -3078,7 +3234,11 @@ export default class UserViewTable extends mixins<
   }
 
   get showLinkColumn() {
-    return this.hasLinkColumn && this.studentRowToolsVisible
+    return (
+      !this.useEditorialStudentsList &&
+      this.hasLinkColumn &&
+      this.studentRowToolsVisible
+    )
   }
 
   get studentRowToolsVisible(): boolean {
@@ -3356,8 +3516,21 @@ export default class UserViewTable extends mixins<
 
     const parseResult = parseFromClipboard(event)
     switch (parseResult.type) {
-      case 'error':
+      case 'error': {
+        const plainText = event.clipboardData?.getData('text/plain')
+        const trimmed = plainText?.trim()
+        if (!plainText || !trimmed || /[\r\n\t]/u.test(trimmed)) return
+
+        for (const cell of this.selectedCells) {
+          if (!this.cellAllowsSignedGroupedNumber(cell)) continue
+          // eslint-disable-next-line no-await-in-loop
+          await this.updateValueWithParseValue(cell, {
+            type: 'value',
+            value: plainText,
+          })
+        }
         return
+      }
       case 'values': {
         const { values } = parseResult
         if (values.length === 1 && values[0].length === 1) {
@@ -3660,11 +3833,13 @@ export default class UserViewTable extends mixins<
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
     const tableWidth = ref?.offsetWidth ?? breakpoint
     this.studentTableMode = this.getStudentTableMode(ref)
-    if (this.studentTableMode === 'admin') {
+    if (this.useEditorialStudentsList || this.studentTableMode === 'admin') {
       this.studentTableViewportWidth = ref?.clientWidth ?? 0
     }
-    const pinBreakpoint = this.studentTableKind === 'accounts' ? 400 : breakpoint
-    this.stickFixedColumns = tableWidth > pinBreakpoint
+    const pinBreakpoint =
+      this.studentTableKind === 'accounts' ? 400 : breakpoint
+    this.stickFixedColumns =
+      this.useEditorialStudentsList || tableWidth > pinBreakpoint
     const table = this.$refs['table'] as HTMLElement | undefined
     this.tableOverflowsWrapper =
       ref !== undefined &&
@@ -3672,6 +3847,12 @@ export default class UserViewTable extends mixins<
       table.offsetWidth > ref.clientWidth
     // After the render that puts `horizontal-overflow` on the wrapper.
     void this.$nextTick(() => this.updatePinnedHeaders())
+  }
+
+  @Watch('useEditorialStudentsList')
+  private onStudentsListChange() {
+    this.applyStoredColumnLayout()
+    void this.$nextTick(() => this.onTableResize())
   }
 
   private updatePinnedHeaders() {
@@ -4535,7 +4716,27 @@ export default class UserViewTable extends mixins<
   }
 
   private toggleAllRows() {
+    if (this.useEditorialStudentsList) {
+      this.toggleStudentsPage()
+      return
+    }
     this.selectAll(!this.selectedSome)
+    this.$root.$emit('row-select', this.uid)
+  }
+
+  get studentsPageSelection() {
+    const rows = this.shownRows
+    return {
+      all: rows.length > 0 && rows.every(({ row }) => row.extra.selected),
+      some: rows.some(({ row }) => row.extra.selected),
+    }
+  }
+
+  toggleStudentsPage() {
+    const select = !this.studentsPageSelection.all
+    for (const { ref } of this.shownRows) {
+      this.selectRow(ref, select)
+    }
     this.$root.$emit('row-select', this.uid)
   }
 

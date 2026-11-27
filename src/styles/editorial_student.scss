@@ -8,7 +8,7 @@
     --panel-action-font: 12px;
 
     gap: 12px 16px;
-    padding: 20px var(--record-gutter) 16px;
+    padding: 28px var(--record-gutter) 16px;
 
     .userview-title {
       font-weight: 700;
@@ -21,25 +21,17 @@
       --panel-action-background: var(--surface-card-2);
     }
 
-    @media (width >= 1440px) {
-      --panel-action-padding: 0 14px;
-      --panel-action-size: 46px;
-      --panel-action-font: 13px;
-
-      padding-block: 28px 16px;
-    }
-
-    @media (pointer: coarse) {
-      --panel-action-size: 36px;
+    @media (width < 700px) {
+      padding-block: 12px 8px;
     }
   }
 
-  .editorial-v2-record-header--admin.header-panel {
-    max-width: 1440px;
+  .userview-upper-div:has(> .editorial-v2-record-header--admin) {
+    --record-max-width: 1440px;
   }
 
   .editorial-student-v2 details.form_sub_block {
-    background: var(--surface-inset) !important;
+    background: var(--editorial-record-recessed, var(--surface-inset)) !important;
 
     > summary.form_sub_block__title {
       background: transparent;
@@ -50,12 +42,6 @@
   .editorial-v2-toolbar {
     flex: 1 0 100%;
     min-width: 0;
-  }
-
-  .editorial-v2-record-header .editorial-panel-primary {
-    @media (width >= 1440px) and (pointer: fine) {
-      --panel-action-size: 44px;
-    }
   }
 
   .editorial-v2-toolbar:empty,
@@ -88,7 +74,7 @@
 
     .editorial-section-header.header-panel {
       gap: 4px 8px;
-      padding: 10px 16px;
+      padding: 12px 16px;
       min-height: 42px;
 
       .userview-title {
@@ -97,7 +83,7 @@
         gap: 9px;
         font-weight: 600;
         font-size: 13.5px;
-        letter-spacing: normal;
+        letter-spacing: -0.005em;
         text-transform: none;
 
         &::before {
@@ -119,11 +105,11 @@
       justify-content: center;
       border-radius: 999px;
       background: var(--surface-card-2);
-      padding: 2px 6px;
+      padding: 1px 7px;
       min-width: 19px;
       color: var(--text-muted);
       font-weight: 500;
-      font-size: 11px;
+      font-size: 11.5px;
       line-height: 1.15;
       font-variant-numeric: tabular-nums;
     }
@@ -135,36 +121,8 @@
 }
 
 #app[data-theme-style='dark-glass-editorial'] {
-  :is(
-      .vm--modal:has(.modal__tab_header.selected .editorial-v2-record-header),
-      .userview-upper-div:has(> .editorial-v2-record-header)
-    ) {
-    --bg-app: #0f1012;
-    --bg-shell: #0f1012;
-    --surface-card: #17181b;
-    --surface-card-2: #202125;
-    --surface-inset: #131416;
-    --surface-hover: rgb(255 255 255 / 4%);
-    --border-subtle: rgb(255 255 255 / 7.5%);
-    --border-default: rgb(255 255 255 / 13%);
-    --border-strong: rgb(255 255 255 / 17%);
-    --text-primary: #edeef0;
-    --text-secondary: #a9abb2;
-    --text-muted: #9a9da4;
-    --text-on-accent: #0f1012;
-    --accent-500: #5ee0cb;
-    --accent-600: #77e8d6;
-    --border-focus: #5ee0cb;
-    --editorial-divider: rgb(255 255 255 / 5%);
-    --editorial-readonly: #9a9da4;
-
-    background: var(--bg-app);
-  }
-
   :is(.editorial-student-v2, .editorial-student-marketing) {
     --editorial-record-table-head: #1a1b1f;
-    --border-subtle: rgb(255 255 255 / 7.5%);
-    --editorial-divider: rgb(255 255 255 / 5%);
     --editorial-section-blue: rgb(139 156 255 / 12%);
     --editorial-section-teal: rgb(45 212 191 / 10%);
     --editorial-section-amber: rgb(250 204 21 / 9%);

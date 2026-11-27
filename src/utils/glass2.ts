@@ -1,3 +1,4 @@
+import type { UserViewSource } from '@ozma-io/ozmadb-js/client'
 import type { IThemeRef } from '@/utils_colors'
 
 export const lightEditorialTheme = 'light-glass-editorial'
@@ -6,6 +7,24 @@ export const darkEditorialTheme = 'dark-glass-editorial'
 export const isEditorialTheme = (themeRef: IThemeRef | null): boolean => {
   const name = themeRef?.name
   return name === lightEditorialTheme || name === darkEditorialTheme
+}
+
+export const isEditorialStudentsList = (
+  themeRef: IThemeRef | null,
+  source: UserViewSource,
+): boolean =>
+  isEditorialTheme(themeRef) &&
+  source.type === 'named' &&
+  source.ref.schema === 'crm' &&
+  source.ref.name === 'students_table_all'
+
+export const parseStudentsListTitle = (value: string) => {
+  const suffix = /\s*\(([0-9\s]*)\)\s*$/u.exec(value)
+  const digits = suffix?.[1].replace(/\s/gu, '')
+  return {
+    title: suffix ? value.slice(0, suffix.index) : value,
+    count: digits ? Number(digits) : null,
+  }
 }
 
 export const isGlass2Theme = (themeRef: IThemeRef | null): boolean => {

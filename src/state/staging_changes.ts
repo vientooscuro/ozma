@@ -296,10 +296,15 @@ const checkCounters = async (context: ActionContext<IStagingState, {}>) => {
   }
 }
 
-const validateValue = (info: IFieldInfo, value: unknown): IUpdatedValue => {
+const validateValue = (
+  info: IFieldInfo,
+  value: unknown,
+  allowSignedGroupedNumber?: boolean,
+): IUpdatedValue => {
   return {
     rawValue: value,
-    value: valueFromRaw(info, value),
+    value: valueFromRaw(info, value, allowSignedGroupedNumber),
+    ...(allowSignedGroupedNumber ? { allowSignedGroupedNumber } : {}),
   }
 }
 
@@ -556,9 +561,10 @@ const stagingModule: Module<IStagingState, {}> = {
         id: RowId
         value: unknown
         fieldInfo: IFieldInfo
+        allowSignedGroupedNumber?: boolean
       },
     ) => {
-      const { fieldRef, id, value, fieldInfo } = params
+      const { fieldRef, id, value, fieldInfo, allowSignedGroupedNumber } = params
 
       const entityChanges = state.current.getOrCreateChanges(fieldRef.entity)
       let fields = entityChanges.updated[id]
@@ -570,7 +576,11 @@ const stagingModule: Module<IStagingState, {}> = {
         Vue.set(entityChanges.updated, String(id), fields)
         state.current.updatedCount += 1
       }
-      Vue.set(fields, fieldRef.name, validateValue(fieldInfo, value))
+      Vue.set(
+        fields,
+        fieldRef.name,
+        validateValue(fieldInfo, value, allowSignedGroupedNumber),
+      )
     },
     addEntry: (
       state,
@@ -605,16 +615,21 @@ const stagingModule: Module<IStagingState, {}> = {
         id: AddedRowId
         value: unknown
         fieldInfo: IFieldInfo
+        allowSignedGroupedNumber?: boolean
       },
     ) => {
-      const { fieldRef, id, value, fieldInfo } = params
+      const { fieldRef, id, value, fieldInfo, allowSignedGroupedNumber } = params
 
       const entityChanges = state.current.getOrCreateChanges(fieldRef.entity)
       const added = entityChanges.added[id]
       if (added === undefined) {
         throw new Error(`New entity id ${id} is not found`)
       }
-      Vue.set(added.values, fieldRef.name, validateValue(fieldInfo, value))
+      Vue.set(
+        added.values,
+        fieldRef.name,
+        validateValue(fieldInfo, value, allowSignedGroupedNumber),
+      )
     },
     deleteEntry: (state, params: { entityRef: IEntityRef; id: RowId }) => {
       const { entityRef, id } = params
@@ -709,6 +724,7 @@ const stagingModule: Module<IStagingState, {}> = {
         fieldRef: IFieldRef
         id: RowId
         value: unknown
+        allowSignedGroupedNumber?: boolean
         meta?: unknown
       },
     ) => {
@@ -752,6 +768,7 @@ const stagingModule: Module<IStagingState, {}> = {
         fieldRef: IFieldRef
         id: AddedRowId
         value: unknown
+        allowSignedGroupedNumber?: boolean
         meta?: unknown
       },
     ) => {
@@ -952,9 +969,11 @@ const stagingModule: Module<IStagingState, {}> = {
                       !valueEquals(valueType, maybeOldValue, newValue.value)
                     ) {
                       await dispatch('updateField', {
-                        entityRef: op.entity,
+                        fieldRef: { entity: op.entity, name: fieldName },
                         id: op.id,
                         value: newValue.rawValue,
+                        allowSignedGroupedNumber:
+                          newValue.allowSignedGroupedNumber,
                       })
                     }
                   },

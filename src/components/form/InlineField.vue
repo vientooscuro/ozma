@@ -73,6 +73,7 @@
       'inline-field--double-tap': doubleTap && editable,
       'inline-field--invalid': error || validationError,
       'inline-field--missing': editable && required && empty,
+      'inline-field--optional-empty': editable && empty && !required,
       'inline-field--long': longText,
     }"
   >
@@ -119,7 +120,10 @@
     <div
       v-else
       class="inline-field-content cell-local-variant"
-      :class="variantClass"
+      :class="[
+        variantClass,
+        { 'inline-field-content--editable': editable && !showSwitch },
+      ]"
       :style="valueStyle"
       @dblclick="onContentDoubleClick"
       @keydown.f2="onContentF2"
@@ -167,6 +171,7 @@
         <span class="inline-field-value-text" :title="valueTitle">
           {{ valueText }}
         </span>
+        <span v-if="empty && !required" class="sr-only">{{ valueLabel }}</span>
       </OzmaLink>
 
       <button
@@ -317,13 +322,13 @@ export default class InlineField extends Vue {
   }
 
   private get valueText(): string {
-    if (this.empty) return this.required ? this.$t('missing').toString() : '—'
+    if (this.empty) return this.required ? this.$t('missing').toString() : ''
 
     return this.text
   }
 
   private get valueLabel(): string {
-    return `${this.label}: ${this.valueText}`
+    return `${this.label}: ${this.valueText || this.$t('empty')}`
   }
 
   private get valueTitle(): string | undefined {
@@ -534,6 +539,14 @@ export default class InlineField extends Vue {
   touch-action: manipulation;
 }
 
+.inline-field--optional-empty:not(
+    .inline-field--long,
+    .inline-field--active,
+    .inline-field--editing
+  ) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 55%);
+}
+
 .inline-field--active,
 .inline-field--editing {
   grid-template-columns: fit-content(45%) minmax(0, 1fr);
@@ -633,6 +646,20 @@ export default class InlineField extends Vue {
   align-items: start;
 }
 
+.inline-field-content--editable {
+  gap: 6px;
+  padding-inline: 8px;
+  min-height: 30px;
+
+  .inline-field--long & {
+    padding-block: 4px;
+  }
+
+  @include mobile {
+    min-height: 43px;
+  }
+}
+
 .inline-field-value {
   display: flex;
   flex: 1 1 auto;
@@ -681,6 +708,10 @@ export default class InlineField extends Vue {
 
 .inline-field-value--empty {
   color: var(--inline-muted);
+
+  .inline-field--optional-empty & {
+    align-self: stretch;
+  }
 
   .inline-field--missing & {
     color: var(--editorial-required, var(--warning));
@@ -744,19 +775,16 @@ export default class InlineField extends Vue {
 }
 
 .inline-field-pencil {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  order: -1;
   opacity: 0;
-  inset-inline-start: -16px;
   padding: 0;
-  width: 22px;
+  width: 20px;
   height: 28px;
   pointer-events: none;
 
   .inline-field--long & {
+    position: absolute;
     top: 3px;
-    transform: none;
     inset-inline: auto 0;
   }
 

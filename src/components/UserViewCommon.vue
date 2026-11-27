@@ -6,6 +6,9 @@
             "export_to_csv": "Export to .csv",
             "import_from_csv": "Import from .csv",
             "selected_n_entries": "{n} out of {loaded} entries are selected",
+            "students_selected": "Selected: {n}",
+            "students_clear_selection": "Clear selection",
+            "students_export_selection": "Export",
             "remove_selected_rows": "Delete selected entries",
             "error": "Error",
             "help_button_caption": "Help page",
@@ -18,6 +21,9 @@
             "export_to_csv": "Экспорт в .csv",
             "import_from_csv": "Импорт из .csv",
             "selected_n_entries": "Выбрано {n} из {loaded} записей",
+            "students_selected": "Выбрано: {n}",
+            "students_clear_selection": "Снять выделение",
+            "students_export_selection": "Экспорт",
             "remove_selected_rows": "Удалить выбранные записи",
             "error": "Ошибка",
             "help_button_caption": "Справка",
@@ -30,6 +36,9 @@
             "export_to_csv": "Exportar a .csv",
             "import_from_csv": "Importar desde .csv",
             "selected_n_entries": "{n} de las entradas {cargadas} están seleccionadas",
+            "students_selected": "Seleccionadas: {n}",
+            "students_clear_selection": "Borrar selección",
+            "students_export_selection": "Exportar",
             "remove_selected_rows": "Eliminar las entradas seleccionadas",
             "error": "El error",
             "help_button_caption": "La página de ayuda",
@@ -128,6 +137,8 @@ import { eventBus, IShowHelpModalArgs, ISelectionPanelContent } from '@/main'
 import { formatValue } from '@/user_views/format'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
 import type { ICallApi } from '@/state/auth'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialStudentsList } from '@/utils/glass2'
 
 interface IModalReferenceField {
   field: ValueRef
@@ -168,11 +179,14 @@ export default class UserViewCommon extends mixins<
     ref: IEntityRef,
   ) => Promise<IEntity>
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
 
   modalView: IQuery | null = null
   private showDeleteEntiesButton = false
   private autoSaveLock: AutoSaveLock | null = null
-  private readonly selectionPanelSourceId: symbol = Symbol('selectionPanelSourceId')
+  private readonly selectionPanelSourceId: symbol = Symbol(
+    'selectionPanelSourceId',
+  )
 
   get helpPageReference() {
     const helpRef = EntityRef.safeParse(this.uv.attributes['help_page'])
@@ -282,7 +296,7 @@ export default class UserViewCommon extends mixins<
     }
   }
 
-  private async exportToCsv() {
+  private async exportToCsv(selectedOnly = false) {
     // Gods do I hate Excel:
     //
     // *. It doesn't open CSV files in UTF-8 encoding automatically. You need to specify BOM;
@@ -300,7 +314,7 @@ export default class UserViewCommon extends mixins<
     // I'd like the reader to think long and hard about benefits of open standards and avoidance of vendor lock-ins right here, right now.
     try {
       let data: ICommonUserViewData
-      if (this.uv.rowLoadState.complete) {
+      if (selectedOnly || this.uv.rowLoadState.complete) {
         data = this.uv
       } else {
         const fetched = await fetchUserViewData(
@@ -339,7 +353,13 @@ export default class UserViewCommon extends mixins<
       })
       output += '\n'
 
-      data.rows!.forEach((row) => {
+      const rows = selectedOnly
+        ? mapMaybe(
+            (ref) => this.uv.getRowByRef(ref) ?? undefined,
+            this.uv.extra.selectedRows.keys(),
+          )
+        : data.rows!
+      rows.forEach((row) => {
         columnIndices.forEach((colI) => {
           const cell = row.values[colI]
           const info = this.uv.info.columns[colI]
@@ -902,6 +922,38 @@ export default class UserViewCommon extends mixins<
 
   private get selectionPanelState(): ISelectionPanelContent | null {
     if (!this.selectedSome || this.selectionButtons.length === 0) return null
+    if (
+      this.isTopLevel &&
+      isEditorialStudentsList(this.currentThemeRef, this.uv.args.source)
+    ) {
+      const buttons = [...this.selectionButtons]
+      if (
+        this.uv.attributes['export_to_csv'] ||
+        '__export_to_csv' in this.$route.query
+      ) {
+        buttons.push({
+          type: 'callback',
+          caption: this.$t('students_export_selection').toString(),
+          icon: 'file_download',
+          variant: defaultVariantAttribute,
+          callback: () => void this.exportToCsv(true),
+        })
+      }
+      buttons.push({
+        type: 'callback',
+        icon: 'close',
+        tooltip: this.$t('students_clear_selection').toString(),
+        variant: defaultVariantAttribute,
+        callback: () => this.selectAll(false),
+      })
+      return {
+        label: this.$t('students_selected', {
+          n: this.selectedLength,
+        }).toString(),
+        buttons,
+        studentsList: true,
+      }
+    }
     return {
       label: this.$t('selected_n_entries', {
         n: this.selectedLength,

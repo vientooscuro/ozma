@@ -1507,7 +1507,11 @@ export default class FormControl extends Vue {
     const draft = this.inlineDraft
     if (draft && draft.value !== this.value && this.fieldType) {
       const field = { fieldType: this.fieldType, isNullable: this.isNullable }
-      if (valueFromRaw(field, draft.value) === undefined) {
+      const allowSignedGroupedNumber =
+        this.attributes['allow_signed_grouped_number'] === true
+      if (
+        valueFromRaw(field, draft.value, allowSignedGroupedNumber) === undefined
+      ) {
         const key = valueIsNull(draft.value) ? 'required_value' : 'invalid_value'
         this.inlineValidationError = this.$t(key).toString()
         return false

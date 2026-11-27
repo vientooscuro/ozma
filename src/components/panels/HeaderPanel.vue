@@ -1,8 +1,23 @@
 <i18n>
 {
-  "en": { "shared_section": "Shared section", "student_history": "Change history" },
-  "ru": { "shared_section": "общий блок", "student_history": "История изменений" },
-  "es": { "shared_section": "Sección compartida", "student_history": "Historial de cambios" }
+  "en": {
+    "shared_section": "Shared section", "student_history": "Change history",
+    "students": "Students", "students_import": "Import", "student_create": "New student",
+    "students_more": "More actions", "breadcrumb": "Breadcrumbs",
+    "students_remove_filter": "Remove filter {label}", "yes": "yes", "no": "no"
+  },
+  "ru": {
+    "shared_section": "общий блок", "student_history": "История изменений",
+    "students": "Студенты", "students_import": "Импорт", "student_create": "Новый студент",
+    "students_more": "Ещё действия", "breadcrumb": "Хлебные крошки",
+    "students_remove_filter": "Убрать фильтр «{label}»", "yes": "да", "no": "нет"
+  },
+  "es": {
+    "shared_section": "Sección compartida", "student_history": "Historial de cambios",
+    "students": "Estudiantes", "students_import": "Importar", "student_create": "Nuevo estudiante",
+    "students_more": "Más acciones", "breadcrumb": "Ruta de navegación",
+    "students_remove_filter": "Quitar filtro {label}", "yes": "sí", "no": "no"
+  }
 }
 </i18n>
 
@@ -14,6 +29,7 @@
       {
         'is-root': type === 'root',
         compact: useCompactLayout,
+        'editorial-students-header': useEditorialStudentsLayout,
         'glass2-root': useGlass2RootLayout,
         'editorial-record-header': useEditorialRecordLayout,
         'editorial-v2-record-header': useEditorialV2RecordLayout,
@@ -23,7 +39,94 @@
       },
     ]"
   >
-    <template v-if="useEditorialRecordLayout || useEditorialSectionLayout">
+    <template v-if="useEditorialStudentsLayout">
+      <div class="editorial-students-heading">
+        <div class="editorial-students-heading-text">
+          <nav
+            class="editorial-students-breadcrumb"
+            :aria-label="$t('breadcrumb')"
+          >
+            <template v-if="studentsCategory">
+              <OzmaLink
+                v-if="studentsCategory.directLink"
+                :link="studentsCategory.directLink"
+                @goto="$emit('goto', $event)"
+              >
+                {{ $ustOrEmpty(studentsCategory.name) }}
+              </OzmaLink>
+              <span v-else>{{ $ustOrEmpty(studentsCategory.name) }}</span>
+              <AppIcon
+                class="editorial-students-crumb-arrow"
+                name="chevron_right"
+              />
+            </template>
+            <span aria-current="page">{{ studentsHeading.title }}</span>
+          </nav>
+          <h1 class="editorial-students-title">
+            {{ studentsHeading.title }}
+            <span v-if="studentsHeading.count !== null">
+              {{ studentsHeading.count }}
+            </span>
+          </h1>
+        </div>
+        <div class="editorial-students-actions">
+          <ButtonsPanel
+            v-for="group in studentsActionGroups"
+            :key="group.kind"
+            :class="'editorial-students-action--' + group.kind"
+            :buttons="group.buttons"
+            @goto="$emit('goto', $event)"
+          />
+          <slot name="right-slot" />
+        </div>
+      </div>
+      <div class="editorial-students-toolbar">
+        <SearchPanel
+          v-if="isEnableFilter"
+          class="editorial-students-search"
+          :filter-string="filterString"
+          expanded
+          students-list
+          @update:filter-string="$emit('update:filter-string', $event)"
+        />
+        <ArgumentEditor
+          v-if="argumentEditorProps && hasEditableArguments"
+          ref="studentsArgumentEditor"
+          :userView="argumentEditorProps.userView"
+          :applyArguments="argumentEditorProps.applyArguments"
+          :initialArgumentsSnapshot="
+            argumentEditorProps.initialArgumentsSnapshot
+          "
+        />
+        <template v-if="studentsFilterChips.length">
+          <span class="editorial-students-filter-divider" aria-hidden="true" />
+          <span
+            v-for="chip in studentsFilterChips"
+            :key="chip.name"
+            class="editorial-students-filter-chip"
+          >
+            {{ chip.caption }}: <b>{{ chip.value }}</b>
+            <button
+              type="button"
+              :aria-label="
+                $t('students_remove_filter', { label: chip.caption })
+              "
+              @click="removeStudentsFilter(chip.name)"
+            >
+              <AppIcon
+                class="editorial-students-chip-close-icon"
+                name="close"
+              />
+            </button>
+          </span>
+        </template>
+        <portal-target
+          class="editorial-students-columns-target"
+          name="editorial-students-columns"
+        />
+      </div>
+    </template>
+    <template v-else-if="useEditorialRecordLayout || useEditorialSectionLayout">
       <div class="editorial-panel-heading">
         <slot name="left-slot" />
         <div class="editorial-panel-title">
@@ -38,7 +141,7 @@
             v-else-if="title"
             class="userview-title"
           >
-            {{ editorialTitle }}
+            <span class="editorial-title-text">{{ editorialTitle }}</span>
             <span
               v-if="
                 useEditorialSectionLayout && !isLoading && recordCount !== null
@@ -280,22 +383,55 @@ import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import type { Button } from '@/components/buttons/buttons'
 import { buttonsToPanelButtons } from '@/components/buttons/buttons'
 import SearchPanel from '@/components/SearchPanel.vue'
-import { interfaceButtonVariant } from '@/utils_colors'
+import {
+  bootstrapVariantAttribute,
+  interfaceButtonVariant,
+} from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialTheme, isGlass2Theme } from '@/utils/glass2'
+import { isEditorialTheme, isGlass2Theme, parseStudentsListTitle } from '@/utils/glass2'
 import {
   inlineFormHeaderTarget,
   studentCardKind,
 } from '@/components/views/form/inline_form'
 import { formModes } from '@/components/views/form/form_modes'
-import { UserString, isOptionalUserString } from '@/state/translations'
+import {
+  UserString,
+  isOptionalUserString,
+  rawToUserString,
+} from '@/state/translations'
+import type { IBrandBarTab } from '@/state/main_menu'
+import {
+  deserializeValueFunction,
+  fieldToValueType,
+  valueToText,
+} from '@/values'
 import ArgumentEditor, {
   IArgumentEditorProps,
 } from '@/components/ArgumentEditor.vue'
 
 const settings = namespace('settings')
+const mainMenu = namespace('mainMenu')
 
 const isHelpButton = (button: Button) => button.icon === 'help_outline'
+
+const buttonTargetsView = (
+  button: Button,
+  schema: string,
+  name: string,
+): boolean => {
+  if (button.type === 'button-group') {
+    return button.buttons.some((entry) =>
+      buttonTargetsView(entry, schema, name),
+    )
+  }
+  if (button.type !== 'link' || button.link.type !== 'query') return false
+  const source = button.link.query.args.source
+  return (
+    source.type === 'named' &&
+    source.ref.schema === schema &&
+    source.ref.name === name
+  )
+}
 
 @Component({
   components: {
@@ -320,6 +456,7 @@ export default class HeaderPanel extends Vue {
     | 'component'
     | undefined
   @Prop({ type: Boolean, default: false }) recordView!: boolean
+  @Prop({ type: Boolean, default: false }) studentsList!: boolean
   @Prop({ type: String }) inlineFormScope!: string | undefined
   // Glass2 page header extras (§4); ignored by the legacy branch.
   @Prop({ type: String, default: null }) icon!: string | null
@@ -329,11 +466,156 @@ export default class HeaderPanel extends Vue {
   @Prop({ type: Number, default: null }) recordCount!: number | null
 
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+  @mainMenu.State('tabs') mainMenuTabs!: IBrandBarTab[] | null
+
+  get useEditorialStudentsLayout(): boolean {
+    return (
+      this.studentsList &&
+      this.type === 'root' &&
+      isEditorialTheme(this.currentThemeRef)
+    )
+  }
+
+  get studentsHeading(): { title: string; count: string | null } {
+    const heading = parseStudentsListTitle(this.$ustOrEmpty(this.title ?? ''))
+    const count = this.recordCount ?? heading.count
+    return {
+      title: heading.title || this.$t('students').toString(),
+      count:
+        count === null
+          ? null
+          : new Intl.NumberFormat(this.$i18n.locale).format(count),
+    }
+  }
+
+  get studentsCategory(): IBrandBarTab | undefined {
+    const current = this.argumentEditorProps?.userView.args.source
+    if (current?.type !== 'named') return undefined
+    return this.mainMenuTabs?.find((tab) =>
+      tab.entries.some(({ link }) => {
+        if (link.type !== 'query') return false
+        const source = link.query.args.source
+        return (
+          source.type === 'named' &&
+          source.ref.schema === current.ref.schema &&
+          source.ref.name === current.ref.name
+        )
+      }),
+    )
+  }
+
+  get studentsActionGroups(): { kind: string; buttons: Button[] }[] {
+    const actions = this.buttons.filter(
+      ({ display }) =>
+        display !== 'selection_panel' && display !== 'selectionPanel',
+    )
+    const create = actions.find((button) =>
+      buttonTargetsView(button, 'crm', 'student_form'),
+    )
+    const importStudents =
+      actions.find((button) =>
+        buttonTargetsView(button, 'user', 'students_import'),
+      ) ??
+      actions.find(
+        (button) =>
+          button.type === 'upload-file' && button.icon === 'file_upload',
+      )
+    const rest = actions.filter(
+      (button) => button !== create && button !== importStudents,
+    )
+    const groups: { kind: string; buttons: Button[] }[] = []
+    if (importStudents) {
+      groups.push({
+        kind: 'import',
+        buttons: [
+          { ...importStudents, caption: this.$t('students_import').toString() },
+        ],
+      })
+    }
+    if (rest.length) {
+      groups.push({
+        kind: 'more',
+        buttons: [
+          {
+            type: 'button-group',
+            icon: 'more_horiz',
+            tooltip: this.$t('students_more').toString(),
+            variant: interfaceButtonVariant,
+            buttons: rest,
+          },
+        ],
+      })
+    }
+    if (create) {
+      groups.push({
+        kind: 'primary',
+        buttons: [
+          {
+            ...create,
+            caption: this.$t('student_create').toString(),
+            variant: bootstrapVariantAttribute('primary'),
+          },
+        ],
+      })
+    }
+    return groups
+  }
+
+  get studentsFilterChips(): {
+    name: string
+    caption: string
+    value: string
+  }[] {
+    const view = this.argumentEditorProps?.userView
+    if (!view || !view.args.args) return []
+
+    const args = view.args.args
+    return view.info.arguments.flatMap((argument) => {
+      const { name } = argument
+      const attributes = view.argumentAttributes[name]
+      const raw = args[name]
+      if (
+        !argument.optional ||
+        attributes?.['visible'] === false ||
+        raw === null ||
+        raw === undefined ||
+        raw === ''
+      )
+        return []
+
+      const type = fieldToValueType(argument.argType)
+      const parse = deserializeValueFunction(type)
+      const value = raw && parse ? parse(raw) : raw
+      const text =
+        typeof value === 'boolean'
+          ? this.$t(value ? 'yes' : 'no').toString()
+          : valueToText(type, value)
+      const caption = this.$ustOrEmpty(
+        rawToUserString(attributes?.['caption']) ?? name,
+      )
+      return text ? [{ name, caption, value: text }] : []
+    })
+  }
+
+  private removeStudentsFilter(name: string) {
+    const editor = this.$refs.studentsArgumentEditor as
+      | ArgumentEditor
+      | undefined
+    const defaults = editor?.defaultArguments
+    const applied = editor?.initialArguments
+    if (editor && defaults && applied) {
+      editor.applyArguments({
+        defaultArguments: defaults,
+        currentArguments: { ...defaults, ...applied, [name]: null },
+      })
+    }
+  }
 
   get useGlass2RootLayout(): boolean {
     return (
       isGlass2Theme(this.currentThemeRef) &&
       this.type === 'root' &&
+      !this.useEditorialStudentsLayout &&
       !this.useEditorialRecordLayout
     )
   }

@@ -1,13 +1,19 @@
 <i18n>
     {
         "en": {
-            "search_placeholder": "Search"
+            "search_placeholder": "Search",
+            "students_placeholder": "Search by name, email or phone",
+            "clear_search": "Clear search"
         },
         "ru": {
-            "search_placeholder": "Поиск"
+            "search_placeholder": "Поиск",
+            "students_placeholder": "Поиск по имени, email, телефону",
+            "clear_search": "Очистить поиск"
         },
         "es": {
-            "search_placeholder": "La búsqueda"
+            "search_placeholder": "La búsqueda",
+            "students_placeholder": "Busca por nombre, correo o teléfono",
+            "clear_search": "Borrar búsqueda"
         }
     }
 </i18n>
@@ -17,11 +23,20 @@
     <transition name="resize-fade" @after-leave="showOpenButton = true">
       <b-form v-if="showInput" inline @submit.prevent="updateInput">
         <b-input-group size="sm" class="input-group focus-entire">
+          <AppIcon
+            v-if="studentsList"
+            class="students-search-icon"
+            name="search"
+          />
           <b-input
             ref="searchInput"
             :value="localFilterString"
             class="search-input form-control with-clear-content-button"
-            :placeholder="$t('search_placeholder')"
+            :placeholder="
+              $t(studentsList ? 'students_placeholder' : 'search_placeholder')
+            "
+            :aria-label="studentsList ? $t('search_placeholder') : undefined"
+            :aria-keyshortcuts="studentsList ? '/' : undefined"
             @update="
               localFilterString = $event
               debouncedUpdateInput()
@@ -32,9 +47,11 @@
           />
           <b-input-group-append>
             <b-button
+              v-if="!studentsList || localFilterString.length > 0"
               class="button with-material-icon clear-content-button"
               :disabled="localFilterString.length === 0"
               variant="outline-secondary"
+              :aria-label="studentsList ? $t('clear_search') : undefined"
               @click.prevent="
                 localFilterString = ''
                 updateInput()
@@ -42,6 +59,7 @@
             >
               <AppIcon name="clear" />
             </b-button>
+            <kbd v-else-if="!$isMobile" class="students-search-shortcut">/</kbd>
             <b-button
               v-if="!expanded"
               class="button with-material-icon"
@@ -77,6 +95,7 @@ export default class SearchPanel extends Vue {
   // Always-open visible field (glass2 toolbar card). Default keeps the
   // legacy icon-toggle behavior byte-identical.
   @Prop({ type: Boolean, default: false }) expanded!: boolean
+  @Prop({ type: Boolean, default: false }) studentsList!: boolean
 
   private showInput = false
   private showOpenButton = true
@@ -86,6 +105,40 @@ export default class SearchPanel extends Vue {
     this.showInput = this.expanded || this.filterString !== ''
     this.showOpenButton = !this.expanded && this.filterString === ''
     this.localFilterString = this.filterString
+  }
+
+  mounted() {
+    if (this.studentsList) document.addEventListener('keydown', this.onShortcut)
+  }
+
+  beforeDestroy() {
+    if (this.studentsList)
+      document.removeEventListener('keydown', this.onShortcut)
+  }
+
+  private onShortcut = (event: KeyboardEvent) => {
+    if (
+      event.key !== '/' ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"]',
+        ))
+    ) {
+      return
+    }
+
+    event.preventDefault()
+    ;(this.$refs.searchInput as HTMLElement | undefined)?.focus()
+  }
+
+  @Watch('filterString')
+  private updateStudentsFilterString(value: string) {
+    if (this.studentsList) this.localFilterString = value
   }
 
   private toggleShowInput() {

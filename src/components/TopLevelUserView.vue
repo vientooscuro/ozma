@@ -76,12 +76,16 @@
 
     <BrandBar v-if="showBrandBar" @goto="push({ ...$event, key: null })" />
 
-    <div :class="'userview-upper-div'">
+    <div
+      class="userview-upper-div"
+      :class="{ 'editorial-students-list': useEditorialStudentsList }"
+    >
       <HeaderPanel
         class="header-panel"
         type="root"
         :record-view="isFormView"
         inline-form-scope="root"
+        :students-list="useEditorialStudentsList"
         :title="titleOrNewEntry ?? undefined"
         :buttons="buttons"
         :is-enable-filter="enableFilter"
@@ -250,7 +254,7 @@ import { IArgumentEditorProps } from './ArgumentEditor.vue'
 import ProfileButton from './ProfileButton.vue'
 import AlertBanner from './AlertBanner.vue'
 import BrandBar from './BrandBar.vue'
-import { isGlass2Theme } from '@/utils/glass2'
+import { isEditorialStudentsList, isGlass2Theme } from '@/utils/glass2'
 import type { IThemeRef } from '@/utils_colors'
 
 const auth = namespace('auth')
@@ -394,6 +398,13 @@ export default class TopLevelUserView extends Vue {
 
   get showBrandBar(): boolean {
     return isGlass2Theme(this.currentThemeRef)
+  }
+
+  get useEditorialStudentsList(): boolean {
+    return (
+      this.query !== null &&
+      isEditorialStudentsList(this.currentThemeRef, this.query.root.args.source)
+    )
   }
 
   get titleOrNewEntry(): string | null {

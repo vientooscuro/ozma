@@ -26,6 +26,9 @@
       {
         'has-cell-variant': cellVariantClassName !== null,
         'cell-alpha-blur': cellHasAlphaColor,
+        'table-master-cell': isMasterCell,
+        'table-payment-cell': isPaymentCell,
+        'table-status-cell': statusTone !== null,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,
         select_fixed: value.extra.selected && column.fixed,
@@ -35,6 +38,8 @@
         'disabled-cell': value.info === undefined && from !== 'existing',
       },
     ]"
+    :data-students-column="studentsList ? column.columnInfo.name : undefined"
+    :data-payment-direction="paymentDirection"
     @click="$emit('cell-click', $refs.cell, $event)"
     @mousedown="$emit('cell-mousedown', $refs.cell, $event)"
     @mouseover="$emit('cell-mouseover', $refs.cell, $event)"
@@ -43,7 +48,50 @@
   >
     <div v-if="value.extra.selected" class="selection-overlay" />
     <div class="default-variant td-content">
-      <template v-if="column.type == 'buttons'">
+      <OzmaLink
+        v-if="studentsSurnameLink"
+        class="students-person-link"
+        :link="studentsSurnameLink"
+        :intercept-click="navigateStudentsLink"
+        @goto="$emit('goto', $event)"
+      >
+        <span
+          class="students-person-avatar"
+          :data-tone="studentsAvatarTone"
+          aria-hidden="true"
+        >
+          {{ studentsInitials }}
+        </span>
+        <span class="students-person-name">{{ studentsSurname }}</span>
+        <AppIcon class="students-person-open" name="north_east" />
+      </OzmaLink>
+      <template
+        v-else-if="studentsList && column.columnInfo.name === 'is_client'"
+      >
+        <span
+          v-if="value.value === true"
+          class="students-client-check"
+          role="img"
+          :aria-label="$t('yes').toString()"
+        >
+          <AppIcon name="check" />
+        </span>
+      </template>
+      <OzmaLink
+        v-else-if="
+          studentsList &&
+          statusTone === null &&
+          link !== null &&
+          valueHtml.length > 0
+        "
+        class="students-cell-link"
+        :link="link"
+        :intercept-click="navigateStudentsLink"
+        @goto="$emit('goto', $event)"
+      >
+        <span>{{ studentsLinkedText }}</span>
+      </OzmaLink>
+      <template v-else-if="column.type == 'buttons'">
         <ButtonsPanel
           class="cell-buttons-panel"
           :buttons="buttons"
@@ -57,8 +105,10 @@
             'reference-option',
             optionVariantClassName,
             'option-local-variant',
+            { 'table-status-pill': statusTone !== null },
           ]"
           :style="optionVariantVariables"
+          :data-status-tone="statusTone"
         >
           <OzmaLink
             class="option-link rounded-circle"
@@ -91,15 +141,19 @@
             'option-local-variant',
             {
               option:
-                ((fieldTypeName == 'enum' || fieldTypeName == 'reference') ||
+                (fieldTypeName == 'enum' ||
+                  fieldTypeName == 'reference' ||
                   optionColorVariantAttribute.type === 'inline' ||
-                  (optionColorVariantAttribute.type === 'existing' && optionColorVariantAttribute.className !== 'option')) &&
+                  (optionColorVariantAttribute.type === 'existing' &&
+                    optionColorVariantAttribute.className !== 'option')) &&
                 valueHtml.length > 0,
               tree: showTree && column.treeUnfoldColumn,
               'date-time': valueType.type === 'datetime',
+              'table-status-pill': statusTone !== null,
             },
           ]"
           :style="optionVariantVariables"
+          :data-status-tone="statusTone"
         >
           <ButtonItem
             v-if="addChildButton"
@@ -138,7 +192,7 @@
 <script lang="ts">
 import { Component, Vue, Prop } from 'vue-property-decorator'
 import { ValueType } from '@ozma-io/ozmadb-js/client'
-import { parseToRgba } from 'color2k'
+import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
@@ -162,7 +216,121 @@ import {
 } from '@/utils_colors'
 import { currentValue } from '@/user_views/combined'
 import { attrToLinkRef } from '@/links'
-import { formatValueToHtml } from '@/user_views/format'
+import { formatValue, formatValueToHtml } from '@/user_views/format'
+
+type StatusTone =
+  | 'success'
+  | 'teal'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'purple'
+  | 'clay'
+  | 'neutral'
+
+const statusVariantTones = new Map<string, StatusTone>([
+  ['success', 'success'],
+  ['green', 'success'],
+  ['lime', 'success'],
+  ['teal', 'teal'],
+  ['warning', 'warning'],
+  ['yellow', 'warning'],
+  ['amber', 'warning'],
+  ['orange', 'warning'],
+  ['clay', 'clay'],
+  ['danger', 'danger'],
+  ['red', 'danger'],
+  ['rose', 'danger'],
+  ['info', 'info'],
+  ['primary', 'info'],
+  ['blue', 'info'],
+  ['sky', 'info'],
+  ['indigo', 'info'],
+  ['purple', 'purple'],
+  ['violet', 'purple'],
+  ['gray', 'neutral'],
+  ['grey', 'neutral'],
+  ['secondary', 'neutral'],
+])
+
+const crmStatusSchemas = new Set(['crm', 'sales', 'fin', 'subscription'])
+const crmStatusValueTones = new Map<string, StatusTone>([
+  ['прошёл', 'teal'],
+  ['прошел', 'teal'],
+  ['оплачено', 'success'],
+  ['оплачен', 'success'],
+  ['выполнено', 'success'],
+  ['активирован', 'success'],
+  ['запланировано', 'warning'],
+  ['открыто', 'teal'],
+  ['первый контакт', 'purple'],
+  ['passed', 'teal'],
+  ['paid', 'success'],
+  ['first_contact', 'purple'],
+])
+const studentStageTones = new Map<string, StatusTone>([
+  ['холодный', 'neutral'],
+  ['прохладный', 'info'],
+  ['теплый', 'warning'],
+  ['тёплый', 'warning'],
+  ['горячий', 'clay'],
+  ['cold', 'neutral'],
+  ['cool', 'info'],
+  ['warm', 'warning'],
+  ['hot', 'clay'],
+])
+const paymentDirectionColumns = new Set([
+  'direction',
+  'transaction_direction',
+  'operation_direction',
+  'transaction_type',
+  'type',
+])
+const incomingPayments = new Set([
+  'incoming',
+  'in',
+  'income',
+  'credit',
+  'приход',
+  'поступление',
+])
+const outgoingPayments = new Set([
+  'outgoing',
+  'out',
+  'outcome',
+  'expense',
+  'debit',
+  'расход',
+  'списание',
+])
+
+const normalizeSemanticValue = (value: unknown) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : ''
+
+const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
+  if (variant.type === 'existing') {
+    for (const name of variant.className.toLowerCase().split(/[-_\s]+/u)) {
+      const tone = statusVariantTones.get(name)
+      if (tone) return tone
+    }
+    return null
+  }
+
+  const background = variant.variables['--backgroundColor']
+  if (!background) return null
+  try {
+    const [hue, saturation, , alpha] = parseToHsla(background)
+    if (saturation < 0.2 || alpha === 0) return null
+    if (hue < 16 || hue >= 330) return 'danger'
+    if (hue < 65) return 'warning'
+    if (hue < 155) return 'success'
+    if (hue < 192) return 'teal'
+    if (hue < 253) return 'info'
+    return 'purple'
+  } catch (_) {
+    return null
+  }
+}
 
 @Component({
   components: {
@@ -178,6 +346,8 @@ export default class TableCell extends Vue {
   // See https://forum.vuejs.org/t/performance-for-large-numbers-of-components/13545/10
   @Prop({ type: Object, required: true }) uv!: ITableCombinedUserView
   @Prop({ type: Object, required: true }) row!: ITableExtendedRow
+  @Prop({ type: Boolean, default: false }) studentsList!: boolean
+  @Prop({ type: Boolean, default: false }) editorial!: boolean
   @Prop({ type: Object, required: true }) value!: ITableExtendedValue
   @Prop({ type: Object, required: true }) column!: IColumn
   @Prop({ type: Number, required: true }) columnIndex!: number
@@ -246,12 +416,135 @@ export default class TableCell extends Vue {
     })
   }
 
+  get isPaymentCell(): boolean {
+    const source = this.uv.args.source
+    return (
+      source.type === 'named' &&
+      source.ref.schema === 'fin' &&
+      /^transactions(?:_|$)/u.test(source.ref.name)
+    )
+  }
+
+  get isMasterCell(): boolean {
+    const source = this.uv.args.source
+    return (
+      source.type === 'named' &&
+      source.ref.schema === 'crm' &&
+      source.ref.name === 'masters_for_action_select'
+    )
+  }
+
+  get paymentDirection(): 'incoming' | 'outgoing' | null {
+    if (
+      !this.isPaymentCell ||
+      !paymentDirectionColumns.has(this.column.columnInfo.name)
+    ) {
+      return null
+    }
+    for (const value of [
+      currentValue(this.value),
+      this.value.pun,
+      this.valueHtml,
+    ]) {
+      const direction = normalizeSemanticValue(value)
+      if (incomingPayments.has(direction)) return 'incoming'
+      if (outgoingPayments.has(direction)) return 'outgoing'
+    }
+    return null
+  }
+
+  get statusTone(): StatusTone | null {
+    if (!this.editorial) return null
+
+    const statusDot = this.getCellAttr('status_dot')
+    if (
+      statusDot === false ||
+      this.column.type === 'buttons' ||
+      this.valueType.type === 'bool'
+    ) {
+      return null
+    }
+
+    const source = this.uv.args.source
+    const isStudentStage =
+      this.studentsList && this.column.columnInfo.name === 'stage'
+    const isCrmStatus =
+      source.type === 'named' &&
+      crmStatusSchemas.has(source.ref.schema) &&
+      /(?:^|_)status(?:_|$)/u.test(this.column.columnInfo.name)
+    if (
+      (statusDot !== true && !isCrmStatus && !isStudentStage) ||
+      this.isNull ||
+      this.valueHtml.trim() === ''
+    ) {
+      return null
+    }
+
+    const valueTones = isStudentStage ? studentStageTones : crmStatusValueTones
+    for (const value of [
+      currentValue(this.value),
+      this.value.pun,
+      this.valueHtml,
+    ]) {
+      const tone = valueTones.get(normalizeSemanticValue(value))
+      if (tone) return tone
+    }
+    return (
+      toneFromVariant(this.optionColorVariantAttribute) ??
+      toneFromVariant(this.cellColorVariantAttribute) ??
+      'neutral'
+    )
+  }
+
   get valueHtml() {
     return formatValueToHtml(this.valueType, this.value, {
       getCellAttr: (name) => this.getCellAttr(name),
       columnAttributeMappings:
         this.uv.columnAttributeMappings[this.columnIndex],
     })
+  }
+
+  get studentsSurnameLink() {
+    return this.studentsList && this.column.columnInfo.name === 'last_name'
+      ? this.row.extra.link
+      : null
+  }
+
+  navigateStudentsLink(event: MouseEvent, navigate: () => void) {
+    event.stopPropagation()
+    navigate()
+  }
+
+  get studentsSurname(): string {
+    const surname = currentValue(this.value)
+    return typeof surname === 'string' ? surname.trim() : ''
+  }
+
+  get studentsLinkedText(): string {
+    return formatValue(this.valueType, this.value, {
+      getCellAttr: (name) => this.getCellAttr(name),
+      columnAttributeMappings:
+        this.uv.columnAttributeMappings[this.columnIndex],
+    })
+  }
+
+  get studentsInitials(): string {
+    const index = this.uv.info.columns.findIndex(
+      ({ name }) => name === 'first_name',
+    )
+    const givenName = index < 0 ? '' : currentValue(this.row.values[index])
+    const firstInitial =
+      typeof givenName === 'string' ? givenName.trim().charAt(0) : ''
+    return `${firstInitial}${this.studentsSurname.charAt(0)}`.toLocaleUpperCase()
+  }
+
+  get studentsAvatarTone(): number {
+    const name = this.studentsSurname
+    let hash = 0
+    for (const letter of name) {
+      hash = (hash * 31 + letter.charCodeAt(0)) % 97
+    }
+    return hash % 8
   }
 
   get link() {
