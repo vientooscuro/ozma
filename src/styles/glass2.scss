@@ -1073,6 +1073,20 @@ html[data-theme-style='dark-glass-editorial'] {
     min-width: 0;
   }
 
+  .view-form--editorial-record
+    .form-grid-fields
+    > .form_grid_block__column:not(.form_grid_block__column--nested-view):has(.inline-field) {
+    margin-bottom: 0 !important;
+
+    &.col-lg-12 {
+      padding-inline: 0;
+    }
+
+    @media (width < 992px) {
+      padding-inline: 0;
+    }
+  }
+
   .form_sub_block {
     margin-bottom: var(--form-panel-gap, 20px) !important;
     padding: 0 !important;
@@ -1096,18 +1110,6 @@ html[data-theme-style='dark-glass-editorial'] {
 
     > .form-grid-fields {
       padding: var(--form-card-padding);
-
-      > .form_grid_block__column:has(.inline-field) {
-        margin-bottom: 0 !important;
-
-        &.col-lg-12 {
-          padding-inline: 0;
-        }
-
-        @media (width < 992px) {
-          padding-inline: 0;
-        }
-      }
 
       > .form_grid_block__column:has(.border-label):not(
           .form_grid_block__column--nested-view,

@@ -255,21 +255,23 @@ export default class ModalUserView extends Vue {
     void router.push(queryLocation(this.view))
   }
 
-  private get currentModalOverlayEl(): HTMLElement | null {
+  private findModalOverlayElement(): HTMLElement | null {
     const exact = document.body.querySelector(
       `.vm--overlay[data-modal="${this.uid}"]`,
     ) as HTMLElement | null
     if (exact) return exact
 
-    const root = this.$el as HTMLElement | undefined
-    const container = root?.closest('.vm--container')
+    const root = this.$el
+    if (!(root instanceof HTMLElement)) return null
+
+    const container = root.closest('.vm--container')
     if (!container) return null
 
     return container.querySelector('.vm--overlay') as HTMLElement | null
   }
 
   private applyCurrentOverlayBlurState() {
-    const overlayEl = this.currentModalOverlayEl
+    const overlayEl = this.findModalOverlayElement()
     if (!overlayEl) return
 
     if (this.overlayBlurEnabled) {

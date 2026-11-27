@@ -227,14 +227,20 @@ export default class TabbedModal extends Vue {
     }
   }
 
-  private get currentModalEl(): HTMLElement | null {
-    const root = this.$el as HTMLElement | undefined
-    return root?.closest('.vm--modal') as HTMLElement | null
+  private findModalElement(): HTMLElement | null {
+    const root = this.$el
+    if (!(root instanceof HTMLElement)) return null
+
+    return (
+      this.findContainerElement()?.querySelector<HTMLElement>(
+        ':scope > .vm--modal',
+      ) ?? root.closest<HTMLElement>('.vm--modal')
+    )
   }
 
   /* VueModal renders `.vm--container` as its (and hence our) root element,
      and only while the modal is visible. */
-  private get currentContainerEl(): HTMLElement | null {
+  private findContainerElement(): HTMLElement | null {
     const root = this.$el
     if (!(root instanceof HTMLElement)) return null
 
@@ -248,26 +254,22 @@ export default class TabbedModal extends Vue {
   private async raiseAboveOtherOverlays() {
     await this.$nextTick()
 
-    const container = this.currentContainerEl
+    const container = this.findContainerElement()
     if (!container) return
 
     this.overlayLayer.raise(container)
   }
 
-  private get currentOverlayEl(): HTMLElement | null {
+  private findOverlayElement(): HTMLElement | null {
     const root = document.body
     const exact = root.querySelector(
       `.vm--overlay[data-modal="${this.uid}"]`,
     ) as HTMLElement | null
     if (exact) return exact
 
-    const modalEl = this.currentModalEl
-    if (!modalEl) return null
-
-    const container = modalEl.parentElement
-    if (!container) return null
-
-    return container.querySelector('.vm--overlay') as HTMLElement | null
+    const container =
+      this.findContainerElement() ?? this.findModalElement()?.parentElement
+    return container?.querySelector<HTMLElement>('.vm--overlay') ?? null
   }
 
   private get shouldBlurOverlay(): boolean {
@@ -281,7 +283,7 @@ export default class TabbedModal extends Vue {
   private applyOverlayBlurState() {
     if (!this.show) return
 
-    const overlayEl = this.currentOverlayEl
+    const overlayEl = this.findOverlayElement()
     if (!overlayEl) return
 
     if (this.shouldBlurOverlay) {
@@ -295,7 +297,7 @@ export default class TabbedModal extends Vue {
   }
 
   private resetOverlayBlurState() {
-    const overlayEl = this.currentOverlayEl
+    const overlayEl = this.findOverlayElement()
     if (!overlayEl) return
 
     overlayEl.style.removeProperty('backdrop-filter')
@@ -305,7 +307,7 @@ export default class TabbedModal extends Vue {
   private lockModalSizeForClose() {
     if (this.closeLockedModalEl) return
 
-    const modalEl = this.currentModalEl
+    const modalEl = this.findModalElement()
     if (!modalEl) return
 
     const rect = modalEl.getBoundingClientRect()

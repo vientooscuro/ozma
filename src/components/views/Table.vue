@@ -1978,7 +1978,7 @@ export default class UserViewTable extends mixins<
   }
 
   private studentTableMode: 'admin' | 'marketing' | null = null
-  private studentTableViewportWidth = 0
+  private tableViewportWidth = 0
   private studentRowToolsRequested = false
 
   get isStudentV2Table(): boolean {
@@ -2316,18 +2316,14 @@ export default class UserViewTable extends mixins<
       columns[0].treeUnfoldColumn = true
     }
 
-    if (
-      this.useEditorialStudentsList ||
-      (this.isEditorialEmbeddedTable && this.studentTableMode === 'admin')
-    ) {
-      this.fitStudentTableColumns(columns, minimumWidths)
+    if (this.useEditorialStudentsList || this.isEditorialEmbeddedTable) {
+      this.fitEditorialColumns(columns, minimumWidths)
     }
     return columns
   }
 
-  private fitStudentTableColumns(columns: IColumn[], minimumWidths: number[]) {
-    const available =
-      this.studentTableViewportWidth - this.technicalColumnsWidth
+  private fitEditorialColumns(columns: IColumn[], minimumWidths: number[]) {
+    const available = this.tableViewportWidth - this.technicalColumnsWidth
     if (available <= 0) return
 
     const flexible: number[] = []
@@ -2348,8 +2344,9 @@ export default class UserViewTable extends mixins<
     const shrinking = targetWidth < preferredWidth
     if (
       shrinking &&
-      this.studentTableKind !== 'communication' &&
-      this.studentTableKind !== 'bonuses'
+      (this.studentTableMode !== 'admin' ||
+        (this.studentTableKind !== 'communication' &&
+          this.studentTableKind !== 'bonuses'))
     ) {
       return
     }
@@ -3833,8 +3830,8 @@ export default class UserViewTable extends mixins<
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
     const tableWidth = ref?.offsetWidth ?? breakpoint
     this.studentTableMode = this.getStudentTableMode(ref)
-    if (this.useEditorialStudentsList || this.studentTableMode === 'admin') {
-      this.studentTableViewportWidth = ref?.clientWidth ?? 0
+    if (this.useEditorialStudentsList || this.isEditorialEmbeddedTable) {
+      this.tableViewportWidth = ref?.clientWidth ?? 0
     }
     const pinBreakpoint =
       this.studentTableKind === 'accounts' ? 400 : breakpoint

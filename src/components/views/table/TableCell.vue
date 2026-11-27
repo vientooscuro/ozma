@@ -291,6 +291,7 @@ const incomingPayments = new Set([
   'in',
   'income',
   'credit',
+  'входящее',
   'приход',
   'поступление',
 ])
@@ -300,6 +301,7 @@ const outgoingPayments = new Set([
   'outcome',
   'expense',
   'debit',
+  'исходящее',
   'расход',
   'списание',
 ])
