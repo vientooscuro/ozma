@@ -80,6 +80,7 @@
       <HeaderPanel
         class="header-panel"
         type="root"
+        :record-view="isFormView"
         inline-form-scope="root"
         :title="titleOrNewEntry ?? undefined"
         :buttons="buttons"
@@ -129,6 +130,7 @@
           @update:url="url = $event"
           @update:is-loading="uvLoading = $event"
           @update:iframe-only="iframeOnly = $event"
+          @update:is-form-view="isFormView = $event"
           @update:current-page="replacePage({ key: null, page: $event })"
           @update:icon="viewIcon = $event"
           @update:row-count="rowCount = $event"
@@ -354,6 +356,7 @@ export default class TopLevelUserView extends Vue {
   private styleNode!: HTMLStyleElement
   private userViewStyle: string | null = null
   private iframeOnly = false
+  private isFormView = false
   private finalSettingsStyle: string | null = null
   private title: UserString | null = null
   private description: UserString | null = null

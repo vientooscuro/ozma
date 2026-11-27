@@ -56,27 +56,21 @@
     class="inline-field"
     :class="{
       'inline-field--active': active,
+      'inline-field--editable': editable,
       'inline-field--editing': editMode && editable,
-      'inline-field--invalid': error || validationError || (required && empty),
+      'inline-field--invalid': error || validationError,
+      'inline-field--missing': editable && required && empty,
       'inline-field--long': longText,
     }"
   >
     <div :id="captionId" class="inline-field-caption" @click="onCaptionClick">
-      {{ label }}
+      <span class="inline-field-caption-text" :title="label">{{ label }}</span>
       <span v-if="status" class="inline-field-indicator">
         <span
           :class="['inline-field-dot', 'inline-field-dot--' + status]"
           aria-hidden="true"
         />
         <span class="sr-only" aria-live="polite">{{ $t(status) }}</span>
-      </span>
-      <span
-        v-if="!editable"
-        class="inline-field-readonly"
-        :title="$t('read_only')"
-      >
-        <AppIcon name="lock" />
-        {{ $t('automatic') }}
       </span>
     </div>
 
@@ -116,6 +110,14 @@
       @dblclick="onContentDoubleClick"
       @keydown.f2="onContentF2"
     >
+      <span
+        v-if="!editable"
+        class="inline-field-readonly"
+        :title="$t('read_only')"
+      >
+        {{ $t('automatic') }}
+      </span>
+
       <div v-if="showSwitch" class="inline-field-switch">
         <span>
           {{
@@ -148,8 +150,9 @@
         :intercept-click="onLinkClick"
         @goto="$emit('goto', $event)"
       >
-        {{ valueText }}
-        <AppIcon name="open_in_new" />
+        <span class="inline-field-value-text" :title="valueTitle">
+          {{ valueText }}
+        </span>
       </OzmaLink>
 
       <button
@@ -165,7 +168,9 @@
         @keydown.enter.prevent="open"
         @keydown.space.prevent="open"
       >
-        {{ valueText }}
+        <span class="inline-field-value-text" :title="valueTitle">
+          {{ valueText }}
+        </span>
       </button>
 
       <span
@@ -173,7 +178,9 @@
         class="inline-field-value"
         :class="{ 'inline-field-value--empty': empty }"
       >
-        {{ valueText }}
+        <span class="inline-field-value-text" :title="valueTitle">
+          {{ valueText }}
+        </span>
       </span>
 
       <button
@@ -291,12 +298,15 @@ export default class InlineField extends Vue {
     return `${this.label}: ${this.valueText}`
   }
 
+  private get valueTitle(): string | undefined {
+    return !this.longText && !this.empty ? this.valueText : undefined
+  }
+
   private get status(): string | null {
     if (this.error) return 'save_error'
     if (this.saving) return 'saving'
     if (this.pending) return 'pending'
-    if (!this.editable) return 'read_only'
-    if (this.required && this.empty) return 'required'
+    if (this.editable && this.required && this.empty) return 'required'
     return null
   }
 
@@ -435,17 +445,27 @@ export default class InlineField extends Vue {
 
 .inline-field {
   --inline-accent: var(--border-focus, var(--primary));
-  --inline-muted: var(--text-secondary, var(--default-foregroundDarkerColor));
-
+  --inline-muted: var(--text-muted, var(--default-foregroundDarkerColor));
   display: grid;
-  grid-template-columns: min(150px, 45%) minmax(0, 1fr);
+
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
   align-items: center;
   gap: 0 16px;
-  margin: 0 -8px;
   border-bottom: 1px solid var(--editorial-divider, var(--border-subtle));
-  border-radius: 6px;
-  padding: 0 8px;
-  width: calc(100% + 16px);
+  width: 100%;
+  min-width: 0;
+  min-height: 33px;
+
+  @include mobile {
+    gap: 0 16px;
+    min-height: 44px;
+  }
+}
+
+.inline-field--active,
+.inline-field--editing {
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   min-height: 36px;
 
   @include mobile {
@@ -454,22 +474,37 @@ export default class InlineField extends Vue {
 }
 
 .inline-field--long {
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
+  gap: 6px;
+  padding-block: 9px 10px;
+
+  .inline-field-caption {
+    padding: 0;
+    padding-inline-end: 24px;
+  }
 }
 
 .inline-field-caption {
-  padding: 7px 0;
+  padding: 6px 0;
+  min-width: 0;
   color: var(--inline-muted);
   font-size: 12px;
   line-height: 1.35;
+}
+
+.inline-field-caption-text,
+.inline-field-value-text {
+  min-width: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .inline-field-indicator {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  vertical-align: middle;
-  margin-left: 4px;
+  margin-inline-start: 5px;
   line-height: 1;
 }
 
@@ -484,10 +519,6 @@ export default class InlineField extends Vue {
     background-color: var(--editorial-required, var(--warning));
   }
 
-  &--read_only {
-    background-color: var(--editorial-readonly, var(--inline-muted));
-  }
-
   &--save_error {
     background-color: var(--danger, var(--FailColor));
   }
@@ -495,28 +526,19 @@ export default class InlineField extends Vue {
 
 .inline-field-content {
   display: flex;
-  align-items: start;
-  border: 1px solid transparent;
+  position: relative;
+  align-items: center;
   border-radius: 6px;
   min-width: 0;
-  min-height: 32px;
 
-  .inline-field--editing &,
-  &:hover,
-  &:focus-within {
-    background-color: var(
-      --surface-inset,
-      var(--default-backgroundDarker1Color)
-    );
-  }
-
-  .inline-field--editing &:not(:focus-within) {
+  .inline-field--editing & {
     box-shadow: inset 0 1px var(--border-strong);
+    background-color: var(--surface-inset);
   }
 
   .inline-field--active & {
     box-shadow: var(--focus-ring);
-    border-color: var(--inline-accent);
+    border: 1px solid var(--inline-accent);
     background-color: var(--surface-card, var(--default-backgroundColor));
   }
 
@@ -524,49 +546,85 @@ export default class InlineField extends Vue {
     border-color: var(--danger, var(--FailColor));
   }
 
-  @include mobile {
-    align-items: center;
-    min-height: 42px;
+  @media (hover: hover) {
+    .inline-field--editable:not(
+        .inline-field--active,
+        .inline-field--editing
+      ):hover
+      & {
+      background-color: var(--surface-hover);
+    }
   }
 }
 
+.inline-field--long .inline-field-content {
+  position: static;
+  align-items: start;
+}
+
 .inline-field-value {
-  flex: 1 1 0;
-  padding: 7px 8px;
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: end;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0;
   min-width: 0;
-  min-height: 32px;
-  color: var(--cell-foregroundColor, var(--default-foregroundColor));
+  color: var(--cell-foregroundColor, var(--text-primary));
   font-weight: 500;
   font-size: 13px;
   line-height: 1.35;
   text-align: end;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+
+  .inline-field:not(.inline-field--editable) & {
+    color: var(--text-muted);
+  }
+
+  .inline-field--editing & {
+    padding-inline: 8px;
+    min-height: 32px;
+  }
 
   .inline-field--long & {
+    justify-content: start;
+    padding-block: 0;
     font-weight: 400;
     line-height: 1.5;
     text-align: start;
   }
 
-  @include mobile {
-    padding: 11px 8px;
-    min-height: 42px;
+  .inline-field--long.inline-field--editing & {
+    padding-block: 6px;
   }
+
+  @include mobile {
+    padding-block: 10px;
+    min-height: 43px;
+  }
+}
+
+.inline-field--long .inline-field-value-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .inline-field-value--empty {
   color: var(--inline-muted);
 
-  .inline-field--invalid & {
-    background: var(--warning-tint, transparent);
+  .inline-field--missing & {
     color: var(--editorial-required, var(--warning));
   }
 }
 
 .inline-field-link {
   color: var(--link, var(--primary));
-  text-decoration: underline;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }
 
 .inline-field-editor {
@@ -589,12 +647,13 @@ export default class InlineField extends Vue {
 .inline-field button {
   border: 0;
   border-radius: 6px;
-  background: transparent;
+  background-color: transparent;
+}
 
-  &:focus-visible {
-    outline: 2px solid var(--inline-accent);
-    outline-offset: -2px;
-  }
+.inline-field button:focus-visible,
+.inline-field-link:focus-visible {
+  outline: 2px solid var(--inline-accent);
+  outline-offset: -2px;
 }
 
 .inline-field-pencil,
@@ -603,55 +662,68 @@ export default class InlineField extends Vue {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
+  color: var(--inline-muted);
+}
+
+.inline-field-actions button,
+.inline-field-switch button {
   padding: 4px 8px;
   min-width: 24px;
   min-height: 32px;
-  color: var(--inline-muted);
-
-  @include mobile {
-    min-width: 40px;
-    min-height: 42px;
-  }
 }
 
 .inline-field-pencil {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   opacity: 0;
+  inset-inline-start: -16px;
+  padding: 0;
+  width: 22px;
+  height: 28px;
+  pointer-events: none;
 
-  .inline-field-content:hover &,
-  .inline-field-content:focus-within & {
+  .inline-field--long & {
+    top: 3px;
+    transform: none;
+    inset-inline: auto 0;
+  }
+
+  .inline-field:focus-within & {
     opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (hover: hover) {
+    .inline-field:hover & {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 
   @include mobile {
-    opacity: 1;
+    .inline-field:focus-within & {
+      width: 16px;
+    }
   }
 }
 
 .inline-field-pencil .material-icons,
 .inline-field-actions .material-icons,
-.inline-field-switch .material-icons,
-.inline-field-link .material-icons {
+.inline-field-switch .material-icons {
   font-size: 13px;
 }
 
 .inline-field-readonly {
-  display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
-  align-self: center;
-  vertical-align: middle;
-  gap: 3px;
-  margin-left: 4px;
-  border-radius: 6px;
-  background-color: var(--surface-inset);
-  padding: 2px 4px;
+  margin-inline-end: 6px;
+  border-radius: 4px;
+  background: var(--surface-inset);
+  padding: 1px 4px;
   color: var(--editorial-readonly, var(--inline-muted));
-  font-size: 11px;
-  line-height: 1.35;
-
-  .material-icons {
-    font-size: 11px;
-  }
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .inline-field-actions,
@@ -704,5 +776,9 @@ export default class InlineField extends Vue {
   padding: 2px 0 4px;
   color: var(--danger, var(--FailColor));
   font-size: 12px;
+
+  .inline-field--long & {
+    grid-column: 1;
+  }
 }
 </style>

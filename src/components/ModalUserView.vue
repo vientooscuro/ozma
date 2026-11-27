@@ -48,14 +48,16 @@
     <template #header>
       <HeaderPanel
         :type="'modal'"
+        :record-view="isFormView"
         :inline-form-scope="uid"
         :title="titleOrNewEntry ?? undefined"
-        :buttons="buttons"
+        :buttons="headerButtons"
         :is-enable-filter="enableFilter"
         :filter-string="filterString"
         :view="view"
         :is-loading="isUserViewLoading"
         :argument-editor-props="argumentEditorProps"
+        @update:filter-string="filterString = $event"
         @goto="$emit('goto', $event)"
       >
         <template #left-slot>
@@ -83,6 +85,7 @@
           @update:buttons="buttons = $event"
           @update:enable-filter="enableFilter = $event"
           @update:is-loading="isUserViewLoading = $event"
+          @update:is-form-view="isFormView = $event"
           @update:title="title = $event"
           @goto="$emit('goto', $event)"
           @goto-previous="$emit('goto-previous')"
@@ -112,6 +115,8 @@ import HeaderPanel from '@/components/panels/HeaderPanel.vue'
 import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import { interfaceButtonVariant } from '@/utils_colors'
 import { convertToWords } from '@/utils'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialTheme } from '@/utils/glass2'
 import { ErrorKey } from '@/state/errors'
 import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
@@ -119,10 +124,12 @@ import { IArgumentEditorProps } from './ArgumentEditor.vue'
 const staging = namespace('staging')
 const errors = namespace('errors')
 const auth = namespace('auth')
+const settings = namespace('settings')
 
 @Component({ components: { ModalPortal, HeaderPanel, ButtonsPanel } })
 export default class ModalUserView extends Vue {
   @auth.State('protectedCalls') protectedCalls!: number
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @staging.State('current') changes!: CurrentChanges
   @staging.Action('submit') submitChanges!: (_: {
     scope?: ScopeName
@@ -144,6 +151,7 @@ export default class ModalUserView extends Vue {
   private enableFilter = false
   private filterString = ''
   private isUserViewLoading = false
+  private isFormView = false
 
   private argumentEditorProps: IArgumentEditorProps | null = null
   private overlayBlurEnabled = true
@@ -193,27 +201,48 @@ export default class ModalUserView extends Vue {
     return []
   }
 
+  private get blurInMenu(): boolean {
+    return (
+      this.isFormView &&
+      !this.$isMobile &&
+      isEditorialTheme(this.currentThemeRef)
+    )
+  }
+
+  private get blurButton(): Button {
+    return {
+      type: 'callback',
+      icon: this.overlayBlurEnabled ? 'blur_off' : 'blur_on',
+      tooltip: this.$t(
+        this.overlayBlurEnabled
+          ? 'disable_background_blur'
+          : 'enable_background_blur',
+      ).toString(),
+      variant: interfaceButtonVariant,
+      callback: () => {
+        this.overlayBlurEnabled = !this.overlayBlurEnabled
+        this.applyCurrentOverlayBlurState()
+      },
+    }
+  }
+
+  private get headerButtons(): Button[] {
+    return this.blurInMenu
+      ? [
+          ...this.buttons,
+          { ...this.blurButton, caption: this.blurButton.tooltip },
+        ]
+      : this.buttons
+  }
+
   private get mainButtons(): Button[] {
-    return [
-      {
-        type: 'callback',
-        icon: 'arrow_back',
-        variant: interfaceButtonVariant,
-        callback: () => this.$emit('go-back'),
-      },
-      {
-        type: 'callback',
-        icon: this.overlayBlurEnabled ? 'blur_off' : 'blur_on',
-        tooltip: this.overlayBlurEnabled
-          ? this.$t('disable_background_blur').toString()
-          : this.$t('enable_background_blur').toString(),
-        variant: interfaceButtonVariant,
-        callback: () => {
-          this.overlayBlurEnabled = !this.overlayBlurEnabled
-          this.applyCurrentOverlayBlurState()
-        },
-      },
-    ]
+    const backButton: Button = {
+      type: 'callback',
+      icon: 'arrow_back',
+      variant: interfaceButtonVariant,
+      callback: () => this.$emit('go-back'),
+    }
+    return this.blurInMenu ? [backButton] : [backButton, this.blurButton]
   }
 
   private openFullscreen() {

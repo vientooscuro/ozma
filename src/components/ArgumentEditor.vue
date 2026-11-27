@@ -116,6 +116,7 @@ import {
   ValueType,
 } from '@ozma-io/ozmadb-js/client'
 import Popper from '@/components/common/OzmaPopper.vue'
+import { formModes } from '@/components/views/form/form_modes'
 import {
   deserializeValueFunction,
   fieldToValueType,
@@ -320,7 +321,9 @@ export default class ArgumentEditor extends Vue {
     a: Record<string, unknown>,
     b: Record<string, unknown>,
   ): boolean {
+    const formModeArgument = formModes(this.userView)?.argument
     for (const argInfo of this.userView.info.arguments) {
+      if (argInfo.name === formModeArgument) continue
       const valueType = fieldToValueType(argInfo.argType)
       if (!valueEquals(valueType, a[argInfo.name], b[argInfo.name])) {
         return false
@@ -333,7 +336,9 @@ export default class ArgumentEditor extends Vue {
     if (this.initialSnapshotArguments === null) return
     // Override every visible argument explicitly so currentArguments
     // recomputes to the snapshot.
+    const formModeArgument = formModes(this.userView)?.argument
     this.updatedArguments = { ...this.initialSnapshotArguments }
+    if (formModeArgument) delete this.updatedArguments[formModeArgument]
     if (this.autoApply) {
       this.debouncedApply()
     }
@@ -360,7 +365,9 @@ export default class ArgumentEditor extends Vue {
   }
 
   private get args(): IArgumentInfo[] {
+    const formModeArgument = formModes(this.userView)?.argument
     return mapMaybe((parameter) => {
+      if (parameter.name === formModeArgument) return undefined
       const attributes = this.userView.argumentAttributes[parameter.name] ?? {}
       if (attributes['visible'] === false) {
         return undefined

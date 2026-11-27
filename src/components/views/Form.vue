@@ -8,9 +8,6 @@
             "cancel": "Cancel",
             "yes": "Yes",
             "no": "No",
-            "card_mode": "Card mode",
-            "preview_mode": "View",
-            "edit_mode": "Edit",
             "all_changes_saved": "All changes saved",
             "unsaved_changes": "Unsaved changes",
             "saving_changes": "Saving changes",
@@ -24,9 +21,6 @@
             "cancel": "Отмена",
             "yes": "Да",
             "no": "Нет",
-            "card_mode": "Режим карточки",
-            "preview_mode": "Просмотр",
-            "edit_mode": "Редактирование",
             "all_changes_saved": "Все изменения сохранены",
             "unsaved_changes": "Есть несохранённые изменения",
             "saving_changes": "Сохранение изменений",
@@ -40,9 +34,6 @@
             "cancel": "Cancelar",
             "yes": "Sí",
             "no": "No",
-            "card_mode": "Modo de ficha",
-            "preview_mode": "Vista",
-            "edit_mode": "Editar",
             "all_changes_saved": "Todos los cambios guardados",
             "unsaved_changes": "Cambios sin guardar",
             "saving_changes": "Guardando cambios",
@@ -58,7 +49,7 @@
       { 'contains-only-one-iframe': containsOnlyOneIframe },
       { 'animations-disabled': !uiAnimationsEnabled },
       { 'has-full-width-nested-userview': hasFullWidthNestedUserView },
-      { 'view-form--inline-root': inlinePresentation && isTopLevel },
+      { 'view-form--editorial-record': inlinePresentation && isRoot },
     ]"
   >
     <Errorbox
@@ -80,42 +71,17 @@
       </b-modal>
 
       <portal
-        v-if="showInlineToolbar"
+        v-if="showSaveStatus"
         :to="inlineFormHeaderTarget(scope)"
         :disabled="!isRoot"
       >
-        <div class="inline-form-toolbar">
-          <div
-            v-if="!forceInlineEditing"
-            class="inline-form-modes"
-            role="group"
-            :aria-label="$t('card_mode')"
-          >
-            <button
-              type="button"
-              :aria-pressed="!isInlineEditing"
-              @click="inlineEditing = false"
-            >
-              <AppIcon name="visibility" />
-              {{ $t('preview_mode') }}
-            </button>
-            <button
-              type="button"
-              :aria-pressed="isInlineEditing"
-              @click="inlineEditing = true"
-            >
-              <AppIcon name="edit" />
-              {{ $t('edit_mode') }}
-            </button>
-          </div>
-          <span
-            :class="['inline-form-status', 'inline-form-status--' + saveStatus]"
-            role="status"
-          >
-            <span class="inline-form-status-dot" aria-hidden="true" />
-            {{ $t(saveStatus) }}
-          </span>
-        </div>
+        <span
+          :class="['inline-form-status', 'inline-form-status--' + saveStatus]"
+          role="status"
+        >
+          <span class="inline-form-status-dot" aria-hidden="true" />
+          {{ $t(saveStatus) }}
+        </span>
       </portal>
 
       <div v-if="showPagination" class="pagination-wrapper">
@@ -229,7 +195,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Watch } from 'vue-property-decorator'
+import { Component, Prop, Watch } from 'vue-property-decorator'
 import { mixins } from 'vue-class-component'
 import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
 import { namespace } from 'vuex-class'
@@ -242,7 +208,6 @@ import {
 } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
-import type { CurrentSettings } from '@/state/settings'
 import type { CurrentChanges } from '@/state/staging_changes'
 import { UserView } from '@/components'
 import Errorbox from '@/components/Errorbox.vue'
@@ -257,7 +222,9 @@ import type { IInlineForm } from '@/components/views/form/inline_form'
 import {
   inlineFormHeaderTarget,
   inlineFormKey,
+  studentCardKind,
 } from '@/components/views/form/inline_form'
+import { currentFormMode, formModeAttributes } from '@/components/views/form/form_modes'
 import { attrToLink, Link } from '@/links'
 import { ICurrentQueryHistory } from '@/state/query'
 import {
@@ -371,20 +338,23 @@ export default class UserViewForm extends mixins<
 >(BaseUserView) {
   @query.State('current') query!: ICurrentQueryHistory | null
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
-  @settings.State('current') currentSettings!: CurrentSettings
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
-  private inlineEditing: boolean | null = null
+  @Prop({ type: Boolean, default: false }) switchingFormMode!: boolean
   private activeField: { key: string; finalize: () => boolean } | null = null
   readonly inlineFormHeaderTarget = inlineFormHeaderTarget
+
+  finishFieldEditing(): boolean {
+    return this.activeField?.finalize() ?? true
+  }
 
   get inlineForm(): IInlineForm {
     return {
       enabled: () => this.inlinePresentation,
-      editing: () => this.isInlineEditing,
+      editing: () => this.forceInlineEditing,
       isActive: (field) => this.activeField?.key === field,
       open: (field, finalize) => {
-        if (this.activeField?.key === field) return
-        if (this.activeField && !this.activeField.finalize()) return
+        if (this.switchingFormMode || this.activeField?.key === field) return
+        if (!this.finishFieldEditing()) return
         this.activeField = { key: field, finalize }
       },
       close: (field) => {
@@ -408,14 +378,8 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get isInlineEditing(): boolean {
-    if (this.forceInlineEditing) return true
-    if (this.inlineEditing !== null) return this.inlineEditing
-    return !this.currentSettings.getEntry('form_inline_edit', Boolean, true)
-  }
-
-  private get showInlineToolbar(): boolean {
-    if (!this.inlinePresentation) return false
+  private get showSaveStatus(): boolean {
+    if (!this.inlinePresentation || !this.isRoot) return false
     const isEditable = (row: IFormExtendedRowCommon | undefined) =>
       row?.values.some((value) => Boolean(value.info?.field))
     return Boolean(
@@ -437,7 +401,6 @@ export default class UserViewForm extends mixins<
 
   @Watch('inlinePresentation')
   private resetInlineEditing() {
-    this.inlineEditing = null
     this.activeField = null
   }
 
@@ -808,7 +771,7 @@ export default class UserViewForm extends mixins<
   }
 
   get blockSizes(): number[] | null {
-    const rawBlockSizes = this.uv.attributes['block_sizes']
+    const rawBlockSizes = this.formAttributes['block_sizes']
     if (!(rawBlockSizes instanceof Array)) {
       return null
     }
@@ -821,6 +784,14 @@ export default class UserViewForm extends mixins<
       : null
   }
 
+  private get formMode(): string | null {
+    return currentFormMode(this.uv)
+  }
+
+  private get formAttributes() {
+    return formModeAttributes(this.uv.attributes, this.formMode) ?? this.uv.attributes
+  }
+
   // Whether some nested user view is stretched across the whole form width.
   // Such views get a sticky header, which only works when no ancestor between
   // them and the page scroll container is a scroll container itself.
@@ -829,13 +800,14 @@ export default class UserViewForm extends mixins<
     // Without `block_sizes` the form is two-column, so nothing is full-width.
     if (blockSizes === null) return false
 
-    const viewAttrs = this.uv.attributes
+    const viewAttrs = this.formAttributes
     return this.uv.info.columns.some((_column, i) => {
-      const columnAttrs = this.uv.columnAttributes[i]
+      const columnAttrs = formModeAttributes(this.uv.columnAttributes[i], this.formMode)
       const getColumnAttr = (name: string) =>
         tryDicts(name, columnAttrs, viewAttrs)
       if (getColumnAttr('control') !== 'user_view') return false
       if (!(getColumnAttr('visible') ?? true)) return false
+      if (!this.columnInFormMode(getColumnAttr('form_mode_scope'))) return false
 
       const blockAttr = Number(getColumnAttr('form_block'))
       const blockNumber = Number.isNaN(blockAttr) ? 0 : blockAttr
@@ -845,7 +817,10 @@ export default class UserViewForm extends mixins<
   }
 
   get gridBlocks(): FormGridElement[] {
-    const viewAttrs = this.uv.attributes
+    const viewAttrs = this.formAttributes
+    const studentCard = this.inlinePresentation
+      ? studentCardKind(this.uv.args)
+      : null
 
     // Intermediate structure to collect elements per block, with sub-block info
     interface BlockCollector {
@@ -853,6 +828,7 @@ export default class UserViewForm extends mixins<
       elements: {
         element: IGridInput<FormElement>
         subBlock?: number
+        order?: number
         isUserView: boolean
       }[]
       hasSubBlocks: boolean
@@ -871,28 +847,36 @@ export default class UserViewForm extends mixins<
 
     // Add columns to blocks
     this.uv.info.columns.forEach((columnInfo, i) => {
-      const columnAttrs = this.uv.columnAttributes[i]
+      const columnAttrs = formModeAttributes(this.uv.columnAttributes[i], this.formMode)
       const getColumnAttr = (name: string) =>
         tryDicts(name, columnAttrs, viewAttrs)
       const isUserView =
         Boolean(getColumnAttr('control') === 'user_view') ?? false
 
       const visible = Boolean(getColumnAttr('visible') ?? true)
-      if (!visible) {
+      if (!visible || !this.columnInFormMode(getColumnAttr('form_mode_scope'))) {
         return
       }
 
       const blockAttr = Number(getColumnAttr('form_block'))
       const blockNumber = Number.isNaN(blockAttr) ? 0 : blockAttr
-      const block = Math.max(0, Math.min(blockNumber, collectors.length - 1))
+      const legalDetails =
+        studentCard === 'admin' &&
+        columnInfo.name === 'legal_details' &&
+        collectors.length > 1
+      const block = legalDetails
+        ? 1
+        : Math.max(0, Math.min(blockNumber, collectors.length - 1))
 
       const subBlockAttr = getColumnAttr('form_sub_block')
       const subBlockNumber = subBlockAttr !== undefined && subBlockAttr !== null
         ? Number(subBlockAttr)
         : undefined
-      const subBlock = subBlockNumber !== undefined && !Number.isNaN(subBlockNumber)
-        ? subBlockNumber
-        : undefined
+      const subBlock = legalDetails
+        ? 3
+        : subBlockNumber !== undefined && !Number.isNaN(subBlockNumber)
+          ? subBlockNumber
+          : undefined
       if (subBlock !== undefined) {
         collectors[block].hasSubBlocks = true
       }
@@ -905,6 +889,7 @@ export default class UserViewForm extends mixins<
       const element: IGridInput<IElementField> = {
         type: 'element',
         size: inputWidth,
+        isUserView,
         element: {
           type: 'field',
           index: i,
@@ -914,11 +899,40 @@ export default class UserViewForm extends mixins<
           autofocus,
         },
       }
-      collectors[block].elements.push({ element, subBlock, isUserView })
+      const rawOrder = getColumnAttr('form_order')
+      const order = typeof rawOrder === 'number' && Number.isFinite(rawOrder)
+        ? rawOrder
+        : undefined
+      collectors[block].elements.push({ element, subBlock, order, isUserView })
     })
 
+    for (const { elements } of collectors) {
+      if (elements.some(({ order }) => order !== undefined)) {
+        elements.sort(
+          (a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER),
+        )
+      }
+    }
+
+    if (studentCard === 'admin') {
+      const identity = collectors[1]?.elements
+      if (identity?.length) {
+        const idIndex = identity.findIndex(
+          ({ element, subBlock }) =>
+            subBlock === 0 &&
+            element.element.type === 'field' &&
+            element.element.columnInfo.name === 'id',
+        )
+        if (idIndex !== -1) {
+          const [idField] = identity.splice(idIndex, 1)
+          const nextSection = identity.findIndex(({ subBlock }) => subBlock !== 0)
+          identity.splice(nextSection === -1 ? identity.length : nextSection, 0, idField)
+        }
+      }
+    }
+
     // Handle deprecated form_buttons
-    const formButtons = this.uv.attributes['form_buttons']
+    const formButtons = viewAttrs['form_buttons']
     if (formButtons !== undefined && Array.isArray(formButtons)) {
       console.warn(
         '@form_buttons attribute deprecated,  will be deleted future.',
@@ -964,6 +978,15 @@ export default class UserViewForm extends mixins<
     // Parse sub_block_titles: { "0": { "0": "Title", "1": "Title2" }, ... }
     const subBlockTitlesAttr = viewAttrs['sub_block_titles']
     const getSubBlockTitle = (blockIdx: number, subBlockIdx: number): string | undefined => {
+      if (studentCard === 'admin' && blockIdx === 1 && subBlockIdx === 3) {
+        const legalDetails = collectors[blockIdx]?.elements.find(
+          ({ element, subBlock }) =>
+            subBlock === 3 &&
+            element.element.type === 'field' &&
+            element.element.columnInfo.name === 'legal_details',
+        )?.element.element
+        if (legalDetails?.type === 'field') return this.$ustOrEmpty(legalDetails.caption)
+      }
       if (subBlockTitlesAttr && typeof subBlockTitlesAttr === 'object') {
         const blockTitles = (subBlockTitlesAttr as Record<string, any>)[String(blockIdx)]
         if (blockTitles && typeof blockTitles === 'object') {
@@ -973,6 +996,17 @@ export default class UserViewForm extends mixins<
       }
       return undefined
     }
+
+    const isSharedSubBlock = (block: number, section: number): boolean =>
+      (studentCard === 'admin' &&
+        ((block === 1 && section === 1) || (block === 3 && section === 0))) ||
+      (studentCard === 'marketing' &&
+        ((block === 0 && section === 1) || (block === 2 && section === 0)))
+
+    const isArchive = (block: number, section: number): boolean =>
+      section === 0 &&
+      ((studentCard === 'admin' && block === 10) ||
+        (studentCard === 'marketing' && block === 6))
 
     // Parse sub_block_colors: { "0": { "0": "#e74c3c", "1": "#3498db" }, ... }
     const subBlockColorsAttr = viewAttrs['sub_block_colors']
@@ -1019,6 +1053,8 @@ export default class UserViewForm extends mixins<
             subBlocks.push({
               hasCard: currentKey >= 0,
               title: currentKey >= 0 ? currentTitle : undefined,
+              shared: isSharedSubBlock(blockIdx, currentKey),
+              collapsible: Boolean(currentTitle) && isArchive(blockIdx, currentKey),
               color: currentKey >= 0 ? getSubBlockColor(blockIdx, currentKey) : undefined,
               content: currentElements,
             })
@@ -1033,6 +1069,8 @@ export default class UserViewForm extends mixins<
         subBlocks.push({
           hasCard: currentKey >= 0,
           title: currentKey >= 0 ? currentTitle : undefined,
+          shared: isSharedSubBlock(blockIdx, currentKey),
+          collapsible: Boolean(currentTitle) && isArchive(blockIdx, currentKey),
           color: currentKey >= 0 ? getSubBlockColor(blockIdx, currentKey) : undefined,
           content: currentElements,
         })
@@ -1048,6 +1086,10 @@ export default class UserViewForm extends mixins<
     })
 
     return result
+  }
+
+  private columnInFormMode(scope: unknown): boolean {
+    return this.formMode === null || typeof scope !== 'string' || scope === this.formMode
   }
 
   private async init() {
@@ -1251,10 +1293,9 @@ export default class UserViewForm extends mixins<
   }
 
   private get formSubBlocksEnabled(): boolean {
-    return this.$store.state.settings.current.getEntry(
-      'form_sub_blocks',
-      Boolean,
-      isEditorialTheme(this.currentThemeRef),
+    return (
+      isEditorialTheme(this.currentThemeRef) ||
+      this.$store.state.settings.current.getEntry('form_sub_blocks', Boolean, false)
     )
   }
 

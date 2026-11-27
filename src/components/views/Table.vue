@@ -115,6 +115,7 @@
         'table-local-variant',
         {
           root: isRoot,
+          'editorial-embedded-table': isEditorialEmbeddedTable,
           'active-editing': editingValue !== null,
           mobile: $isMobile,
           'multiple-cells-selected': selectedCells.length > 1,
@@ -128,6 +129,11 @@
           'horizontal-overflow': tableOverflowsWrapper,
         },
       ]"
+      :style="
+        isEditorialEmbeddedTable
+          ? { '--technical-column-width': `${technicalColumnWidth}px` }
+          : undefined
+      "
       :infinite-wrapper="isRoot"
     >
       <TableCellEdit
@@ -298,7 +304,8 @@
                   ...columns[i].style,
                   ...captionLinesStyle(columns[i]),
                   left:
-                    stickFixedColumns && fixedColumnPositions[i]
+                    stickFixedColumns &&
+                    fixedColumnPositions[i] !== undefined
                       ? `${fixedColumnPositions[i]}px`
                       : undefined,
                 }"
@@ -427,7 +434,8 @@
                 :style="{
                   ...columns[i].style,
                   left:
-                    stickFixedColumns && fixedColumnPositions[i]
+                    stickFixedColumns &&
+                    fixedColumnPositions[i] !== undefined
                       ? `${fixedColumnPositions[i]}px`
                       : undefined,
                 }"
@@ -700,7 +708,7 @@ import {
   outlinedInterfaceButtonVariant,
 } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
-import { isGlass2Theme } from '@/utils/glass2'
+import { isEditorialTheme, isGlass2Theme } from '@/utils/glass2'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import { Button } from '@/components/buttons/buttons'
@@ -1665,6 +1673,16 @@ export const TableLazyLoad = z
 export type ITableLazyLoad = z.infer<typeof TableLazyLoad>
 
 const stringArraySchema = z.array(z.string())
+const minColumnWidth = 50
+const embeddedColumnWidths: Partial<
+  Record<ValueType['type'], [number, number]>
+> = {
+  bool: [64, 88],
+  int: [76, 112],
+  decimal: [84, 120],
+  date: [102, 118],
+  datetime: [130, 158],
+}
 const tableLayoutSchema = z.object({
   widths: z.record(z.coerce.number()).default({}),
   order: z.array(z.coerce.number()).default([]),
@@ -1789,6 +1807,12 @@ export default class UserViewTable extends mixins<
     return isGlass2Theme(this.currentThemeRef)
   }
 
+  get isEditorialEmbeddedTable(): boolean {
+    return (
+      !this.isRoot && this.level > 0 && isEditorialTheme(this.currentThemeRef)
+    )
+  }
+
   // These two aren't computed properties for performance. They are computed during `init()` and mutated when other values change.
   // If `init()` is called again, their values after recomputation should be equal to those before it.
   currentFilter: string[] = []
@@ -1826,12 +1850,26 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private getInitialColumnWidth(columnIndex: number): number {
-    return z.coerce
+  private getInitialColumnWidth(
+    columnIndex: number,
+    columnType: string,
+  ): number {
+    const configuredWidth = z.coerce
       .number()
       .default(200)
       .catch(200)
       .parse(this.getColumnAttr(columnIndex, 'column_width'))
+    if (!this.isEditorialEmbeddedTable) return configuredWidth
+
+    const { punType, valueType } = this.uv.info.columns[columnIndex]
+    const [min, max] =
+      columnType === 'buttons'
+        ? [96, 144]
+        : embeddedColumnWidths[(punType ?? valueType).type] ?? [108, 224]
+    return Math.min(
+      configuredWidth,
+      R.clamp(min, max, Math.round(configuredWidth * 0.65)),
+    )
   }
 
   private normalizeColumnOrder(order: number[]): number[] {
@@ -1876,22 +1914,21 @@ export default class UserViewTable extends mixins<
     const parsed = tableLayoutSchema.safeParse(safeJsonParse(raw))
     if (!parsed.success) {
       this.customColumnOrder = this.normalizeColumnOrder([])
-      this.resizedColumnDeltaXs = {}
+      this.resizedColumnWidths = {}
       return
     }
 
     this.customColumnOrder = this.normalizeColumnOrder(parsed.data.order)
-    this.resizedColumnDeltaXs = {}
+    const widths: Record<number, number> = {}
     Object.entries(parsed.data.widths).forEach(([columnIndex, width]) => {
       const index = Number(columnIndex)
       if (!Number.isInteger(index)) return
       if (index < 0 || index >= this.uv.info.columns.length) return
-      const initialWidth = this.getInitialColumnWidth(index)
-      const delta = width - initialWidth
-      if (Number.isFinite(delta)) {
-        Vue.set(this.resizedColumnDeltaXs, index, delta)
+      if (Number.isFinite(width)) {
+        widths[index] = Math.max(minColumnWidth, width)
       }
     })
+    this.resizedColumnWidths = widths
   }
 
   private schedulePersistColumnLayout() {
@@ -1900,19 +1937,8 @@ export default class UserViewTable extends mixins<
     }
     this.persistColumnLayoutTimeoutId = setTimeout(() => {
       this.persistColumnLayoutTimeoutId = null
-      const widths = Object.fromEntries(
-        Object.keys(this.resizedColumnDeltaXs).map((rawColumnIndex) => {
-          const columnIndex = Number(rawColumnIndex)
-          const width = Math.max(
-            50,
-            this.getInitialColumnWidth(columnIndex) +
-              (this.resizedColumnDeltaXs[columnIndex] ?? 0),
-          )
-          return [rawColumnIndex, width]
-        }),
-      )
       const value = JSON.stringify({
-        widths,
+        widths: this.resizedColumnWidths,
         order: this.normalizeColumnOrder(this.customColumnOrder),
       })
       void this.writeUserSettings({
@@ -1931,12 +1957,13 @@ export default class UserViewTable extends mixins<
 
     // Общий предел строк заголовка на всю таблицу; каждая колонка может его
     // переопределить своим caption_lines.
+    const captionLinesFallback = this.isEditorialEmbeddedTable ? 2 : 1
     const defaultCaptionLines = z.coerce
       .number()
       .int()
       .min(0)
-      .default(1)
-      .catch(1)
+      .default(captionLinesFallback)
+      .catch(captionLinesFallback)
       .parse(this.uv.attributes['caption_lines_number'])
 
     const columns = this.uv.info.columns.map((columnInfo, i): IColumn => {
@@ -1945,11 +1972,15 @@ export default class UserViewTable extends mixins<
 
       const style: Record<string, unknown> = {}
 
-      const minColumnWidth = 50
-      const initialColumnWidth = this.getInitialColumnWidth(i)
-      const resizedColumnWidth =
-        initialColumnWidth + (this.resizedColumnDeltaXs[i] ?? 0)
-      const columnWidth = Math.max(minColumnWidth, resizedColumnWidth)
+      // "column_type" is old version, but "control" is consistent with forms.
+      const type = String(
+        this.getColumnAttr(i, 'control') ??
+          this.getColumnAttr(i, 'column_type'),
+      )
+      const columnWidth = Math.max(
+        minColumnWidth,
+        this.resizedColumnWidths[i] ?? this.getInitialColumnWidth(i, type),
+      )
       style['width'] = `${columnWidth}px`
 
       const textAlignResult = z
@@ -1976,9 +2007,6 @@ export default class UserViewTable extends mixins<
         .default(true)
         .parse(this.getColumnAttr(i, 'visible'))
 
-      // Сколько строк отводится под заголовок колонки: 1 (по умолчанию) – как раньше,
-      // 0 – сколько угодно, N – не больше N строк. Без своего значения колонка
-      // берёт общий caption_lines_number таблицы.
       const captionLines = z.coerce
         .number()
         .int()
@@ -1993,12 +2021,6 @@ export default class UserViewTable extends mixins<
       if (treeUnfoldColumn) {
         isTreeUnfoldColumnSet = true
       }
-
-      // "column_type" is old version, but "control" is consistent with forms.
-      const type = String(
-        this.getColumnAttr(i, 'control') ??
-          this.getColumnAttr(i, 'column_type'),
-      )
 
       return {
         caption,
@@ -2021,6 +2043,8 @@ export default class UserViewTable extends mixins<
   }
 
   get technicalColumnWidth() {
+    if (this.isEditorialEmbeddedTable) return 28
+
     // FIXME It's  already calculated in App.vue but I don' want to pass it here.
     const defaultSize = 16
     const normalSize = this.settings.getEntry('font_size', Number, defaultSize)
@@ -2030,13 +2054,15 @@ export default class UserViewTable extends mixins<
     return 4 * fontSize
   }
   get technicalColumnsWidth() {
-    const first = this.showSelectionColumn ? this.technicalColumnWidth : 0
-    const second = this.uv.extra.hasRowLinks ? this.technicalColumnWidth : 0
-    return first + second
+    const showLink = this.isEditorialEmbeddedTable
+      ? this.showLinkColumn
+      : this.uv.extra.hasRowLinks
+    const columns = Number(this.showSelectionColumn) + Number(showLink)
+    return this.technicalColumnWidth * columns
   }
 
   get fixedColumnsLength(): number {
-    return this.columns.filter((item) => item.fixed).length
+    return this.fixedColumnIndexes.length
   }
 
   private get showVerticalBorders(): boolean {
@@ -2045,12 +2071,8 @@ export default class UserViewTable extends mixins<
 
   get fixedColumnPositions() {
     let left = this.technicalColumnsWidth
-    const fixedColumnIndexes = mapMaybe(
-      (col, colI) => (col.fixed ? colI : undefined),
-      this.columns,
-    )
     const positions: Record<number, number> = {}
-    for (const fixedColumnIndex of fixedColumnIndexes) {
+    for (const fixedColumnIndex of this.fixedColumnIndexes) {
       positions[fixedColumnIndex] = left
       left += this.columns[fixedColumnIndex].width
     }
@@ -2830,6 +2852,9 @@ export default class UserViewTable extends mixins<
   }
 
   get fixedColumnIndexes() {
+    if (this.isEditorialEmbeddedTable) {
+      return this.columnIndexes.filter((index) => this.columns[index].fixed)
+    }
     return mapMaybe((col, colI) => (col.fixed ? colI : undefined), this.columns)
   }
 
@@ -3261,37 +3286,33 @@ export default class UserViewTable extends mixins<
     })
   }
 
-  private resizedColumnDeltaXs: Record<number, number> = {}
+  private resizedColumnWidths: Record<number, number> = {}
   private columnResizeState:
     | { type: 'idle' }
     | {
         type: 'resizing'
         columnIndex: number
         startX: number
-        oldDeltaX: number
+        startWidth: number
       } = { type: 'idle' }
   private handleColumnResizeMouseDown(columnIndex: number, event: MouseEvent) {
-    const oldDeltaX = this.resizedColumnDeltaXs[columnIndex] ?? 0
     this.suppressNextColumnHeaderClick = true
     this.suppressColumnDrag = true
     this.columnResizeState = {
       type: 'resizing',
       columnIndex,
       startX: event.pageX,
-      oldDeltaX,
+      startWidth: this.columns[columnIndex].width,
     }
   }
   private handleColumnResizeMouseMove(event: MouseEvent) {
     if (this.columnResizeState.type === 'idle') return
 
-    const deltaX =
-      this.columnResizeState.oldDeltaX +
-      event.pageX -
-      this.columnResizeState.startX
+    const { columnIndex, startX, startWidth } = this.columnResizeState
     Vue.set(
-      this.resizedColumnDeltaXs,
-      this.columnResizeState.columnIndex,
-      deltaX,
+      this.resizedColumnWidths,
+      columnIndex,
+      Math.max(minColumnWidth, startWidth + event.pageX - startX),
     )
   }
 
@@ -4464,9 +4485,10 @@ export default class UserViewTable extends mixins<
     } else {
       middleRowsLength = this.uv.rowsCount
     }
-    return this.uv.rowLoadState.complete
-      ? `${this.$t('total_rows')}: ${totalAdded + middleRowsLength}`
-      : null
+    const total = totalAdded + middleRowsLength
+    if (!this.uv.rowLoadState.complete) return null
+    if (total === 0 && this.isEditorialEmbeddedTable) return null
+    return `${this.$t('total_rows')}: ${total}`
   }
 
   get allRows() {

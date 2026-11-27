@@ -1,3 +1,11 @@
+<i18n>
+{
+  "en": { "shared_section": "Shared section" },
+  "ru": { "shared_section": "общий блок" },
+  "es": { "shared_section": "Sección compartida" }
+}
+</i18n>
+
 <template>
   <b-col
     cols="12"
@@ -7,16 +15,24 @@
       {
         'element-block': blockContent.type === 'element',
         'full-width-element': isFullWidth && blockContent.type === 'element',
+        'form_grid_block__column--nested-view':
+          blockContent.type === 'element' && blockContent.isUserView,
+        'form_grid_block__column--empty': hasNoContent,
       },
     ]"
+    :style="
+      firstLevel ? { '--form-grid-span': blockContent.size || 12 } : undefined
+    "
   >
     <div
       :class="[
         {
           first_level_grid_block: firstLevel,
-          'has-sub-blocks': firstLevel && blockContent.type === 'section_with_sub_blocks',
+          'has-sub-blocks':
+            firstLevel && blockContent.type === 'section_with_sub_blocks',
           'has-no-content': hasNoContent,
           'only-nested-userview': singleUserViewSection,
+          'form-grid-panel--nested-view': singleUserViewSection,
         },
       ]"
     >
@@ -24,7 +40,10 @@
         v-if="blockContent.type === 'element'"
         :element="blockContent.element"
       />
-      <b-row v-else-if="blockContent.type === 'section'">
+      <b-row
+        v-else-if="blockContent.type === 'section'"
+        class="form-grid-fields"
+      >
         <FormGridBlock
           v-for="(subBlock, subBlockI) in blockContent.content"
           :key="subBlockI"
@@ -37,15 +56,35 @@
       </b-row>
       <template v-else-if="blockContent.type === 'section_with_sub_blocks'">
         <template v-for="(subBlock, subBlockI) in blockContent.subBlocks">
-          <div v-if="subBlock.hasCard" :key="subBlockI" class="form_sub_block">
-            <div
+          <component
+            :is="subBlock.collapsible ? 'details' : 'div'"
+            v-if="subBlock.hasCard"
+            :key="subBlockI"
+            class="form_sub_block"
+            :class="{
+              'form-grid-panel--nested-view': containsSingleView(
+                subBlock.content,
+              ),
+            }"
+            :style="
+              !subBlock.title && containsSingleView(subBlock.content)
+                ? sectionTitleStyle(subBlock.color)
+                : undefined
+            "
+          >
+            <component
+              :is="subBlock.collapsible ? 'summary' : 'div'"
               v-if="subBlock.title"
               class="form_sub_block__title"
               :style="sectionTitleStyle(subBlock.color)"
             >
-              {{ subBlock.title }}
-            </div>
-            <b-row>
+              <span>{{ subBlock.title }}</span>
+              <span v-if="subBlock.shared" class="editorial-shared-label">
+                {{ $t('shared_section') }}
+              </span>
+              <AppIcon v-if="subBlock.collapsible" name="expand_more" />
+            </component>
+            <b-row class="form-grid-fields">
               <FormGridBlock
                 v-for="(item, itemI) in subBlock.content"
                 :key="itemI"
@@ -56,10 +95,19 @@
                 <slot :element="slotProps.element" />
               </FormGridBlock>
             </b-row>
-          </div>
+          </component>
           <!-- Elements without sub-block: rendered with standard background -->
-          <div v-else :key="'inline-' + subBlockI" class="form_inline_block">
-            <b-row>
+          <div
+            v-else
+            :key="'inline-' + subBlockI"
+            class="form_inline_block"
+            :class="{
+              'form-grid-panel--nested-view': containsSingleView(
+                subBlock.content,
+              ),
+            }"
+          >
+            <b-row class="form-grid-fields">
               <FormGridBlock
                 v-for="(item, itemI) in subBlock.content"
                 :key="itemI"
@@ -110,6 +158,15 @@ export default class FormGridBlock extends Vue {
     return this.parentFullWidth && this.blockContent.size === 12
   }
 
+  containsSingleView(content: GridElement<unknown>[]): boolean {
+    const [element] = content
+    return (
+      content.length === 1 &&
+      element.type === 'element' &&
+      element.isUserView === true
+    )
+  }
+
   sectionTitleStyle(color?: string): Record<string, string> {
     if (!color) return {}
     const channels = /^rgba\((\d+,\d+,\d+),0?\.(?:09|10?|11|12|13)\)$/i.exec(
@@ -120,6 +177,10 @@ export default class FormGridBlock extends Vue {
       '--form-section-color': tint
         ? `var(--editorial-section-${tint}, ${color})`
         : color,
+      ...(tint === 'blue' && {
+        '--shared-label-background': 'var(--editorial-chip-blue)',
+        '--shared-label-color': 'var(--link)',
+      }),
     }
   }
 }
@@ -171,19 +232,19 @@ export default class FormGridBlock extends Vue {
   }
 
   &.has-sub-blocks {
-    background: transparent;
+    box-shadow: none;
     border: none;
     border-radius: 0;
-    box-shadow: none;
+    background: transparent;
     padding: 0;
   }
 }
 
 .form_inline_block {
+  margin-bottom: 0.75rem;
   border-radius: 0.75rem;
   background: var(--backgroundColor);
   padding: 1.25rem;
-  margin-bottom: 0.75rem;
 
   @include mobile {
     padding: 1.25rem 0.75rem 0.75rem 0.75rem;
@@ -195,11 +256,11 @@ export default class FormGridBlock extends Vue {
 }
 
 .form_sub_block {
+  margin-bottom: 0.75rem;
   border: 1px solid var(--default-borderColor);
   border-radius: 1.5rem;
   background: var(--backgroundColor) !important;
   padding: 1.5rem;
-  margin-bottom: 0.75rem;
 
   @include mobile {
     padding: 1rem 0.75rem 0.75rem 0.75rem;

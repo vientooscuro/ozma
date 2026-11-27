@@ -82,8 +82,8 @@ export default class InlineFieldSheet extends Vue {
   top: auto !important;
   bottom: 0;
   left: 0 !important;
-  border-radius: 1rem 1rem 0 0 !important;
-  background: var(--bg-shell, var(--default-backgroundColor)) !important;
+  border-radius: 12px 12px 0 0 !important;
+  background: var(--surface-card, var(--default-backgroundColor)) !important;
   width: 100% !important;
   max-height: 90dvh;
   color: var(--text-primary, var(--default-foregroundColor));
@@ -92,26 +92,36 @@ export default class InlineFieldSheet extends Vue {
 .inline-field-sheet {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+  gap: 12px;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
   max-height: 90dvh;
 
   h2 {
     margin: 0;
-    font-size: 1.125rem;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1.35;
   }
 }
 
 .inline-field-sheet-body {
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .inline-field-sheet-actions {
   display: flex;
   flex: 0 0 auto;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: 8px;
+  border-top: 1px solid var(--editorial-divider, var(--border-subtle));
+  padding-top: 10px;
+
+  ::v-deep .btn {
+    min-height: 44px;
+    font-size: 13px;
+  }
 }
 
 .inline-field-sheet-error {

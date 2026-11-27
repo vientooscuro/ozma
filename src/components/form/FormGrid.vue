@@ -1,6 +1,6 @@
 <template>
   <b-container fluid class="form_container">
-    <b-row class="sm-gutters">
+    <b-row class="sm-gutters form-grid-layout">
       <FormGridBlock
         v-for="(block, blockI) in gridContent"
         :key="blockI"
@@ -28,6 +28,7 @@ export interface IGridBase {
 export interface IGridInput<T> extends IGridBase {
   type: 'element'
   element: T
+  isUserView?: boolean
 }
 
 export interface IGridSection<T> extends IGridBase {
@@ -39,6 +40,8 @@ export interface IGridSection<T> extends IGridBase {
 
 export interface IGridSubBlock<T> {
   title?: string
+  shared?: boolean
+  collapsible?: boolean
   hasCard: boolean
   color?: string
   content: GridElement<T>[]

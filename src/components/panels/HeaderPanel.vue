@@ -1,3 +1,11 @@
+<i18n>
+{
+  "en": { "shared_section": "Shared section" },
+  "ru": { "shared_section": "общий блок" },
+  "es": { "shared_section": "Sección compartida" }
+}
+</i18n>
+
 <template>
   <div
     ref="headerPanel"
@@ -7,10 +15,66 @@
         'is-root': type === 'root',
         compact: useCompactLayout,
         'glass2-root': useGlass2RootLayout,
+        'editorial-record-header': useEditorialRecordLayout,
+        'editorial-section-header': useEditorialSectionLayout,
       },
     ]"
   >
-    <template v-if="useGlass2RootLayout">
+    <template v-if="useEditorialRecordLayout || useEditorialSectionLayout">
+      <div class="editorial-panel-heading">
+        <slot name="left-slot" />
+        <div class="editorial-panel-title">
+          <div v-if="isLoading && !title" class="title-placeholder" />
+          <component
+            :is="useEditorialRecordLayout && type === 'root' ? 'h1' : 'h2'"
+            v-else-if="title"
+            class="userview-title"
+          >
+            {{ $ustOrEmpty(title) }}
+          </component>
+          <portal-target v-if="inlineFormTarget" :name="inlineFormTarget" />
+        </div>
+        <span v-if="editorialSharedSection" class="editorial-shared-label">
+          {{ $t('shared_section') }}
+        </span>
+      </div>
+      <div class="editorial-panel-actions">
+        <SearchPanel
+          v-if="isEnableFilter"
+          class="search-panel"
+          :filter-string="filterString"
+          @update:filter-string="$emit('update:filter-string', $event)"
+        />
+        <ArgumentEditor
+          v-if="argumentEditorProps && hasEditableArguments"
+          :userView="argumentEditorProps.userView"
+          :applyArguments="argumentEditorProps.applyArguments"
+          :initialArgumentsSnapshot="
+            argumentEditorProps.initialArgumentsSnapshot
+          "
+        />
+        <ButtonsPanel
+          v-if="editorialPanelButtons.panelButtons.length"
+          class="editorial-panel-secondary"
+          :buttons="editorialPanelButtons.panelButtons"
+          @goto="$emit('goto', $event)"
+        />
+        <ButtonsPanel
+          v-if="editorialPrimaryButton"
+          class="editorial-panel-primary"
+          :buttons="[editorialPrimaryButton]"
+          @goto="$emit('goto', $event)"
+        />
+        <ButtonsPanel
+          v-if="editorialUtilityButtons.length"
+          class="editorial-panel-utility"
+          :buttons="editorialUtilityButtons"
+          @goto="$emit('goto', $event)"
+        />
+        <slot name="right-slot" />
+      </div>
+    </template>
+    <template v-else-if="useGlass2RootLayout">
       <div class="glass2-page-header">
         <div class="glass2-page-header-left">
           <div v-if="$slots['left-slot']" class="left-slot">
@@ -202,6 +266,7 @@ import { interfaceButtonVariant } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme, isGlass2Theme } from '@/utils/glass2'
 import { inlineFormHeaderTarget } from '@/components/views/form/inline_form'
+import { formModes } from '@/components/views/form/form_modes'
 import { UserString, isOptionalUserString } from '@/state/translations'
 import ArgumentEditor, {
   IArgumentEditorProps,
@@ -227,7 +292,13 @@ export default class HeaderPanel extends Vue {
   @Prop({ type: String, required: true }) filterString!: string
   @Prop({ type: Boolean, default: false }) isLoading!: boolean
   @Prop({ type: Object }) argumentEditorProps!: IArgumentEditorProps | null
-  @Prop({ type: String }) type!: 'root' | 'modal' | 'nested' | undefined
+  @Prop({ type: String }) type!:
+    | 'root'
+    | 'modal'
+    | 'nested'
+    | 'component'
+    | undefined
+  @Prop({ type: Boolean, default: false }) recordView!: boolean
   @Prop({ type: String }) inlineFormScope!: string | undefined
   // Glass2 page header extras (§4); ignored by the legacy branch.
   @Prop({ type: String, default: null }) icon!: string | null
@@ -239,7 +310,106 @@ export default class HeaderPanel extends Vue {
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
 
   get useGlass2RootLayout(): boolean {
-    return isGlass2Theme(this.currentThemeRef) && this.type === 'root'
+    return (
+      isGlass2Theme(this.currentThemeRef) &&
+      this.type === 'root' &&
+      !this.useEditorialRecordLayout
+    )
+  }
+
+  get useEditorialRecordLayout(): boolean {
+    return this.recordView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialSectionLayout(): boolean {
+    return this.type === 'component' && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get editorialIsDesktop(): boolean {
+    return !this.$isMobile && !this.useCompactLayout
+  }
+
+  get editorialPrimaryButton(): Button | null {
+    if (!this.useEditorialRecordLayout) return null
+    return (
+      this.buttons.find(
+        (button) =>
+          button.type === 'link' &&
+          button.link.type === 'href' &&
+          /^(https:\/\/t\.me\/|tg:\/\/user\?)/i.test(button.link.href),
+      ) ?? null
+    )
+  }
+
+  get hasEditableArguments(): boolean {
+    const view = this.argumentEditorProps?.userView
+    if (view === undefined) return false
+    const modeArgument = formModes(view)?.argument
+    return view.info.arguments.some(
+      ({ name }) =>
+        name !== modeArgument &&
+        name !== 'id' &&
+        view.argumentAttributes[name]?.['visible'] !== false,
+    )
+  }
+
+  get editorialSharedSection(): boolean {
+    const source = this.view?.args.source
+    return Boolean(
+      this.useEditorialSectionLayout &&
+        source?.type === 'named' &&
+        source.ref.schema === 'base' &&
+        [
+          'communication_ways_for_contact_table_conn',
+          'contact_loyalty_bonuses',
+        ].includes(source.ref.name),
+    )
+  }
+
+  private get editorialPanelButtons() {
+    const buttons = this.buttons.flatMap<Button>((button) => {
+      if (button === this.editorialPrimaryButton) return []
+      if (this.useEditorialRecordLayout && isHelpButton(button)) {
+        return [{ ...button, display: undefined }]
+      }
+      if (button.type !== 'link') return [button]
+      const { link } = button
+      if (
+        this.useEditorialSectionLayout &&
+        link.type === 'action' &&
+        link.action.schema === 'fin' &&
+        link.action.name === 'merge_accounts'
+      ) {
+        return [{ ...button, display: 'all' as const }]
+      }
+      if (!this.useEditorialRecordLayout || !this.editorialIsDesktop) {
+        return [button]
+      }
+
+      const promotedQuery =
+        link.type === 'query' &&
+        link.query.args.source.type === 'named' &&
+        ['admin.change_history', 'crm.check_marketing_list_table'].includes(
+          `${link.query.args.source.ref.schema}.${link.query.args.source.ref.name}`,
+        )
+      const promotedAction =
+        link.type === 'action' &&
+        link.action.schema === 'base' &&
+        link.action.name === 'add_to_duplicates'
+      if (promotedQuery || promotedAction) {
+        return [{ ...button, display: 'all' as const }]
+      }
+      return [button]
+    })
+    return buttonsToPanelButtons(buttons)
+  }
+
+  private get editorialUtilityButtons(): Button[] {
+    const { extraButton } = this.editorialPanelButtons
+    return [
+      ...this.fullscreenButtons,
+      ...(extraButton.disabled ? [] : [extraButton]),
+    ]
   }
 
   get inlineFormTarget(): string | null {
@@ -299,7 +469,6 @@ export default class HeaderPanel extends Vue {
   get glass2ExtraButtons(): Button[] {
     return [this.glass2PanelButtons.extraButton]
   }
-
 
   get extraButtons() {
     return [buttonsToPanelButtons(this.buttons).extraButton]
@@ -505,6 +674,8 @@ export default class HeaderPanel extends Vue {
   margin-left: 0;
   overflow: hidden;
   color: var(--MainTextColor);
+  font-weight: 600;
+  font-size: 1.25rem;
   font-family:
     Manrope,
     -apple-system,
@@ -517,8 +688,6 @@ export default class HeaderPanel extends Vue {
     'Helvetica Neue',
     Arial,
     sans-serif;
-  font-weight: 600;
-  font-size: 1.25rem;
   text-overflow: ellipsis;
   white-space: pre;
 

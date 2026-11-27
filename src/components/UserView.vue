@@ -15,6 +15,8 @@
             "creation_not_available": "FOR INSERT INTO clause is required for new entry mode.",
             "no_instance": "Instance not found.",
             "bad_request": "User view request error: {msg}",
+            "form_mode_error": "Could not switch the form layout",
+            "form_mode_unsaved_records": "Save the new entries before switching the form layout",
             "unknown_error": "Unknown user view fetch error: {msg}",
             "anonymous_query": "(anonymous query)",
             "edit_view": "Edit",
@@ -39,6 +41,8 @@
             "creation_not_available": "Для режима создания новой записи должна использоваться конструкция FOR INSERT INTO.",
             "no_instance": "База не найдена.",
             "bad_request": "Неверный запрос для этого представления: {msg}",
+            "form_mode_error": "Не удалось переключить вид формы",
+            "form_mode_unsaved_records": "Сохраните новые записи, чтобы переключить вид формы",
             "unknown_error": "Неизвестная ошибка загрузки представления: {msg}",
             "anonymous_query": "(анонимный запрос)",
             "edit_view": "Редактировать",
@@ -64,6 +68,8 @@
             "no_instance": "La instancia no está encontrada.",
             "not_found": "No se encontró la vista de usuario.",
             "bad_request": "El error de solicitud de vista de usuario: {msg}",
+            "form_mode_error": "No se pudo cambiar el diseño del formulario",
+            "form_mode_unsaved_records": "Guarda los registros nuevos antes de cambiar el diseño del formulario",
             "unknown_error": "El error de recuperación de vista de usuario desconocido: {msg}",
             "anonymous_query": "(La consulta anónima)",
             "edit_view": "Editar",
@@ -175,6 +181,7 @@
             :selection-mode="selectionMode"
             :default-values="defaultValues"
             :auto-saved="state.autoSaved"
+            v-bind="state.componentName === 'Form' ? { switchingFormMode } : {}"
             @goto="$emit('goto', $event)"
             @goto-previous="$emit('goto-previous')"
             @select="$emit('select', $event)"
@@ -275,6 +282,7 @@ import Errorbox from '@/components/Errorbox.vue'
 import { CurrentSettings, DisplayMode } from '@/state/settings'
 import { rawToUserString, UserString } from '@/state/translations'
 import LoadingIndicator from '@/components/LoadingIndicator.vue'
+import { formModes } from '@/components/views/form/form_modes'
 
 const types: RecordSet<string> = {
   form: null,
@@ -686,10 +694,64 @@ export default class UserView extends Vue {
 
   get allButtons() {
     return [
+      ...this.formModeButtons,
       ...this.uvCommonButtons,
       ...this.componentButtons,
       ...this.uvButtons,
     ]
+  }
+
+  private get formModeButtons(): Button[] {
+    if (this.state.state !== 'show' || !this.isFormView) return []
+    const config = formModes(this.state.uv)
+    if (config === null) return []
+
+    const hasNewEntries = Boolean(
+      this.$store.state.staging.current.scopes[this.scope]?.addedCount,
+    )
+    return config.modes
+      .filter((mode) => mode.value !== config.current)
+      .map((mode) => ({
+        type: 'callback',
+        display: 'all',
+        caption: mode.caption,
+        variant: bootstrapVariantAttribute('outline-primary'),
+        disabled: hasNewEntries || this.switchingFormMode,
+        tooltip: hasNewEntries
+          ? this.$t('form_mode_unsaved_records').toString()
+          : undefined,
+        callback: () => {
+          void this.switchFormMode(config.argument, mode.value)
+        },
+      }))
+  }
+
+  private formModeOverride: { argument: string; value: string } | null = null
+  private switchingFormMode = false
+
+  private async switchFormMode(argument: string, value: string) {
+    if (this.switchingFormMode) return
+    const form = this.$refs.userViewRef as
+      | (Vue & { finishFieldEditing?: () => boolean })
+      | undefined
+    if (form?.finishFieldEditing?.() === false) return
+
+    const previous = this.formModeOverride
+    const next = { argument, value }
+    this.formModeOverride = next
+    this.switchingFormMode = true
+    try {
+      await this.reload({ differentComponent: true, formModeChange: true })
+    } catch {
+      if (this.formModeOverride === next) {
+        this.formModeOverride = previous
+        this.$bvToast.toast(this.$t('form_mode_error').toString(), {
+          variant: 'danger',
+        })
+      }
+    } finally {
+      this.switchingFormMode = false
+    }
   }
 
   @Watch('allButtons', { deep: true, immediate: true })
@@ -902,6 +964,7 @@ export default class UserView extends Vue {
   private reload(
     options: {
       differentComponent?: boolean
+      formModeChange?: boolean
       loadNextChunk?: boolean
       loadAllChunks?: boolean // With `fetchAllLimit`.
       loadAllChunksLimitless?: boolean // Load ALL rows.
@@ -918,9 +981,14 @@ export default class UserView extends Vue {
     } = options
     const search = 'search' in options ? options.search : this.remoteSearch
     const clonedArgs = deepClone(this.args)
+    const rawArguments = this.appliedArguments ?? clonedArgs.args
+    const mode = this.formModeOverride
     const args = {
       source: clonedArgs.source,
-      args: this.appliedArguments ?? clonedArgs.args,
+      args:
+        rawArguments && mode
+          ? { ...rawArguments, [mode.argument]: mode.value }
+          : rawArguments,
     }
     if (this.level >= maxLevel) {
       this.setState({
@@ -1084,7 +1152,7 @@ export default class UserView extends Vue {
             autoSaved: options?.autoSaved ?? false,
           })
           // Don't reset argument editor state if we didn't switch user views.
-          if (!oldLocal) {
+          if (!oldLocal && !options.formModeChange) {
             this.scrollToTop()
           }
           this.nextUv = null
@@ -1125,13 +1193,15 @@ export default class UserView extends Vue {
         if (abortController.signal.aborted) return
 
         if (pending.ref === this.nextUv) {
-          this.setState({
-            state: 'error',
-            args,
-            error: e instanceof UserViewError ? e.body.error : 'exception',
-            message:
-              e instanceof UserViewError ? this.uvErrorMessage(e) : String(e),
-          })
+          if (!options.formModeChange) {
+            this.setState({
+              state: 'error',
+              args,
+              error: e instanceof UserViewError ? e.body.error : 'exception',
+              message:
+                e instanceof UserViewError ? this.uvErrorMessage(e) : String(e),
+            })
+          }
           this.nextUv = null
         }
         throw e
@@ -1199,6 +1269,7 @@ export default class UserView extends Vue {
 
   @Watch('args', { deep: true, immediate: true })
   private argsChanged() {
+    this.formModeOverride = null
     void this.reload({ differentComponent: true })
   }
 
@@ -1212,6 +1283,20 @@ export default class UserView extends Vue {
   @Watch('isFormWithOnlyIframe', { immediate: true })
   updateIframeOnly(newValue: boolean) {
     this.$emit('update:iframe-only', newValue)
+  }
+
+  private get isFormView(): boolean {
+    return (
+      this.state.state === 'show' &&
+      this.state.componentName === 'Form' &&
+      !this.isFormWithOnlyIframe &&
+      !this.selectionMode
+    )
+  }
+
+  @Watch('isFormView', { immediate: true })
+  private updateIsFormView(value: boolean) {
+    this.$emit('update:is-form-view', value)
   }
 
   // FIXME: Do not changed when modal is open — only default values

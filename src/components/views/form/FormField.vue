@@ -42,6 +42,7 @@ import FormValueControl from '@/components/FormValueControl'
 import type { IStagingState } from '@/state/staging_changes'
 import type { IInlineForm } from './inline_form'
 import { inlineFormKey } from './inline_form'
+import { currentFormMode, formModeAttributes } from './form_modes'
 
 @Component({ components: { FormValueControl } })
 export default class FormField extends Vue {
@@ -88,11 +89,12 @@ export default class FormField extends Vue {
   }
 
   get attributes() {
+    const mode = currentFormMode(this.uv)
     const columnAttrs = this.uv.columnAttributes[this.element.index]
     return {
-      ...this.uv.attributes,
+      ...formModeAttributes(this.uv.attributes, mode),
       ...this.row.attributes,
-      ...columnAttrs,
+      ...formModeAttributes(columnAttrs, mode),
       ...this.value.attributes,
     }
   }

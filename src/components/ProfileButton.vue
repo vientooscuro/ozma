@@ -23,7 +23,6 @@
             "form_sub_blocks": "Form sections",
             "form_sub_blocks_on": "on",
             "form_sub_blocks_off": "off",
-            "form_inline_edit": "Open forms in view mode",
             "form_sub_block_monochrome": "Monochrome blocks",
             "form_sub_block_monochrome_on": "on",
             "form_sub_block_monochrome_off": "off",
@@ -55,7 +54,6 @@
             "form_sub_blocks": "Блоки формы",
             "form_sub_blocks_on": "вкл",
             "form_sub_blocks_off": "выкл",
-            "form_inline_edit": "Открывать формы в режиме просмотра",
             "form_sub_block_monochrome": "Однотонные блоки",
             "form_sub_block_monochrome_on": "вкл",
             "form_sub_block_monochrome_off": "выкл",
@@ -87,7 +85,6 @@
             "form_sub_blocks": "Secciones de formulario",
             "form_sub_blocks_on": "activadas",
             "form_sub_blocks_off": "desactivadas",
-            "form_inline_edit": "Abrir formularios en modo lectura",
             "form_sub_block_monochrome": "Bloques monocromáticos",
             "form_sub_block_monochrome_on": "activados",
             "form_sub_block_monochrome_off": "desactivados",
@@ -292,10 +289,9 @@ export default class AppHeader extends Vue {
   }
 
   private get formSubBlocksEnabled(): boolean {
-    return this.currentSettings.getEntry(
-      'form_sub_blocks',
-      Boolean,
-      isEditorialTheme(this.currentThemeRef),
+    return (
+      isEditorialTheme(this.currentThemeRef) ||
+      this.currentSettings.getEntry('form_sub_blocks', Boolean, false)
     )
   }
 
@@ -365,34 +361,20 @@ export default class AppHeader extends Vue {
       variant: defaultVariantAttribute,
     })
 
-    buttons.push({
-      caption: this.formSubBlocksCaption,
-      type: 'callback',
-      callback: () => this.toggleFormSubBlocks(),
-      variant: defaultVariantAttribute,
-    })
+    if (!isEditorialTheme(this.currentThemeRef)) {
+      buttons.push({
+        caption: this.formSubBlocksCaption,
+        type: 'callback',
+        callback: () => this.toggleFormSubBlocks(),
+        variant: defaultVariantAttribute,
+      })
+    }
 
     if (this.formSubBlocksEnabled) {
       buttons.push({
         caption: this.formSubBlockMonochromeCaption,
         type: 'callback',
         callback: () => this.toggleFormSubBlockMonochrome(),
-        variant: defaultVariantAttribute,
-      })
-    }
-
-    if (isEditorialTheme(this.currentThemeRef)) {
-      const enabled = this.currentSettings.getEntry('form_inline_edit', Boolean, true)
-      const state = enabled ? 'form_sub_blocks_on' : 'form_sub_blocks_off'
-      buttons.push({
-        caption: `${this.$t('form_inline_edit')}: ${this.$t(state)}`,
-        type: 'callback',
-        callback: () => {
-          void this.writeUserSettings({
-            name: 'form_inline_edit',
-            value: String(!enabled),
-          })
-        },
         variant: defaultVariantAttribute,
       })
     }
