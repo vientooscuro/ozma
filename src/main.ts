@@ -44,7 +44,7 @@ export interface IShowHelpModalArgs {
 export interface ISelectionPanelContent {
   label: string
   buttons: import('@/components/buttons/buttons').Button[]
-  studentsList?: boolean
+  editorialTable?: boolean
 }
 
 export interface ISelectionPanelArgs extends ISelectionPanelContent {

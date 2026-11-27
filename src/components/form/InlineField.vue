@@ -74,7 +74,7 @@
       'inline-field--invalid': error || validationError,
       'inline-field--missing': editable && required && empty,
       'inline-field--optional-empty': editable && empty && !required,
-      'inline-field--long': longText,
+      'inline-field--long': showLongText,
     }"
   >
     <div :id="captionId" class="inline-field-caption" @click="onCaptionClick">
@@ -305,6 +305,17 @@ export default class InlineField extends Vue {
   private restoreEditorFocus = true
   private linkClickTimer: number | null = null
   private previousTap: { area: 'caption' | 'value'; time: number } | null = null
+
+  private get showLongText(): boolean {
+    return (
+      this.longText &&
+      (!this.empty ||
+        this.required ||
+        this.active ||
+        this.editMode ||
+        this.markdownHint)
+    )
+  }
 
   private get captionId(): string {
     return `${this.uid}-caption`

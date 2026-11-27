@@ -1,6 +1,12 @@
 <template>
   <fragment>
-    <b-input-group v-if="!isCellEdit">
+    <b-input-group v-if="!isCellEdit || editorialCell">
+      <AppIcon
+        v-if="editorialCell && !disabled"
+        class="table-text-editor-pencil"
+        name="edit"
+        aria-hidden="true"
+      />
       <b-input
         :id="inputId"
         ref="control"
@@ -15,7 +21,7 @@
         :type="type"
         :value="value"
         :readonly="disabled"
-        @keydown.enter.prevent
+        @keydown="onTextKeydown"
         @input="updateInput"
         @focus="onFocus"
         @blur="$emit('blur', $event)"
@@ -29,7 +35,7 @@
       </b-input-group-append>
     </b-input-group>
     <!-- eslint-disable vue/no-deprecated-v-on-native-modifier -->
-    <div class="textarea-container">
+    <div v-if="!editorialCell" class="textarea-container">
       <textarea-autosize
         v-if="isCellEdit"
         ref="controlTextarea"
@@ -79,6 +85,7 @@ export default class Input extends Vue {
   // FIXME: remove this and style parent nodes instead.
   // Perhaps we need "autosize" prop instead?
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
+  @Prop({ type: Boolean, default: false }) editorialCell!: boolean
   @Prop({ type: String }) backgroundColor!: string
   @Prop({ type: String, default: 'left' }) textAlign!: string
 
@@ -103,6 +110,32 @@ export default class Input extends Vue {
 
   private onPressTab(event: KeyboardEvent) {
     this.$emit('tab-pressed', event)
+  }
+
+  private onTextKeydown(event: KeyboardEvent) {
+    if (!this.editorialCell) {
+      if (event.key === 'Enter') event.preventDefault()
+      return
+    }
+
+    if (event.isComposing) return
+    switch (event.key) {
+      case 'Enter':
+        event.preventDefault()
+        event.stopPropagation()
+        this.onPressEnter(event)
+        break
+      case 'Tab':
+        event.preventDefault()
+        event.stopPropagation()
+        this.onPressTab(event)
+        break
+      case 'Escape':
+        event.preventDefault()
+        event.stopPropagation()
+        this.$emit('blur', event)
+        break
+    }
   }
 
   @Debounce(1000)
@@ -148,10 +181,15 @@ export default class Input extends Vue {
     if (this.autofocus) {
       void Vue.nextTick().then(() => {
         if (this.isCellEdit) {
-          const controlTextareaElement = (this.$refs.controlTextarea as Vue)
-            .$el as HTMLInputElement
-          controlTextareaElement.focus()
-          this.setCursorPositionEnd(controlTextareaElement)
+          const control = this.editorialCell
+            ? this.$refs.control
+            : this.$refs.controlTextarea
+          const element = (control as Vue | undefined)?.$el as
+            | HTMLInputElement
+            | HTMLTextAreaElement
+            | undefined
+          element?.focus()
+          if (element) this.setCursorPositionEnd(element)
         } else {
           ;(this.$refs.control as any)?.focus()
         }
@@ -177,9 +215,9 @@ export default class Input extends Vue {
     this.$emit('focus', evt)
   }
 
-  private setCursorPositionEnd(controlElement: HTMLInputElement) {
-    if (!controlElement) return
-
+  private setCursorPositionEnd(
+    controlElement: HTMLInputElement | HTMLTextAreaElement,
+  ) {
     let selectionStart = 0
     if (typeof this.value === 'string') {
       selectionStart = this.value.length
@@ -187,7 +225,7 @@ export default class Input extends Vue {
     if (typeof this.value === 'number') {
       selectionStart = String(this.value).length
     }
-    controlElement.selectionStart = selectionStart
+    controlElement.setSelectionRange(selectionStart, selectionStart)
   }
 
   private updateInput(value: string) {

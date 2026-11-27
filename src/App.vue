@@ -36,7 +36,7 @@
       <div
         v-if="selectionPanel"
         class="selection-buttons-wrapper"
-        :class="{ 'editorial-students-selection': selectionPanel.studentsList }"
+        :class="{ 'editorial-table-selection': selectionPanel.editorialTable }"
       >
         <div class="selection-buttons-label">{{ selectionPanel.label }}</div>
         <div class="selection-buttons-panel">

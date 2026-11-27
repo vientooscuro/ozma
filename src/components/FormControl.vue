@@ -37,7 +37,10 @@
 </i18n>
 
 <template>
-  <div style="width: 100%">
+  <div
+    :class="{ 'form-control--editorial-table-text': editorialTableText }"
+    style="width: 100%"
+  >
     <InputSlot
       v-if="
         inputType.name !== 'user_view' && inputType.name !== 'empty_user_view'
@@ -70,6 +73,7 @@
           :value="textValue"
           :qrcode-input="isQRCodeInput"
           :is-cell-edit="isCellEdit"
+          :editorial-cell="editorialTableText"
           :disabled="isDisabled"
           :required="!isNullable"
           :autofocus="autofocus || iSlot.autofocus"
@@ -373,7 +377,8 @@ import {
   colorVariantFromCellColor,
   extractOptionVariantCase,
 } from '@/utils_colors'
-import type { ColorVariantAttribute } from '@/utils_colors'
+import type { ColorVariantAttribute, IThemeRef } from '@/utils_colors'
+import { isEditorialTheme } from '@/utils/glass2'
 import type { Button } from '@/components/buttons/buttons'
 import { attrToButtons } from '@/components/buttons/buttons'
 import FormInputPlaceholder from '@/components/FormInputPlaceholder.vue'
@@ -500,6 +505,7 @@ interface IButtonsType {
 }
 
 const staging = namespace('staging')
+const settings = namespace('settings')
 
 export type IType =
   | ITextType
@@ -649,6 +655,8 @@ type IEntityRefSchema = z.infer<typeof entityRefSchema>
   },
 })
 export default class FormControl extends Vue {
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+
   @staging.Action('addAutoSaveLock')
   addAutoSaveLock!: () => Promise<AutoSaveLock>
   @staging.Action('removeAutoSaveLock') removeAutoSaveLock!: (
@@ -800,6 +808,15 @@ export default class FormControl extends Vue {
   get isDisabled() {
     const softDisabled = Boolean(this.attributes['soft_disabled'])
     return softDisabled || this.locked
+  }
+
+  get editorialTableText(): boolean {
+    return (
+      this.isCellEdit &&
+      isEditorialTheme(this.currentThemeRef) &&
+      this.inputType.name === 'text' &&
+      !this.isQRCodeInput
+    )
   }
 
   get hideRequiredAndDisabledIcons() {

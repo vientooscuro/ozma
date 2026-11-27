@@ -49,6 +49,7 @@
       <HeaderPanel
         :type="'modal'"
         :record-view="isFormView"
+        :table-view="isTableView"
         :inline-form-scope="uid"
         :title="titleOrNewEntry ?? undefined"
         :buttons="headerButtons"
@@ -57,6 +58,7 @@
         :view="view"
         :is-loading="isUserViewLoading"
         :argument-editor-props="argumentEditorProps"
+        :record-count="rowCount"
         @update:filter-string="filterString = $event"
         @goto="$emit('goto', $event)"
       >
@@ -70,7 +72,10 @@
       </HeaderPanel>
     </template>
 
-    <section class="section-modal">
+    <section
+      class="section-modal"
+      :class="{ 'section-modal--editorial-table': useEditorialTableLayout }"
+    >
       <div class="view-container">
         <UserView
           ref="userViewRef"
@@ -86,6 +91,8 @@
           @update:enable-filter="enableFilter = $event"
           @update:is-loading="isUserViewLoading = $event"
           @update:is-form-view="isFormView = $event"
+          @update:is-table-view="isTableView = $event"
+          @update:row-count="rowCount = $event"
           @update:title="title = $event"
           @goto="$emit('goto', $event)"
           @goto-previous="$emit('goto-previous')"
@@ -153,6 +160,12 @@ export default class ModalUserView extends Vue {
   private filterString = ''
   private isUserViewLoading = false
   private isFormView = false
+  private isTableView = false
+  private rowCount: number | null = null
+
+  get useEditorialTableLayout(): boolean {
+    return this.isTableView && isEditorialTheme(this.currentThemeRef)
+  }
 
   finishFieldEditing(): boolean {
     const view = this.$refs.userViewRef as UserView | undefined

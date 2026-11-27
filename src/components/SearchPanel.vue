@@ -24,8 +24,8 @@
       <b-form v-if="showInput" inline @submit.prevent="updateInput">
         <b-input-group size="sm" class="input-group focus-entire">
           <AppIcon
-            v-if="studentsList"
-            class="students-search-icon"
+            v-if="editorial"
+            class="editorial-search-icon"
             name="search"
           />
           <b-input
@@ -35,8 +35,10 @@
             :placeholder="
               $t(studentsList ? 'students_placeholder' : 'search_placeholder')
             "
-            :aria-label="studentsList ? $t('search_placeholder') : undefined"
-            :aria-keyshortcuts="studentsList ? '/' : undefined"
+            :aria-label="editorial ? $t('search_placeholder') : undefined"
+            :aria-keyshortcuts="
+              keyboardShortcut && !$isMobile ? '/' : undefined
+            "
             @update="
               localFilterString = $event
               debouncedUpdateInput()
@@ -47,11 +49,11 @@
           />
           <b-input-group-append>
             <b-button
-              v-if="!studentsList || localFilterString.length > 0"
+              v-if="!editorial || localFilterString.length > 0"
               class="button with-material-icon clear-content-button"
               :disabled="localFilterString.length === 0"
               variant="outline-secondary"
-              :aria-label="studentsList ? $t('clear_search') : undefined"
+              :aria-label="editorial ? $t('clear_search') : undefined"
               @click.prevent="
                 localFilterString = ''
                 updateInput()
@@ -59,7 +61,11 @@
             >
               <AppIcon name="clear" />
             </b-button>
-            <kbd v-else-if="!$isMobile" class="students-search-shortcut">/</kbd>
+            <kbd
+              v-else-if="keyboardShortcut && !$isMobile"
+              class="editorial-search-shortcut"
+              >/</kbd
+            >
             <b-button
               v-if="!expanded"
               class="button with-material-icon"
@@ -95,7 +101,9 @@ export default class SearchPanel extends Vue {
   // Always-open visible field (glass2 toolbar card). Default keeps the
   // legacy icon-toggle behavior byte-identical.
   @Prop({ type: Boolean, default: false }) expanded!: boolean
+  @Prop({ type: Boolean, default: false }) editorial!: boolean
   @Prop({ type: Boolean, default: false }) studentsList!: boolean
+  @Prop({ type: Boolean, default: false }) keyboardShortcut!: boolean
 
   private showInput = false
   private showOpenButton = true
@@ -108,12 +116,15 @@ export default class SearchPanel extends Vue {
   }
 
   mounted() {
-    if (this.studentsList) document.addEventListener('keydown', this.onShortcut)
+    if (this.keyboardShortcut) {
+      document.addEventListener('keydown', this.onShortcut)
+    }
   }
 
   beforeDestroy() {
-    if (this.studentsList)
+    if (this.keyboardShortcut) {
       document.removeEventListener('keydown', this.onShortcut)
+    }
   }
 
   private onShortcut = (event: KeyboardEvent) => {
@@ -137,8 +148,8 @@ export default class SearchPanel extends Vue {
   }
 
   @Watch('filterString')
-  private updateStudentsFilterString(value: string) {
-    if (this.studentsList) this.localFilterString = value
+  private updateEditorialFilterString(value: string) {
+    if (this.editorial) this.localFilterString = value
   }
 
   private toggleShowInput() {

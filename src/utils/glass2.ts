@@ -18,7 +18,10 @@ export const isEditorialStudentsList = (
   source.ref.schema === 'crm' &&
   source.ref.name === 'students_table_all'
 
-export const parseStudentsListTitle = (value: string) => {
+export const editorialTableColumnsTarget = (scope: string): string =>
+  `editorial-table-columns-${scope}`
+
+export const parseTableTitle = (value: string) => {
   const suffix = /\s*\(([0-9\s]*)\)\s*$/u.exec(value)
   const digits = suffix?.[1].replace(/\s/gu, '')
   return {

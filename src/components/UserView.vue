@@ -150,6 +150,7 @@
         :uv="state.uv"
         :is-root="isRoot"
         :is-top-level="isTopLevel"
+        :table-view="isTableView"
         :filter="filter"
         :scope="scope"
         :level="level"
@@ -1299,6 +1300,15 @@ export default class UserView extends Vue {
   @Watch('isFormView', { immediate: true })
   private updateIsFormView(value: boolean) {
     this.$emit('update:is-form-view', value)
+  }
+
+  private get isTableView(): boolean {
+    return this.state.state === 'show' && this.state.componentName === 'Table'
+  }
+
+  @Watch('isTableView', { immediate: true })
+  private updateIsTableView(value: boolean) {
+    this.$emit('update:is-table-view', value)
   }
 
   // FIXME: Do not changed when modal is open — only default values

@@ -78,12 +78,16 @@
 
     <div
       class="userview-upper-div"
-      :class="{ 'editorial-students-list': useEditorialStudentsList }"
+      :class="{
+        'editorial-table-page': useEditorialTablePage,
+        'editorial-students-list': useEditorialStudentsList,
+      }"
     >
       <HeaderPanel
         class="header-panel"
         type="root"
         :record-view="isFormView"
+        :table-view="isTableView"
         inline-form-scope="root"
         :students-list="useEditorialStudentsList"
         :title="titleOrNewEntry ?? undefined"
@@ -135,6 +139,7 @@
           @update:is-loading="uvLoading = $event"
           @update:iframe-only="iframeOnly = $event"
           @update:is-form-view="isFormView = $event"
+          @update:is-table-view="isTableView = $event"
           @update:current-page="replacePage({ key: null, page: $event })"
           @update:icon="viewIcon = $event"
           @update:row-count="rowCount = $event"
@@ -254,7 +259,11 @@ import { IArgumentEditorProps } from './ArgumentEditor.vue'
 import ProfileButton from './ProfileButton.vue'
 import AlertBanner from './AlertBanner.vue'
 import BrandBar from './BrandBar.vue'
-import { isEditorialStudentsList, isGlass2Theme } from '@/utils/glass2'
+import {
+  isEditorialStudentsList,
+  isEditorialTheme,
+  isGlass2Theme,
+} from '@/utils/glass2'
 import type { IThemeRef } from '@/utils_colors'
 
 const auth = namespace('auth')
@@ -362,6 +371,7 @@ export default class TopLevelUserView extends Vue {
   private userViewStyle: string | null = null
   private iframeOnly = false
   private isFormView = false
+  private isTableView = false
   private finalSettingsStyle: string | null = null
   private title: UserString | null = null
   private description: UserString | null = null
@@ -405,6 +415,10 @@ export default class TopLevelUserView extends Vue {
       this.query !== null &&
       isEditorialStudentsList(this.currentThemeRef, this.query.root.args.source)
     )
+  }
+
+  get useEditorialTablePage(): boolean {
+    return this.isTableView && isEditorialTheme(this.currentThemeRef)
   }
 
   get titleOrNewEntry(): string | null {

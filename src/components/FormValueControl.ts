@@ -56,7 +56,7 @@ export default Vue.extend({
       },
       on: {
         update: passHandler('update'),
-        closeModalInput: passHandler('close-modal-input'),
+        'close-modal-input': passHandler('close-modal-input'),
         goto: passHandler('goto'),
         blur: passHandler('blur'),
         'inline-open': passHandler('inline-open'),

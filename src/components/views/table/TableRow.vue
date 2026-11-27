@@ -1,8 +1,8 @@
 <i18n>
 {
-  "en": { "select_student_row": "Select student" },
-  "ru": { "select_student_row": "Выбрать студента" },
-  "es": { "select_student_row": "Seleccionar estudiante" }
+  "en": { "select_row": "Select row", "select_student_row": "Select student" },
+  "ru": { "select_row": "Выбрать строку", "select_student_row": "Выбрать студента" },
+  "es": { "select_row": "Seleccionar fila", "select_student_row": "Seleccionar estudiante" }
 }
 </i18n>
 
@@ -18,12 +18,12 @@
     >
       <div class="cell-wrapper">
         <input
-          v-if="studentsList"
-          class="students-row-checkbox"
+          v-if="editorial"
+          class="editorial-row-checkbox"
           type="checkbox"
           :checked="row.extra.selected"
-          :aria-label="$t('select_student_row').toString()"
-          @click.stop="$emit('select', $event)"
+          :aria-label="$t(studentsList ? 'select_student_row' : 'select_row')"
+          @click.stop="selectRowWithCheckbox"
         />
         <Checkbox v-else :checked="row.extra.selected" />
       </div>
@@ -67,6 +67,7 @@
       :show-add-child="Boolean(uv.emptyRow)"
       :students-list="studentsList"
       :editorial="editorial"
+      @cell-edit="$emit('cell-edit', tableColI)"
       @cell-click="$emit('cell-click', tableColI, arguments[0], arguments[1])"
       @cell-mousedown="
         $emit('cell-mousedown', tableColI, arguments[0], arguments[1])
@@ -122,6 +123,12 @@ export default class TableRow extends Vue {
   @Prop({ type: Boolean, default: false }) showSelectionColumn!: boolean
   @Prop({ type: Boolean, default: false }) studentsList!: boolean
   @Prop({ type: Boolean, default: false }) editorial!: boolean
+
+  private selectRowWithCheckbox(event: MouseEvent) {
+    this.$emit('select', event)
+    const checkbox = event.currentTarget as HTMLInputElement
+    checkbox.checked = this.row.extra.selected
+  }
 
   private getRowAttr(name: string) {
     return this.row.attributes?.[name] || this.uv.attributes[name]

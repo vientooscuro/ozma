@@ -6,9 +6,9 @@
       top: `${renderedCellCoords.y}px`,
       left: `${renderedCellCoords.x}px`,
       '--table-cell-edit-height': height ? `${height}px` : 'auto',
+      '--table-cell-edit-width': width ? `${width}px` : '0px',
       minHeight: minHeight ? `${minHeight}px` : 'auto',
       maxHeight: `${maxHeight}px`,
-      minWidth: width && width > 200 ? `${width}px` : '200px',
     }"
   >
     <slot />
@@ -179,6 +179,7 @@ export default class TableCellEdit extends Vue {
   background: var(--cell-backgroundColor);
   padding: 1rem 0.5rem 0 0.5rem;
   width: min-content;
+  min-width: max(200px, var(--table-cell-edit-width));
   font-size: 0.875rem;
 
   ::v-deep .input-textarea {
@@ -189,6 +190,65 @@ export default class TableCellEdit extends Vue {
     .select-container {
       border: none;
     }
+  }
+}
+
+.table-cell-edit:has(> .form-control--editorial-table-text) {
+  align-items: center;
+  border: 0 !important;
+  background: var(--surface-card);
+  box-shadow: none;
+  padding: 3px 5px;
+  width: var(--table-cell-edit-width);
+  min-width: 0;
+
+  ::v-deep .input-slot .input-group:not(.select-container) {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 6px;
+    background: var(--surface-inset) !important;
+    box-shadow: none;
+    padding-inline-start: 8px;
+
+    &:focus-within {
+      border-color: color-mix(
+        in srgb,
+        var(--border-focus) 45%,
+        var(--border-subtle)
+      ) !important;
+    }
+  }
+
+  ::v-deep .form-control.input-field {
+    background: transparent !important;
+    padding: 5px 8px 5px 0 !important;
+    min-width: 0;
+    height: auto;
+    min-height: 28px !important;
+    color: var(--text-primary) !important;
+    font-weight: 500;
+    font-size: 13px !important;
+    line-height: 1.35;
+  }
+
+  ::v-deep .table-text-editor-pencil {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  ::v-deep .indicator-container.cell-edit {
+    z-index: 1;
+    top: 0;
+    left: auto;
+    inset-inline-end: 1px;
+    border: 0;
+    background: transparent;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
   }
 }
 </style>

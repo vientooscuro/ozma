@@ -29,7 +29,9 @@
       {
         'is-root': type === 'root',
         compact: useCompactLayout,
-        'editorial-students-header': useEditorialStudentsLayout,
+        'editorial-table-header': useEditorialTableLayout,
+        'editorial-table-header--modal':
+          useEditorialTableLayout && type === 'modal',
         'glass2-root': useGlass2RootLayout,
         'editorial-record-header': useEditorialRecordLayout,
         'editorial-v2-record-header': useEditorialV2RecordLayout,
@@ -39,71 +41,90 @@
       },
     ]"
   >
-    <template v-if="useEditorialStudentsLayout">
-      <div class="editorial-students-heading">
-        <div class="editorial-students-heading-text">
-          <nav
-            class="editorial-students-breadcrumb"
-            :aria-label="$t('breadcrumb')"
+    <template v-if="useEditorialTableLayout">
+      <div class="editorial-table-heading">
+        <div class="editorial-table-heading-main">
+          <div
+            v-if="!studentsList && $slots['left-slot']"
+            class="editorial-table-navigation"
           >
-            <template v-if="studentsCategory">
-              <OzmaLink
-                v-if="studentsCategory.directLink"
-                :link="studentsCategory.directLink"
-                @goto="$emit('goto', $event)"
-              >
-                {{ $ustOrEmpty(studentsCategory.name) }}
-              </OzmaLink>
-              <span v-else>{{ $ustOrEmpty(studentsCategory.name) }}</span>
-              <AppIcon
-                class="editorial-students-crumb-arrow"
-                name="chevron_right"
-              />
-            </template>
-            <span aria-current="page">{{ studentsHeading.title }}</span>
-          </nav>
-          <h1 class="editorial-students-title">
-            {{ studentsHeading.title }}
-            <span v-if="studentsHeading.count !== null">
-              {{ studentsHeading.count }}
-            </span>
-          </h1>
+            <slot name="left-slot" />
+          </div>
+          <div class="editorial-table-heading-text">
+            <nav
+              v-if="tableCategory || studentsList"
+              class="editorial-table-breadcrumb"
+              :aria-label="$t('breadcrumb')"
+            >
+              <template v-if="tableCategory">
+                <OzmaLink
+                  v-if="tableCategory.directLink"
+                  :link="tableCategory.directLink"
+                  @goto="$emit('goto', $event)"
+                >
+                  {{ $ustOrEmpty(tableCategory.name) }}
+                </OzmaLink>
+                <span v-else>{{ $ustOrEmpty(tableCategory.name) }}</span>
+                <AppIcon
+                  class="editorial-table-crumb-arrow"
+                  name="chevron_right"
+                />
+              </template>
+              <span aria-current="page">{{ tableHeading.title }}</span>
+            </nav>
+            <div v-if="isLoading && !title" class="title-placeholder" />
+            <component
+              :is="type === 'root' ? 'h1' : 'h2'"
+              v-else
+              class="editorial-table-title"
+            >
+              {{ tableHeading.title }}
+              <span v-if="tableHeading.count !== null">
+                {{ tableHeading.count }}
+              </span>
+            </component>
+            <div v-if="description" class="editorial-table-description">
+              {{ $ustOrEmpty(description) }}
+            </div>
+          </div>
         </div>
-        <div class="editorial-students-actions">
+        <div class="editorial-table-actions">
           <ButtonsPanel
-            v-for="group in studentsActionGroups"
+            v-for="group in tableActionGroups"
             :key="group.kind"
-            :class="'editorial-students-action--' + group.kind"
+            :class="'editorial-table-action--' + group.kind"
             :buttons="group.buttons"
             @goto="$emit('goto', $event)"
           />
           <slot name="right-slot" />
         </div>
       </div>
-      <div class="editorial-students-toolbar">
+      <div class="editorial-table-toolbar">
         <SearchPanel
           v-if="isEnableFilter"
-          class="editorial-students-search"
+          class="editorial-table-search"
           :filter-string="filterString"
           expanded
-          students-list
+          editorial
+          :students-list="studentsList"
+          :keyboard-shortcut="type === 'root'"
           @update:filter-string="$emit('update:filter-string', $event)"
         />
         <ArgumentEditor
           v-if="argumentEditorProps && hasEditableArguments"
-          ref="studentsArgumentEditor"
+          ref="tableArgumentEditor"
           :userView="argumentEditorProps.userView"
           :applyArguments="argumentEditorProps.applyArguments"
           :initialArgumentsSnapshot="
             argumentEditorProps.initialArgumentsSnapshot
           "
         />
-        <template v-if="studentsFilterChips.length">
-          <span class="editorial-students-filter-divider" aria-hidden="true" />
+        <template v-if="tableFilterChips.length">
+          <span class="editorial-table-filter-divider" aria-hidden="true" />
           <span
-            v-for="chip in studentsFilterChips"
+            v-for="chip in tableFilterChips"
             :key="chip.name"
-            class="editorial-students-filter-chip"
+            class="editorial-table-filter-chip"
           >
             {{ chip.caption }}: <b>{{ chip.value }}</b>
             <button
@@ -111,18 +132,16 @@
               :aria-label="
                 $t('students_remove_filter', { label: chip.caption })
               "
-              @click="removeStudentsFilter(chip.name)"
+              @click="removeTableFilter(chip.name)"
             >
-              <AppIcon
-                class="editorial-students-chip-close-icon"
-                name="close"
-              />
+              <AppIcon class="editorial-table-chip-close-icon" name="close" />
             </button>
           </span>
         </template>
         <portal-target
-          class="editorial-students-columns-target"
-          name="editorial-students-columns"
+          v-if="tableColumnsTarget"
+          class="editorial-table-columns-target"
+          :name="tableColumnsTarget"
         />
       </div>
     </template>
@@ -388,7 +407,12 @@ import {
   interfaceButtonVariant,
 } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialTheme, isGlass2Theme, parseStudentsListTitle } from '@/utils/glass2'
+import {
+  editorialTableColumnsTarget,
+  isEditorialTheme,
+  isGlass2Theme,
+  parseTableTitle,
+} from '@/utils/glass2'
 import {
   inlineFormHeaderTarget,
   studentCardKind,
@@ -456,6 +480,7 @@ export default class HeaderPanel extends Vue {
     | 'component'
     | undefined
   @Prop({ type: Boolean, default: false }) recordView!: boolean
+  @Prop({ type: Boolean, default: false }) tableView!: boolean
   @Prop({ type: Boolean, default: false }) studentsList!: boolean
   @Prop({ type: String }) inlineFormScope!: string | undefined
   // Glass2 page header extras (§4); ignored by the legacy branch.
@@ -468,19 +493,27 @@ export default class HeaderPanel extends Vue {
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @mainMenu.State('tabs') mainMenuTabs!: IBrandBarTab[] | null
 
-  get useEditorialStudentsLayout(): boolean {
+  get useEditorialTableLayout(): boolean {
     return (
-      this.studentsList &&
-      this.type === 'root' &&
+      this.tableView &&
+      (this.type === 'root' || this.type === 'modal') &&
       isEditorialTheme(this.currentThemeRef)
     )
   }
 
-  get studentsHeading(): { title: string; count: string | null } {
-    const heading = parseStudentsListTitle(this.$ustOrEmpty(this.title ?? ''))
+  get tableColumnsTarget(): string | null {
+    return this.inlineFormScope
+      ? editorialTableColumnsTarget(this.inlineFormScope)
+      : null
+  }
+
+  get tableHeading(): { title: string; count: string | null } {
+    const heading = parseTableTitle(this.$ustOrEmpty(this.title ?? ''))
     const count = this.recordCount ?? heading.count
     return {
-      title: heading.title || this.$t('students').toString(),
+      title:
+        heading.title ||
+        (this.studentsList ? this.$t('students').toString() : ''),
       count:
         count === null
           ? null
@@ -488,8 +521,9 @@ export default class HeaderPanel extends Vue {
     }
   }
 
-  get studentsCategory(): IBrandBarTab | undefined {
-    const current = this.argumentEditorProps?.userView.args.source
+  get tableCategory(): IBrandBarTab | undefined {
+    const current =
+      this.argumentEditorProps?.userView.args.source ?? this.view?.args.source
     if (current?.type !== 'named') return undefined
     return this.mainMenuTabs?.find((tab) =>
       tab.entries.some(({ link }) => {
@@ -504,11 +538,49 @@ export default class HeaderPanel extends Vue {
     )
   }
 
-  get studentsActionGroups(): { kind: string; buttons: Button[] }[] {
+  get tableActionGroups(): { kind: string; buttons: Button[] }[] {
     const actions = this.buttons.filter(
       ({ display }) =>
         display !== 'selection_panel' && display !== 'selectionPanel',
     )
+    if (!this.studentsList) {
+      const primary = actions.find(
+        (button) =>
+          button.icon === 'add' &&
+          (button.type === 'link' ||
+            button.type === 'callback' ||
+            button.type === 'button-group'),
+      )
+      const { panelButtons, extraButton } = buttonsToPanelButtons(
+        actions.filter((button) => button !== primary),
+      )
+      const groups = [
+        {
+          kind: 'secondary',
+          buttons: [...panelButtons, ...this.fullscreenButtons],
+        },
+        {
+          kind: 'more',
+          buttons: extraButton.disabled
+            ? []
+            : [
+                {
+                  ...extraButton,
+                  icon: 'more_horiz',
+                  tooltip: this.$t('students_more').toString(),
+                },
+              ],
+        },
+        {
+          kind: 'primary',
+          buttons: primary
+            ? [{ ...primary, variant: bootstrapVariantAttribute('primary') }]
+            : [],
+        },
+      ]
+      return groups.filter(({ buttons }) => buttons.length > 0)
+    }
+
     const create = actions.find((button) =>
       buttonTargetsView(button, 'crm', 'student_form'),
     )
@@ -561,7 +633,7 @@ export default class HeaderPanel extends Vue {
     return groups
   }
 
-  get studentsFilterChips(): {
+  get tableFilterChips(): {
     name: string
     caption: string
     value: string
@@ -597,10 +669,8 @@ export default class HeaderPanel extends Vue {
     })
   }
 
-  private removeStudentsFilter(name: string) {
-    const editor = this.$refs.studentsArgumentEditor as
-      | ArgumentEditor
-      | undefined
+  private removeTableFilter(name: string) {
+    const editor = this.$refs.tableArgumentEditor as ArgumentEditor | undefined
     const defaults = editor?.defaultArguments
     const applied = editor?.initialArguments
     if (editor && defaults && applied) {
@@ -615,7 +685,7 @@ export default class HeaderPanel extends Vue {
     return (
       isGlass2Theme(this.currentThemeRef) &&
       this.type === 'root' &&
-      !this.useEditorialStudentsLayout &&
+      !this.useEditorialTableLayout &&
       !this.useEditorialRecordLayout
     )
   }

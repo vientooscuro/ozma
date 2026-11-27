@@ -1,5 +1,11 @@
 <template>
-  <span>
+  <span
+    class="form-field"
+    :class="{
+      'form-field--hidden': !visible,
+      'form-field--actions': attributes['control'] === 'buttons',
+    }"
+  >
     <FormValueControl
       v-if="visible"
       :caption="element.caption"
@@ -20,7 +26,9 @@
       :inline-double-tap="inlinePresentation && inlineForm.doubleTap()"
       :inline-pending="Boolean(pendingValue)"
       :inline-saving="Boolean(pendingValue) && Boolean(staging.currentSubmit)"
-      :inline-error="pendingValue !== undefined && pendingValue.value === undefined"
+      :inline-error="
+        pendingValue !== undefined && pendingValue.value === undefined
+      "
       @goto="$emit('goto', $event)"
       @update="$emit('update', $event)"
       @inline-open="inlineForm.open(fieldKey, $event)"

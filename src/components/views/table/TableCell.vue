@@ -1,13 +1,22 @@
 <i18n>
     {
         "en": {
-            "add_child_tooplip": "Add child row"
+            "add_child_tooplip": "Add child row",
+            "edit_cell": "Edit cell",
+            "yes": "Yes",
+            "no": "No"
         },
         "ru": {
-            "add_child_tooplip": "Добавить подстроку"
+            "add_child_tooplip": "Добавить подстроку",
+            "edit_cell": "Редактировать ячейку",
+            "yes": "Да",
+            "no": "Нет"
         },
         "es": {
-            "add_child_tooplip": "Agregar la  fila secundaria"
+            "add_child_tooplip": "Agregar la  fila secundaria",
+            "edit_cell": "Editar celda",
+            "yes": "Sí",
+            "no": "No"
         }
     }
 </i18n>
@@ -29,6 +38,7 @@
         'table-master-cell': isMasterCell,
         'table-payment-cell': isPaymentCell,
         'table-status-cell': statusTone !== null,
+        'editorial-text-cell': canShowEditorialTextEditor,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,
         select_fixed: value.extra.selected && column.fixed,
@@ -47,6 +57,17 @@
     @contextmenu.prevent="$emit('cell-contextmenu', $refs.cell, $event)"
   >
     <div v-if="value.extra.selected" class="selection-overlay" />
+    <button
+      v-if="canShowEditorialTextEditor"
+      type="button"
+      class="editorial-text-cell-pencil"
+      tabindex="-1"
+      :aria-label="$t('edit_cell').toString()"
+      @mousedown.stop
+      @click.stop="$emit('cell-edit')"
+    >
+      <AppIcon name="edit" aria-hidden="true" />
+    </button>
     <div class="default-variant td-content">
       <OzmaLink
         v-if="studentsSurnameLink"
@@ -65,12 +86,11 @@
         <span class="students-person-name">{{ studentsSurname }}</span>
         <AppIcon class="students-person-open" name="north_east" />
       </OzmaLink>
-      <template
-        v-else-if="studentsList && column.columnInfo.name === 'is_client'"
-      >
+      <template v-else-if="showEditorialBoolean">
         <span
           v-if="value.value === true"
-          class="students-client-check"
+          class="editorial-boolean-check"
+          :class="{ 'students-client-check': isStudentClient }"
           role="img"
           :aria-label="$t('yes').toString()"
         >
@@ -88,6 +108,7 @@
             <path d="m5 12 5 5 9-10" />
           </svg>
         </span>
+        <span v-else-if="!isStudentClient && !isNull">{{ $t('no') }}</span>
       </template>
       <OzmaLink
         v-else-if="
@@ -237,10 +258,13 @@ type StatusTone =
   | 'danger'
   | 'info'
   | 'purple'
+  | 'violet'
   | 'clay'
   | 'neutral'
 
 const statusVariantTones = new Map<string, StatusTone>([
+  ['request-status-new', 'violet'],
+  ['request-status-waiting', 'warning'],
   ['success', 'success'],
   ['green', 'success'],
   ['lime', 'success'],
@@ -258,14 +282,13 @@ const statusVariantTones = new Map<string, StatusTone>([
   ['blue', 'info'],
   ['sky', 'info'],
   ['indigo', 'info'],
-  ['purple', 'purple'],
-  ['violet', 'purple'],
+  ['purple', 'violet'],
+  ['violet', 'violet'],
   ['gray', 'neutral'],
   ['grey', 'neutral'],
   ['secondary', 'neutral'],
 ])
 
-const crmStatusSchemas = new Set(['crm', 'sales', 'fin', 'subscription'])
 const crmStatusValueTones = new Map<string, StatusTone>([
   ['прошёл', 'teal'],
   ['прошел', 'teal'],
@@ -280,7 +303,7 @@ const crmStatusValueTones = new Map<string, StatusTone>([
   ['paid', 'success'],
   ['first_contact', 'purple'],
 ])
-const studentStageTones = new Map<string, StatusTone>([
+const stageTones = new Map<string, StatusTone>([
   ['холодный', 'neutral'],
   ['прохладный', 'info'],
   ['теплый', 'warning'],
@@ -323,7 +346,11 @@ const normalizeSemanticValue = (value: unknown) =>
 
 const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
   if (variant.type === 'existing') {
-    for (const name of variant.className.toLowerCase().split(/[-_\s]+/u)) {
+    const className = variant.className.toLowerCase()
+    const configuredTone = statusVariantTones.get(className)
+    if (configuredTone) return configuredTone
+
+    for (const name of className.split(/[-_\s]+/u)) {
       const tone = statusVariantTones.get(name)
       if (tone) return tone
     }
@@ -340,7 +367,7 @@ const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
     if (hue < 155) return 'success'
     if (hue < 192) return 'teal'
     if (hue < 253) return 'info'
-    return 'purple'
+    return 'violet'
   } catch (_) {
     return null
   }
@@ -383,6 +410,42 @@ export default class TableCell extends Vue {
 
   get fieldTypeName(): string | null {
     return this.value.info?.field?.fieldType?.type ?? null
+  }
+
+  get canShowEditorialTextEditor(): boolean {
+    if (
+      !this.editorial ||
+      this.column.type === 'buttons' ||
+      this.getCellAttr('soft_disabled') ||
+      this.getCellAttr('barcode_camera_input')
+    ) {
+      return false
+    }
+
+    const fieldType = this.fieldTypeName
+    if (fieldType !== 'string' && fieldType !== 'int' && fieldType !== 'decimal') {
+      return false
+    }
+
+    const control = this.getCellAttr('control')
+    if (
+      control === 'user_view' ||
+      control === 'static_text' ||
+      control === 'static_image' ||
+      control === 'buttons' ||
+      control === 'iframe'
+    ) {
+      return false
+    }
+
+    if (fieldType === 'int') return true
+    const textType = this.getCellAttr('text_type')
+    return (
+      textType !== 'multiline' &&
+      textType !== 'codeeditor' &&
+      textType !== 'markdown' &&
+      textType !== 'wysiwyg'
+    )
   }
 
   get requiredButEmpty() {
@@ -474,27 +537,37 @@ export default class TableCell extends Vue {
     if (
       statusDot === false ||
       this.column.type === 'buttons' ||
-      this.valueType.type === 'bool'
-    ) {
-      return null
-    }
-
-    const source = this.uv.args.source
-    const isStudentStage =
-      this.studentsList && this.column.columnInfo.name === 'stage'
-    const isCrmStatus =
-      source.type === 'named' &&
-      crmStatusSchemas.has(source.ref.schema) &&
-      /(?:^|_)status(?:_|$)/u.test(this.column.columnInfo.name)
-    if (
-      (statusDot !== true && !isCrmStatus && !isStudentStage) ||
+      this.valueType.type === 'bool' ||
       this.isNull ||
       this.valueHtml.trim() === ''
     ) {
       return null
     }
 
-    const valueTones = isStudentStage ? studentStageTones : crmStatusValueTones
+    const name = this.column.columnInfo.name
+    const caption = this.$ustOrEmpty(this.column.caption).trim()
+    const isStage =
+      /(?:^|_)(?:stage|warmup|warming)(?:_|$)/iu.test(name) ||
+      /^(?:прогрев|warmup|warming)(?:\s|$)/iu.test(caption)
+    const isStatus =
+      isStage ||
+      /(?:^|_)status(?:_|$)/iu.test(name) ||
+      /^(?:статус|status)(?:\s|$)/iu.test(caption)
+    const option = this.optionColorVariantAttribute
+    const optionTone = toneFromVariant(option)
+    if (statusDot !== true && !isStatus) {
+      const valueType = this.valueType.type
+      const numeric = valueType === 'decimal' || valueType === 'int'
+      if (numeric && this.fieldTypeName !== 'reference' && this.link === null)
+        return null
+
+      const hasCustomOption =
+        option.type === 'inline' ||
+        !['', 'option', 'default', 'transparent'].includes(option.className)
+      return hasCustomOption ? optionTone ?? 'neutral' : null
+    }
+
+    const valueTones = isStage ? stageTones : crmStatusValueTones
     for (const value of [
       currentValue(this.value),
       this.value.pun,
@@ -504,9 +577,21 @@ export default class TableCell extends Vue {
       if (tone) return tone
     }
     return (
-      toneFromVariant(this.optionColorVariantAttribute) ??
-      toneFromVariant(this.cellColorVariantAttribute) ??
-      'neutral'
+      optionTone ?? toneFromVariant(this.cellColorVariantAttribute) ?? 'neutral'
+    )
+  }
+
+  get isStudentClient(): boolean {
+    return this.studentsList && this.column.columnInfo.name === 'is_client'
+  }
+
+  get showEditorialBoolean(): boolean {
+    return (
+      this.isStudentClient ||
+      (this.editorial &&
+        this.column.type !== 'buttons' &&
+        this.valueType.type === 'bool' &&
+        this.link === null)
     )
   }
 
@@ -963,6 +1048,59 @@ export default class TableCell extends Vue {
 .table-td.fixed-cell > .td-content {
   position: relative;
   z-index: 1;
+}
+
+.editorial-text-cell > .td-content {
+  position: relative;
+  z-index: 1;
+}
+
+.editorial-text-cell-pencil {
+  display: inline-grid;
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 50%;
+  inset-inline-start: 9px;
+  place-items: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  pointer-events: none;
+  color: var(--text-muted);
+  cursor: pointer;
+
+  .material-icons {
+    font-size: 13px;
+  }
+
+  &:focus-visible {
+    outline: 1px solid var(--border-focus);
+  }
+}
+
+.editorial-text-cell:is(:hover, :focus-within, .cursor) {
+  &::after {
+    position: absolute;
+    inset: 3px 5px;
+    border-radius: 6px;
+    background: var(--surface-hover);
+    pointer-events: none;
+    content: '';
+  }
+
+  > .td-content {
+    padding-inline-start: 18px;
+  }
+
+  > .editorial-text-cell-pencil {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .selection-overlay {

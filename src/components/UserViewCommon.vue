@@ -81,7 +81,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Watch } from 'vue-property-decorator'
+import { Component, Prop, Watch } from 'vue-property-decorator'
 import { mixins } from 'vue-class-component'
 import {
   OzmaDBError,
@@ -138,7 +138,7 @@ import { formatValue } from '@/user_views/format'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
 import type { ICallApi } from '@/state/auth'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialStudentsList } from '@/utils/glass2'
+import { isEditorialTheme } from '@/utils/glass2'
 
 interface IModalReferenceField {
   field: ValueRef
@@ -168,6 +168,7 @@ const uvHelpPageKey = (ref: IEntityRef) => `uv_${ref.schema}.${ref.name}`
 export default class UserViewCommon extends mixins<
   BaseUserView<IBaseValueExtra, IBaseRowExtra, IBaseViewExtra>
 >(BaseUserView) {
+  @Prop({ type: Boolean, default: false }) tableView!: boolean
   @Action('callApi') callApi!: ICallApi
   @Action('reload') reload!: () => Promise<void>
   @staging.Action('addAutoSaveLock')
@@ -922,10 +923,7 @@ export default class UserViewCommon extends mixins<
 
   private get selectionPanelState(): ISelectionPanelContent | null {
     if (!this.selectedSome || this.selectionButtons.length === 0) return null
-    if (
-      this.isTopLevel &&
-      isEditorialStudentsList(this.currentThemeRef, this.uv.args.source)
-    ) {
+    if (this.tableView && isEditorialTheme(this.currentThemeRef)) {
       const buttons = [...this.selectionButtons]
       if (
         this.uv.attributes['export_to_csv'] ||
@@ -951,7 +949,7 @@ export default class UserViewCommon extends mixins<
           n: this.selectedLength,
         }).toString(),
         buttons,
-        studentsList: true,
+        editorialTable: true,
       }
     }
     return {
