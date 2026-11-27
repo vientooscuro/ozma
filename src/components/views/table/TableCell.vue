@@ -2,22 +2,16 @@
     {
         "en": {
             "add_child_tooplip": "Add child row",
-            "edit_cell": "Edit cell",
-            "edit_field": "Edit “{field}”",
             "yes": "Yes",
             "no": "No"
         },
         "ru": {
             "add_child_tooplip": "Добавить подстроку",
-            "edit_cell": "Редактировать ячейку",
-            "edit_field": "Редактировать «{field}»",
             "yes": "Да",
             "no": "Нет"
         },
         "es": {
             "add_child_tooplip": "Agregar la  fila secundaria",
-            "edit_cell": "Editar celda",
-            "edit_field": "Editar «{field}»",
             "yes": "Sí",
             "no": "No"
         }
@@ -42,7 +36,7 @@
         'table-payment-cell': isPaymentCell,
         'table-status-cell': statusTone !== null,
         'editorial-cell': editorial,
-        'editorial-editable-cell': canShowEditorialEditor,
+        'editorial-editable-cell': isEditorialEditable,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,
         select_fixed: value.extra.selected && column.fixed,
@@ -62,19 +56,6 @@
     @contextmenu.prevent="$emit('cell-contextmenu', $refs.cell, $event)"
   >
     <div v-if="!editorial && value.extra.selected" class="selection-overlay" />
-    <button
-      v-if="canShowEditorialEditor"
-      type="button"
-      class="editorial-text-cell-pencil"
-      :tabindex="value.extra.cursor ? 0 : -1"
-      :title="editCellLabel"
-      :aria-label="editCellLabel"
-      @mousedown.stop
-      @keydown.enter.stop
-      @click.stop="$emit('cell-edit')"
-    >
-      <AppIcon name="edit" aria-hidden="true" />
-    </button>
     <div class="default-variant td-content">
       <OzmaLink
         v-if="studentsSurnameLink"
@@ -425,7 +406,7 @@ export default class TableCell extends Vue {
     return this.value.info?.field?.fieldType?.type ?? null
   }
 
-  get canShowEditorialEditor(): boolean {
+  get isEditorialEditable(): boolean {
     if (
       !this.editorial ||
       this.column.type === 'buttons' ||
@@ -445,13 +426,6 @@ export default class TableCell extends Vue {
       control === 'barcode' ||
       control === 'qrcode'
     )
-  }
-
-  get editCellLabel(): string {
-    const field = this.$ustOrEmpty(this.column.caption).trim()
-    return field
-      ? this.$t('edit_field', { field }).toString()
-      : this.$t('edit_cell').toString()
   }
 
   get requiredButEmpty() {
@@ -1130,34 +1104,6 @@ export default class TableCell extends Vue {
   z-index: 1;
 }
 
-.editorial-text-cell-pencil {
-  display: inline-grid;
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 50%;
-  inset-inline-start: 9px;
-  place-items: center;
-  width: 20px;
-  height: 24px;
-  padding: 0;
-  transform: translateY(-50%);
-  opacity: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  pointer-events: none;
-  color: var(--text-muted);
-  cursor: pointer;
-
-  .material-icons {
-    font-size: 13px;
-  }
-
-  &:focus-visible {
-    outline: 1px solid var(--border-focus);
-  }
-}
-
 .editorial-cell:is(.cursor, .selected),
 .editorial-editable-cell:is(:hover, :focus-within) {
   > .td-content {
@@ -1181,17 +1127,6 @@ export default class TableCell extends Vue {
 
 .editorial-cell.cursor::after {
   background: var(--surface-inset);
-}
-
-.editorial-editable-cell:is(:hover, :focus-within, .cursor) {
-  > .td-content {
-    padding-inline-start: 18px;
-  }
-
-  > .editorial-text-cell-pencil {
-    opacity: 1;
-    pointer-events: auto;
-  }
 }
 
 .selection-overlay {

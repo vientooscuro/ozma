@@ -1,12 +1,6 @@
 <template>
   <fragment>
     <b-input-group v-if="!isCellEdit || editorialCell">
-      <AppIcon
-        v-if="editorialCell && !disabled"
-        class="table-text-editor-pencil"
-        name="edit"
-        aria-hidden="true"
-      />
       <b-input
         :id="inputId"
         ref="control"

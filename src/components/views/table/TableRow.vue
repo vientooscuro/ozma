@@ -1,8 +1,8 @@
 <i18n>
 {
-  "en": { "select_row": "Select row", "select_student_row": "Select student" },
-  "ru": { "select_row": "Выбрать строку", "select_student_row": "Выбрать студента" },
-  "es": { "select_row": "Seleccionar fila", "select_student_row": "Seleccionar estudiante" }
+  "en": { "select_row": "Select row", "select_student_row": "Select student", "open_record": "Open record" },
+  "ru": { "select_row": "Выбрать строку", "select_student_row": "Выбрать студента", "open_record": "Открыть запись" },
+  "es": { "select_row": "Seleccionar fila", "select_student_row": "Seleccionar estudiante", "open_record": "Abrir registro" }
 }
 </i18n>
 
@@ -43,7 +43,8 @@
         class="icon-link"
         @goto="$emit('goto', $event)"
       >
-        <AppIcon class="edit-in-modal-icon" name="edit" />
+        <AppIcon :name="editorial ? 'open_in_new' : 'edit'" aria-hidden="true" />
+        <span class="sr-only">{{ $t('open_record') }}</span>
       </OzmaLink>
     </td>
     <TableCell
@@ -67,7 +68,6 @@
       :show-add-child="Boolean(uv.emptyRow)"
       :students-list="studentsList"
       :editorial="editorial"
-      @cell-edit="$emit('cell-edit', tableColI)"
       @cell-click="$emit('cell-click', tableColI, arguments[0], arguments[1])"
       @cell-mousedown="
         $emit('cell-mousedown', tableColI, arguments[0], arguments[1])

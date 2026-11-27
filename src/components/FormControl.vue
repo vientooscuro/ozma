@@ -897,8 +897,7 @@ export default class FormControl extends Vue {
       markdownHint:
         (inputType.name === 'markdown' && inputType.editType === 'markdown') ||
         (inputType.name === 'textarea' && this.fieldRef?.name === 'notes'),
-      showSwitch:
-        isBoolean && this.inlineEditMode && !this.isDisabled && !this.$isMobile,
+      booleanField: isBoolean,
       booleanValue,
       commitOnBlur: inputType.name === 'text' || inputType.name === 'array',
     }

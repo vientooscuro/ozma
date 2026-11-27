@@ -1,7 +1,6 @@
 <i18n>
 {
   "en": {
-    "edit": "Edit {label}",
     "required": "Required",
     "missing": "Not filled in",
     "read_only": "Read only",
@@ -21,7 +20,6 @@
     "markdown_double_tap_hint": "Markdown · double-tap to edit"
   },
   "ru": {
-    "edit": "Редактировать «{label}»",
     "required": "Обязательно",
     "missing": "Не заполнено",
     "read_only": "Только чтение",
@@ -41,7 +39,6 @@
     "markdown_double_tap_hint": "Markdown · двойной тап, чтобы изменить"
   },
   "es": {
-    "edit": "Editar {label}",
     "required": "Obligatorio",
     "missing": "Sin completar",
     "read_only": "Solo lectura",
@@ -75,6 +72,7 @@
       'inline-field--missing': editable && required && empty,
       'inline-field--optional-empty': editable && empty && !required,
       'inline-field--long': showLongText,
+      'inline-field--boolean': booleanField,
     }"
   >
     <div :id="captionId" class="inline-field-caption" @click="onCaptionClick">
@@ -153,6 +151,7 @@
         <button
           v-if="!required && booleanValue !== null"
           type="button"
+          class="inline-field-switch-clear"
           :aria-label="$t('clear', { label })"
           :title="$t('clear', { label })"
           @click="$emit('update-boolean', null)"
@@ -201,18 +200,6 @@
           {{ valueText }}
         </span>
       </span>
-
-      <button
-        v-if="editable && !showSwitch"
-        ref="pencil"
-        type="button"
-        class="inline-field-pencil"
-        :aria-label="$t('edit', { label })"
-        :title="$t('edit', { label })"
-        @click="open"
-      >
-        <AppIcon name="edit" />
-      </button>
     </div>
 
     <div
@@ -274,7 +261,7 @@ export interface IInlineField {
   validationError: string | null
   longText: boolean
   markdownHint: boolean
-  showSwitch: boolean
+  booleanField: boolean
   booleanValue: boolean | null
   commitOnBlur: boolean
 }
@@ -298,13 +285,17 @@ export default class InlineField extends Vue {
   @Prop({ type: String, default: null }) validationError!: string | null
   @Prop({ type: Boolean }) longText!: boolean
   @Prop({ type: Boolean }) markdownHint!: boolean
-  @Prop({ type: Boolean }) showSwitch!: boolean
+  @Prop({ type: Boolean }) booleanField!: boolean
   @Prop({ type: Boolean, default: null }) booleanValue!: boolean | null
   @Prop({ type: Boolean }) commitOnBlur!: boolean
 
   private restoreEditorFocus = true
   private linkClickTimer: number | null = null
   private previousTap: { area: 'caption' | 'value'; time: number } | null = null
+
+  private get showSwitch(): boolean {
+    return this.booleanField && this.editMode && this.editable && !this.$isMobile
+  }
 
   private get showLongText(): boolean {
     return (
@@ -510,9 +501,9 @@ export default class InlineField extends Vue {
     void this.$nextTick(() => {
       if (this.active) return
 
-      const control = (this.$refs.value ?? this.$refs.pencil) as
-        | HTMLElement
-        | undefined
+      const control =
+        (this.$refs.value as HTMLElement | undefined) ??
+        this.$el.querySelector<HTMLElement>('.inline-field-link')
       control?.focus({ preventScroll: true })
     })
   }
@@ -576,7 +567,6 @@ export default class InlineField extends Vue {
 
   .inline-field-caption {
     padding: 0;
-    padding-inline-end: 24px;
   }
 }
 
@@ -769,7 +759,6 @@ export default class InlineField extends Vue {
   outline-offset: -2px;
 }
 
-.inline-field-pencil,
 .inline-field-actions button,
 .inline-field-switch button {
   display: grid;
@@ -785,40 +774,6 @@ export default class InlineField extends Vue {
   min-height: 32px;
 }
 
-.inline-field-pencil {
-  order: -1;
-  opacity: 0;
-  padding: 0;
-  width: 20px;
-  height: 28px;
-  pointer-events: none;
-
-  .inline-field--long & {
-    position: absolute;
-    top: 3px;
-    inset-inline: auto 0;
-  }
-
-  .inline-field:focus-within & {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  @media (hover: hover) {
-    .inline-field:hover & {
-      opacity: 1;
-      pointer-events: auto;
-    }
-  }
-
-  @include mobile {
-    .inline-field:focus-within & {
-      width: 16px;
-    }
-  }
-}
-
-.inline-field-pencil .material-icons,
 .inline-field-actions .material-icons,
 .inline-field-switch .material-icons {
   font-size: 13px;
@@ -836,19 +791,24 @@ export default class InlineField extends Vue {
   white-space: nowrap;
 }
 
-.inline-field-actions,
-.inline-field-switch {
+.inline-field-actions {
   display: flex;
   align-items: center;
 }
 
 .inline-field-switch {
+  display: flex;
   justify-content: end;
+  align-items: center;
   gap: 6px;
   padding: 0 8px;
   width: 100%;
   min-height: 32px;
   font-size: 14px;
+}
+
+.inline-field-switch-clear {
+  order: -1;
 }
 
 .inline-field-switch button.inline-field-switch-toggle {
@@ -950,6 +910,11 @@ export default class InlineField extends Vue {
       text-align: start;
     }
 
+    &.inline-field--boolean .inline-field-value {
+      justify-content: end;
+      text-align: end;
+    }
+
     &.inline-field--editable .inline-field-value {
       color: var(--text-primary);
     }
@@ -962,16 +927,7 @@ export default class InlineField extends Vue {
       color: var(--link);
     }
 
-    .inline-field-pencil {
-      position: static;
-      order: 1;
-      opacity: 1;
-      width: 24px;
-      pointer-events: auto;
-    }
-
     .inline-field-switch {
-      justify-content: start;
       padding-inline: 2px;
     }
 
@@ -1009,10 +965,6 @@ export default class InlineField extends Vue {
   .inline-field--long {
     gap: 6px;
     padding-block: 9px 10px;
-
-    .inline-field-pencil {
-      inset-inline-end: 8px;
-    }
   }
 
   .inline-field-caption,

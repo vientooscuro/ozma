@@ -488,7 +488,6 @@
               :students-list="useEditorialStudentsList"
               :editorial="editorialTheme"
               @select="selectTableRow(rowIndex, $event)"
-              @cell-edit="editCellAt({ row: rowIndex, column: $event })"
               @cell-click="
                 clickCell(
                   { row: rowIndex, column: arguments[0] },
@@ -4313,15 +4312,6 @@ export default class UserViewTable extends mixins<
 
   private removeCellEditing() {
     this.editing = null
-  }
-
-  private editCellAt(position: IVisualPosition) {
-    const ref = this.getValueRefByVisualPosition(position)
-    if (this.valueIsReadOnly(ref)) return
-
-    this.deselectAllCells({ clearCursor: true })
-    this.setCursorCell(ref)
-    this.setCellEditing(ref)
   }
 
   // Value is not actually required to be editable - it can be opened in read-only mode too.

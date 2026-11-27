@@ -587,9 +587,11 @@ html[data-theme-style='dark-glass-editorial'] {
     background: transparent !important;
     padding: 0;
     color: var(--signed-amount-color);
+    white-space: nowrap;
 
     > :is(.text, .reference-text) {
       color: inherit;
+      white-space: inherit;
     }
   }
 }

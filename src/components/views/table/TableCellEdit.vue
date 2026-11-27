@@ -259,7 +259,7 @@ export default class TableCellEdit extends Vue {
     line-height: 1.35;
   }
 
-  ::v-deep :is(.table-text-editor-pencil, .calendar-icon .material-icons) {
+  ::v-deep .calendar-icon .material-icons {
     flex: 0 0 auto;
     color: var(--text-muted);
     font-size: 14px;
