@@ -325,6 +325,7 @@
 
         <div
           v-if="showAddRowButtons && uv.rows.length > 5"
+          ref="topAddContainer"
           class="button-container"
         >
           <ButtonItem
@@ -2381,9 +2382,15 @@ export default class UserViewTable extends mixins<
     const flexible: number[] = []
     let fixedWidth = 0
     let preferredWidth = 0
+    const expanding = available > columns.reduce(
+      (sum, item) => sum + (item.visible ? item.width : 0), 0,
+    )
     for (const [index, column] of columns.entries()) {
       if (!column.visible) continue
-      if (this.resizedColumnWidths[index] !== undefined) {
+      if (
+        this.resizedColumnWidths[index] !== undefined ||
+        (column.type === 'buttons' && expanding)
+      ) {
         fixedWidth += column.width
       } else {
         flexible.push(index)
@@ -3884,6 +3891,8 @@ export default class UserViewTable extends mixins<
   private onTableResize() {
     const breakpoint = 1000
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
+    const addContainer = this.$refs['topAddContainer'] as HTMLElement | undefined
+    ref?.style.setProperty('--nested-add-height', `${addContainer?.offsetHeight ?? 0}px`)
     const tableWidth = ref?.offsetWidth ?? breakpoint
     this.studentTableMode = this.getStudentTableMode(ref)
     if (this.editorialTheme) {
@@ -3944,8 +3953,11 @@ export default class UserViewTable extends mixins<
     if (!wrapper || !table) return
     const start = table.getBoundingClientRect().top - wrapper.getBoundingClientRect().top
     const max = Math.max(0, table.offsetHeight - (table.tHead?.offsetHeight ?? 0))
-    wrapper.style.setProperty('--pinned-header-start', `${start}px`)
-    wrapper.style.setProperty('--pinned-header-end', `${start + max}px`)
+    const addHeight = this.editorialTheme
+      ? (this.$refs['topAddContainer'] as HTMLElement | undefined)?.offsetHeight ?? 0
+      : 0
+    wrapper.style.setProperty('--pinned-header-start', `${start - addHeight}px`)
+    wrapper.style.setProperty('--pinned-header-end', `${start - addHeight + max}px`)
     wrapper.style.setProperty('--pinned-header-max', `${max}px`)
   }
 
@@ -3981,7 +3993,10 @@ export default class UserViewTable extends mixins<
     // The headers stay sticky against the wrapper, so the offset is a sticky
     // `top` inside it: where the page's sticky line is, clamped to the table.
     // `- 1` matches the usual `top: -1px` of the headers.
-    const wanted = scrollerTop + headerHeight - 1 - wrapperTop
+    const addHeight = this.editorialTheme
+      ? (this.$refs['topAddContainer'] as HTMLElement | undefined)?.offsetHeight ?? 0
+      : 0
+    const wanted = scrollerTop + headerHeight + addHeight - 1 - wrapperTop
     const min = tableRect.top - wrapperTop
     const max = Math.max(min, min + tableRect.height - headRowHeight)
     const offset = Math.min(max, Math.max(min, wanted))

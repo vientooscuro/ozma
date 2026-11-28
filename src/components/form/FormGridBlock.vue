@@ -398,11 +398,30 @@ export default class FormGridBlock extends Vue {
       top: calc(var(--nested-header-height, 0px) - 1px);
     }
 
+    .table-wrapper.editorial-table:not(.horizontal-overflow) {
+      > .button-container {
+        top: var(--nested-header-height, 0px);
+      }
+
+      th {
+        top: calc(var(--nested-header-height, 0px) + var(--nested-add-height, 0px) - 1px);
+      }
+    }
+
+    .table-wrapper.editorial-table > .button-container {
+      z-index: 21;
+      background: var(--surface-card);
+    }
+
     .table-wrapper.horizontal-overflow {
       --pinned-headers: 1;
 
       th {
         top: var(--pinned-header-offset, -1px);
+      }
+
+      &.editorial-table > .button-container {
+        top: calc(var(--pinned-header-offset, -1px) - var(--nested-add-height, 0px));
       }
 
       /* Follow the page scroll on the compositor: as the wrapper exits the
@@ -418,6 +437,14 @@ export default class FormGridBlock extends Vue {
           animation-timeline: --pinned-table;
           /* `exit-crossing`, not `exit`: for a wrapper taller than the
              scrollport `exit` only starts once its bottom edge is in view. */
+          animation-range: exit-crossing var(--pinned-header-start, 0px)
+            exit-crossing var(--pinned-header-end, 0px);
+        }
+
+        &.editorial-table > .button-container {
+          top: 0;
+          animation: pinned-header linear both;
+          animation-timeline: --pinned-table;
           animation-range: exit-crossing var(--pinned-header-start, 0px)
             exit-crossing var(--pinned-header-end, 0px);
         }
