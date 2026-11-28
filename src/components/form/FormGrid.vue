@@ -1,5 +1,5 @@
 <template>
-  <b-container fluid class="form_container">
+  <b-container fluid class="form_container" :style="containerStyle">
     <b-row class="sm-gutters form-grid-layout" :style="stackStyle">
       <FormGridBlock
         v-for="(block, blockI) in gridContent"
@@ -14,6 +14,8 @@
         :resize-global="block.resizeGlobal || false"
         :resize-column="block.type === 'section_with_sub_blocks'"
         :stack-basis="stackBasis(block)"
+        :layout-fraction="layoutFraction(block)"
+        :layout-gaps="layoutGaps(block)"
         @resize-start="startResize($event, block)"
         @resize-move="moveResize($event, block)"
         @resize-end="endResize($event, block)"
@@ -86,11 +88,88 @@ export default class FormGrid extends Vue {
   private drag: { pointer: number; x: number; span: number; unit: number; key: string | number; trackWidth?: number; available?: number } | null = null
   private draftSpan: number | null = null
   private stackDrafts: Record<string, number> = {}
+  private baseWidth = 0
+  private maxWidth = 0
+  private containerObserver: ResizeObserver | null = null
+  private viewportResizeHandler: (() => void) | null = null
 
-  get stackStyle(): Record<string, string> | undefined {
+  private mounted() {
+    const parent = (this.$el as HTMLElement).parentElement
+    if (!parent) return
+    this.containerObserver = new ResizeObserver(() => this.measureContainer())
+    this.containerObserver.observe(parent)
+    this.viewportResizeHandler = () => this.measureContainer()
+    window.addEventListener('resize', this.viewportResizeHandler)
+    this.measureContainer()
+  }
+
+  private beforeDestroy() {
+    this.containerObserver?.disconnect()
+    if (this.viewportResizeHandler) window.removeEventListener('resize', this.viewportResizeHandler)
+  }
+
+  private measureContainer() {
+    const parent = (this.$el as HTMLElement).parentElement
+    if (!parent) return
+    const rect = parent.getBoundingClientRect()
+    const center = rect.left + rect.width / 2
+    this.baseWidth = rect.width
+    this.maxWidth = Math.max(rect.width, 2 * Math.min(center - 60, window.innerWidth - 60 - center))
+  }
+
+  private get layoutRows(): Array<{ blocks: GridElement<any>[]; total: number }> {
+    if (!this.resize?.enabled() || this.gridContent.some((block) => block.type === 'section_with_sub_blocks' && block.stack)) return []
+    const rows: Array<{ blocks: GridElement<any>[]; total: number }> = []
+    let row: { blocks: GridElement<any>[]; total: number } | undefined
+    let originalTotal = 0
+    for (const block of this.gridContent) {
+      if (block.type !== 'element' && block.hasNoContent) continue
+      const size = block.size || 12
+      if (!row || originalTotal + size > 12) {
+        row = { blocks: [], total: 0 }
+        rows.push(row)
+        originalTotal = 0
+      }
+      row.blocks.push(block)
+      row.total += this.layoutWeight(block)
+      originalTotal += size
+    }
+    return rows
+  }
+
+  private layoutWeight(block: GridElement<any>): number {
+    if (block.type !== 'section_with_sub_blocks') return this.isGlobal(block) ? block.size : this.resizeSpan(block)
+    const draft = this.stackDrafts[String(block.resizeKey)] ?? 1
+    const scale = Math.max(1, draft, ...block.subBlocks.map((sub) => sub.resizeKey ? this.resize!.span(sub.resizeKey, 12) / 12 : 1))
+    return block.size * scale * this.resizeSpan(block) / 12
+  }
+
+  layoutFraction(block: GridElement<any>): number | undefined {
+    const row = this.layoutRows.find((item) => item.blocks.includes(block))
+    return row ? this.layoutWeight(block) / Math.max(12, row.total) : undefined
+  }
+
+  layoutGaps(block: GridElement<any>): number {
+    return Math.max(0, (this.layoutRows.find((item) => item.blocks.includes(block))?.blocks.length ?? 1) - 1)
+  }
+
+  private get fitScale(): number {
+    const rowScale = Math.max(1, ...this.layoutRows.map((row) => row.total / 12))
     const stacks = this.gridContent.filter((item): item is IGridSectionWithSubBlocks<any> => item.type === 'section_with_sub_blocks' && Boolean(item.stack))
-    if (stacks.length < 2 || !this.resize?.enabled()) return undefined
-    const weights = stacks.slice(0, 2).map((block, lane) => {
+    if (stacks.length < 2 || !this.resize?.enabled()) return rowScale
+    const weights = this.stackWeights(stacks)
+    return Math.max(rowScale, weights[0] + weights[1])
+  }
+
+  get containerStyle(): Record<string, string> | undefined {
+    if (!this.baseWidth || !this.resize?.enabled() || this.$isMobile) return undefined
+    const width = Math.min(this.maxWidth, this.baseWidth * this.fitScale)
+    if (width <= this.baseWidth + 0.5) return undefined
+    return { width: `${width}px`, maxWidth: 'none', marginLeft: `${(this.baseWidth - width) / 2}px` }
+  }
+
+  private stackWeights(stacks: IGridSectionWithSubBlocks<any>[]): number[] {
+    return stacks.slice(0, 2).map((block, lane) => {
       const laneStacks = stacks.filter((_item, index) => index % 2 === lane)
       const scale = Math.max(1, ...laneStacks.flatMap((item) => [
         this.stackDrafts[String(item.resizeKey)] ?? 1,
@@ -98,6 +177,12 @@ export default class FormGrid extends Vue {
       ]))
       return this.stackBasis(block) * scale * this.resizeSpan(block) / 12
     })
+  }
+
+  get stackStyle(): Record<string, string> | undefined {
+    const stacks = this.gridContent.filter((item): item is IGridSectionWithSubBlocks<any> => item.type === 'section_with_sub_blocks' && Boolean(item.stack))
+    if (stacks.length < 2 || !this.resize?.enabled()) return undefined
+    const weights = this.stackWeights(stacks)
     return { '--form-first-stack-share': String(weights[0] / (weights[0] + weights[1])) }
   }
 
@@ -156,7 +241,7 @@ export default class FormGrid extends Vue {
     const column = handle.closest('.form_grid_block__column') as HTMLElement | null
     const unit = block.type === 'section_with_sub_blocks'
       ? (column?.getBoundingClientRect().width ?? 0) / span
-      : (grid.clientWidth + gap) / 12
+      : ((this.baseWidth || grid.clientWidth) + gap) / 12
     if (!unit) return
     event.preventDefault()
     const trackWidth = column?.getBoundingClientRect().width
@@ -176,7 +261,7 @@ export default class FormGrid extends Vue {
     const max = block.type === 'section_with_sub_blocks' ? 24 : 12
     const { span, unit, x, trackWidth, available } = this.drag
     let next = span + (event.clientX - x) / unit
-    if (trackWidth && available && trackWidth < available) {
+    if (trackWidth && available && trackWidth < available && this.baseWidth * this.fitScale >= this.maxWidth - 1) {
       const width = Math.max(1, Math.min(available - 1, trackWidth + event.clientX - x))
       next = span * (width / (available - width)) / (trackWidth / (available - trackWidth))
     }

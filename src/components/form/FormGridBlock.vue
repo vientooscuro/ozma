@@ -28,7 +28,7 @@
       },
     ]"
     :style="
-      firstLevel ? { '--form-grid-span': resizeColumn ? blockContent.size || 12 : resizeSpan || blockContent.size || 12, '--form-stack-basis': stackBasis, '--form-stack-scale': stackScale, '--form-column-scale': resizeColumn ? resizeSpan / 12 : 1 } : undefined
+      firstLevel ? { '--form-grid-span': resizeColumn ? blockContent.size || 12 : resizeSpan || blockContent.size || 12, '--form-stack-basis': stackBasis, '--form-stack-scale': stackScale, '--form-column-scale': resizeColumn ? resizeSpan / 12 : 1, ...(layoutFraction === null ? {} : { flexBasis: `calc((100% - ${layoutGaps} * var(--form-panel-gap)) * ${layoutFraction})` }) } : undefined
     "
   >
     <div
@@ -233,6 +233,8 @@ export default class FormGridBlock extends Vue {
   @Prop({ type: Boolean, default: false }) resizeGlobal!: boolean
   @Prop({ type: Boolean, default: false }) resizeColumn!: boolean
   @Prop({ type: Number, default: 0 }) stackBasis!: number
+  @Prop({ type: Number, default: null }) layoutFraction!: number | null
+  @Prop({ type: Number, default: 0 }) layoutGaps!: number
   @Inject({ from: formResizeKey, default: null }) resize!: FormResize | null
   private subDrag: { pointer: number; x: number; span: number; unit: number; key: string } | null = null
   private subDraft: number | null = null
