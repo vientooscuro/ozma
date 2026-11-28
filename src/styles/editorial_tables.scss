@@ -434,6 +434,10 @@ html[data-theme-style='dark-glass-editorial'] {
     border-bottom: 1px solid var(--border-subtle);
   }
 
+  > .footer {
+    padding-block-end: 12px;
+  }
+
   .selected-cells-sum,
   .total-rows {
     position: static;
