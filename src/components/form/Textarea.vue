@@ -103,11 +103,12 @@ export default class Textarea extends Vue {
           this.$refs.controlTextarea as Vue | undefined
         )?.$el as HTMLInputElement | undefined
         if (!controlTextareaElement) return
-        controlTextareaElement.focus()
+        controlTextareaElement.focus({ preventScroll: this.inlineEditor })
         this.setCursorPositionEnd(controlTextareaElement)
       } else {
-        const control = this.$refs.control as HTMLInputElement | undefined
-        control?.focus()
+        const control = this.$refs.control as Vue | undefined
+        const element = control?.$el as HTMLTextAreaElement | undefined
+        element?.focus({ preventScroll: this.inlineEditor })
       }
     }
   }

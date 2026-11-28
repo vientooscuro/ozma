@@ -70,8 +70,20 @@ export default class MarkdownEditor extends Vue {
       hideModeSwitch: this.inline,
       language: this.$root.$i18n.locale,
       placeholder: this.$t('input_placeholder'),
-      autofocus: this.autofocus,
+      autofocus: this.inline ? false : this.autofocus,
     }
+  }
+
+  private mounted() {
+    if (!this.inline || !this.autofocus) return
+    void this.$nextTick(() => {
+      const editor = this.$refs.editor as Vue | undefined
+      editor?.$el
+        .querySelector<HTMLElement>(
+          '.toastui-editor-ww-container [contenteditable="true"]',
+        )
+        ?.focus({ preventScroll: true })
+    })
   }
 
   private onFocus(evt: Event) {

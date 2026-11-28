@@ -397,6 +397,7 @@ export default class InlineField extends Vue {
     )
       return
     if (this.markdownHint) {
+      document.addEventListener('pointerdown', this.onMarkdownOutside, true)
       if (this.markdownTapTimer !== null) {
         window.clearTimeout(this.markdownTapTimer)
         this.markdownTapTimer = null
@@ -531,12 +532,33 @@ export default class InlineField extends Vue {
     this.$emit('accept')
   }
 
+  private onMarkdownOutside = (event: PointerEvent) => {
+    if (!(event.target instanceof Node)) return
+    const inside = this.active
+      ? this.$el.querySelector('.inline-field-editor')?.contains(event.target)
+      : this.$el.contains(event.target)
+    if (inside) return
+    if (this.markdownTapTimer !== null) {
+      window.clearTimeout(this.markdownTapTimer)
+      this.markdownTapTimer = null
+    }
+    document.removeEventListener('pointerdown', this.onMarkdownOutside, true)
+    if (this.active) {
+      this.restoreEditorFocus = false
+      this.$emit('accept')
+    }
+  }
+
   @Watch('active')
   private onActiveChanged(active: boolean) {
     if (active) {
       this.restoreEditorFocus = true
+      if (this.markdownHint)
+        document.addEventListener('pointerdown', this.onMarkdownOutside, true)
       return
     }
+
+    document.removeEventListener('pointerdown', this.onMarkdownOutside, true)
 
     if (
       !this.restoreEditorFocus ||
@@ -558,6 +580,7 @@ export default class InlineField extends Vue {
   }
 
   private beforeDestroy() {
+    document.removeEventListener('pointerdown', this.onMarkdownOutside, true)
     this.cancelPendingLinkClick()
     if (this.markdownTapTimer !== null)
       window.clearTimeout(this.markdownTapTimer)
