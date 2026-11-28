@@ -98,6 +98,8 @@ export default class FormGrid extends Vue {
     if (!parent) return
     this.containerObserver = new ResizeObserver(() => this.measureContainer())
     this.containerObserver.observe(parent)
+    const boundary = parent.closest('.vm--modal, .nested-userview')
+    if (boundary) this.containerObserver.observe(boundary)
     this.viewportResizeHandler = () => this.measureContainer()
     window.addEventListener('resize', this.viewportResizeHandler)
     this.measureContainer()
@@ -113,8 +115,11 @@ export default class FormGrid extends Vue {
     if (!parent) return
     const rect = parent.getBoundingClientRect()
     const center = rect.left + rect.width / 2
+    const boundary = parent.closest('.vm--modal, .nested-userview')?.getBoundingClientRect()
+    const left = Math.max(0, boundary?.left ?? 0)
+    const right = Math.min(window.innerWidth, boundary?.right ?? window.innerWidth)
     this.baseWidth = rect.width
-    this.maxWidth = Math.max(rect.width, 2 * Math.min(center - 60, window.innerWidth - 60 - center))
+    this.maxWidth = Math.max(0, 2 * Math.min(center - left - 60, right - 60 - center))
   }
 
   private get layoutRows(): Array<{ blocks: GridElement<any>[]; total: number }> {
@@ -162,9 +167,9 @@ export default class FormGrid extends Vue {
   }
 
   get containerStyle(): Record<string, string> | undefined {
-    if (!this.baseWidth || !this.resize?.enabled() || this.$isMobile) return undefined
+    if (!this.baseWidth || !this.maxWidth || this.fitScale <= 1 || !this.resize?.enabled() || this.$isMobile) return undefined
     const width = Math.min(this.maxWidth, this.baseWidth * this.fitScale)
-    if (width <= this.baseWidth + 0.5) return undefined
+    if (Math.abs(width - this.baseWidth) <= 0.5) return undefined
     return { width: `${width}px`, maxWidth: 'none', marginLeft: `${(this.baseWidth - width) / 2}px` }
   }
 

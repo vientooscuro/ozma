@@ -444,7 +444,7 @@ export default class ArgumentEditor extends Vue {
 
   .arguments-editor {
     gap: 0;
-    width: min(22rem, calc(100vw - 24px));
+    width: min(30rem, calc(100vw - 24px));
     max-height: min(65dvh, 30rem);
   }
 
