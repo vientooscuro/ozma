@@ -14,6 +14,7 @@
             "unsaved_changes": "Unsaved changes",
             "saving_changes": "Saving changes",
             "save_failed": "Changes could not be saved",
+            "resize_form": "Resize form width",
             "student_passport_no": "Series and number",
             "student_bonus": "Accumulated 5% bonus",
             "student_last_tg_touch": "Last Telegram contact",
@@ -33,6 +34,7 @@
             "unsaved_changes": "Есть несохранённые изменения",
             "saving_changes": "Сохранение изменений",
             "save_failed": "Не удалось сохранить изменения",
+            "resize_form": "Изменить ширину формы",
             "student_passport_no": "Серия и номер",
             "student_bonus": "Накопленный бонус 5 %",
             "student_last_tg_touch": "Последнее касание в тг",
@@ -52,6 +54,7 @@
             "unsaved_changes": "Cambios sin guardar",
             "saving_changes": "Guardando cambios",
             "save_failed": "No se pudieron guardar los cambios",
+            "resize_form": "Cambiar el ancho del formulario",
             "student_passport_no": "Serie y número",
             "student_bonus": "Bono acumulado del 5 %",
             "student_last_tg_touch": "Último contacto por Telegram",
@@ -75,7 +78,25 @@
       { 'editorial-record-wide': editorialStudentV2 },
       { 'editorial-record-compact': editorialStudentMarketing },
     ]"
+    :style="recordWidthStyle"
   >
+    <div
+      v-if="inlinePresentation && isRoot && !$isMobile"
+      class="form-width-handle"
+      role="separator"
+      tabindex="0"
+      aria-orientation="vertical"
+      :aria-label="$t('resize_form')"
+      :aria-valuenow="Math.round(currentRecordWidth)"
+      aria-valuemin="640"
+      aria-valuemax="4000"
+      @pointerdown="startResize"
+      @pointermove="moveResize"
+      @pointerup="finishResize"
+      @pointercancel="cancelResize"
+      @keydown.left.prevent="adjustWidth(-40)"
+      @keydown.right.prevent="adjustWidth(40)"
+    />
     <Errorbox
       v-if="rowPositions.length === 0 && firstRow === null"
       :message="$t('item_not_found')"
@@ -374,9 +395,69 @@ export default class UserViewForm extends mixins<
   @query.State('current') query!: ICurrentQueryHistory | null
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+  @settings.Action('writeUserSettings') writeUserSettings!: (setting: {
+    name: string
+    value: string
+  }) => Promise<void>
   @Prop({ type: Boolean, default: false }) switchingFormMode!: boolean
+  private resizing: { pointer: number; startX: number; width: number; containerWidth: number } | null = null
+  private draftRecordWidth: number | null = null
   private activeField: { key: string; finalize: () => boolean } | null = null
   readonly inlineFormHeaderTarget = inlineFormHeaderTarget
+
+  private get savedRecordWidth(): number | null {
+    const width = this.$store.state.settings.current.getEntry('editorial_record_width', Number, 0)
+    return Number.isFinite(width) && width >= 640 && width <= 4000 ? width : null
+  }
+
+  private get currentRecordWidth(): number {
+    return this.draftRecordWidth ?? this.savedRecordWidth ?? (this.$el as HTMLElement)?.offsetWidth ?? 1520
+  }
+
+  private get recordWidthStyle(): Record<string, string> {
+    const width = this.draftRecordWidth ?? this.savedRecordWidth
+    return this.inlinePresentation && this.isRoot && !this.$isMobile && width !== null
+      ? { width: `${width}px`, maxWidth: 'none' }
+      : {}
+  }
+
+  private startResize(event: PointerEvent) {
+    if (event.button !== 0) return
+    event.preventDefault()
+    const element = this.$el as HTMLElement
+    this.resizing = { pointer: event.pointerId, startX: event.clientX, width: element.offsetWidth, containerWidth: element.parentElement?.clientWidth ?? element.offsetWidth }
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  }
+
+  private moveResize(event: PointerEvent) {
+    if (this.resizing?.pointer !== event.pointerId) return
+    const { width, containerWidth, startX } = this.resizing
+    const initialEdge = width < containerWidth ? (containerWidth + width) / 2 : width
+    const edge = initialEdge + event.clientX - startX
+    const nextWidth = edge < containerWidth ? 2 * edge - containerWidth : edge
+    this.draftRecordWidth = Math.round(Math.max(640, Math.min(4000, nextWidth)))
+  }
+
+  private finishResize(event: PointerEvent) {
+    if (this.resizing?.pointer !== event.pointerId) return
+    this.resizing = null
+    if (this.draftRecordWidth !== null) this.saveRecordWidth(this.draftRecordWidth)
+  }
+
+  private cancelResize(event: PointerEvent) {
+    if (this.resizing?.pointer !== event.pointerId) return
+    this.resizing = null
+    this.draftRecordWidth = null
+  }
+
+  private adjustWidth(delta: number) {
+    this.saveRecordWidth(Math.max(640, Math.min(4000, this.currentRecordWidth + delta)))
+  }
+
+  private saveRecordWidth(width: number) {
+    this.draftRecordWidth = null
+    void this.writeUserSettings({ name: 'editorial_record_width', value: String(width) })
+  }
 
   finishFieldEditing(): boolean {
     return this.activeField?.finalize() ?? true
@@ -1498,6 +1579,23 @@ export default class UserViewForm extends mixins<
     ::v-deep .form_container > .row > [class*="col-"] {
       height: 100%;
     }
+  }
+}
+
+.form-width-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 12px;
+  height: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--border-focus, var(--primary));
+    opacity: 0.35;
   }
 }
 

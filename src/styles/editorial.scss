@@ -143,7 +143,7 @@ html[data-theme-style='dark-glass-editorial'] {
   background: var(--bg-app);
 
   .userview-upper-div:has(> .editorial-record-header) {
-    --record-max-width: 1320px;
+    --record-max-width: 1520px;
 
     background: var(--bg-app);
 
@@ -154,7 +154,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .userview-upper-div:has(> .editorial-record-header--create) {
-    --record-max-width: 1200px;
+    --record-max-width: 1400px;
   }
 
   .editorial-record-header,
@@ -169,6 +169,7 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .view-form--editorial-record {
     container: editorial-record / inline-size;
+    position: relative;
     background: transparent;
     padding: 8px var(--record-gutter) 48px !important;
 
@@ -518,7 +519,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .tabbed-modal > .vm--modal:has(> .header .modal__tab_header.selected .editorial-record-header--create) {
-    --record-max-width: 1200px;
+    --record-max-width: 1400px;
   }
 
   &:has(.modal__tab_header.selected .editorial-record-header--create)
