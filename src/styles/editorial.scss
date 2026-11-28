@@ -725,3 +725,25 @@ html[data-theme-style='dark-glass-editorial'] {
     background: var(--accent-600) !important;
   }
 }
+
+// Toast UI supplies fixed light-theme text colors for Markdown elements.
+#app[data-theme-style='dark-glass-editorial'] .inline-field-markdown
+  .toastui-editor-contents {
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  ul,
+  ol,
+  table {
+    color: var(--text-primary);
+  }
+
+  pre {
+    color: var(--text-primary);
+    background-color: var(--surface-inset);
+  }
+}

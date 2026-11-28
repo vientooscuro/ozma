@@ -387,6 +387,13 @@ export default class App extends Vue {
   private syncThemeStyleName(themeStyleName: string) {
     document.documentElement.setAttribute('data-theme-style', themeStyleName)
     document.body?.setAttribute('data-theme-style', themeStyleName)
+    const themeColors: Record<string, string> = {
+      'dark-glass': '#081217',
+      'dark-glass-editorial': '#0f1012',
+    }
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', themeColors[themeStyleName] ?? '#ffffff')
     document.documentElement.classList.add(
       'default-variant',
       'default-local-variant',

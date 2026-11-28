@@ -121,6 +121,7 @@
     </script>
 
     <script src="<%= webpackConfig.output.publicPath %>config.js"></script>
+    <meta name="theme-color" content="#ffffff" />
     <style id="theme-styles" type="text/css"></style>
     <script>
       // Apply the stored theme before first paint to avoid a light-theme flash.
@@ -131,6 +132,12 @@
           if (!ref || typeof ref.name !== 'string') return
           var html = document.documentElement
           html.setAttribute('data-theme-style', ref.name)
+          var themeColors = {
+            'dark-glass': '#081217',
+            'dark-glass-editorial': '#0f1012',
+          }
+          document.querySelector('meta[name="theme-color"]').content =
+            themeColors[ref.name] || '#ffffff'
           html.classList.add('default-variant', 'default-local-variant')
           var cache = JSON.parse(localStorage.getItem('themeStylesCache'))
           if (
@@ -184,7 +191,6 @@
       name="msapplication-config"
       content="<%= webpackConfig.output.publicPath %>browserconfig.xml"
     />
-    <meta name="theme-color" content="#ffffff" />
   </head>
   <body>
     <noscript>
