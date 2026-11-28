@@ -727,8 +727,7 @@ html[data-theme-style='dark-glass-editorial'] {
 }
 
 // Toast UI supplies fixed light-theme text colors for Markdown elements.
-#app[data-theme-style='dark-glass-editorial'] .inline-field-markdown
-  .toastui-editor-contents {
+#app[data-theme-style='dark-glass-editorial'] .toastui-editor-contents {
   p,
   h1,
   h2,
