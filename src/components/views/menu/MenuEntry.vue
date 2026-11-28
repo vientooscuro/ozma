@@ -351,23 +351,10 @@ export default class MenuEntry extends Vue {
   }
 
   .menu-category-heading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    border-bottom: 1px solid var(--border-subtle);
-    background: var(--menu-heading-tint);
-    padding: 8px 12px;
-    min-height: 36px;
-
-    &::before {
-      flex: none;
-      border-radius: 2px;
-      background: var(--menu-heading-accent);
-      width: 6px;
-      height: 6px;
-      content: '';
-    }
+    @include card-section-heading(
+      var(--menu-heading-tint),
+      var(--menu-heading-accent)
+    );
   }
 
   .menu-header {

@@ -875,20 +875,6 @@ html[data-theme-style='dark-glass-editorial'] {
     margin-bottom: 0 !important;
   }
 
-  /* Section captions: caps micro-labels per the mockup section cards. */
-  .form_sub_block__title {
-    font-family: Inter, sans-serif !important;
-    font-size: 11.5px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.11em !important;
-    text-transform: uppercase !important;
-    color: var(--text-muted) !important;
-
-    /* Room for the first field's floating label under the caption. */
-    margin-bottom: 1.9rem !important;
-    padding-bottom: 0 !important;
-  }
-
   /* Widen horizontal breathing room (legacy .sm-gutters gives 5px). */
   .form_grid_block__column {
     padding: 0 10px;
@@ -1103,9 +1089,11 @@ html[data-theme-style='dark-glass-editorial'] {
         calc(var(--radius-card) - 1px) 0 0;
       padding: 11px 16px !important;
       color: var(--text-primary) !important;
+      font-family: Inter, sans-serif;
       font-weight: 700 !important;
       font-size: 12px !important;
       letter-spacing: 0.05em !important;
+      text-transform: uppercase;
     }
 
     > .form-grid-fields {

@@ -68,6 +68,7 @@
             :key="subBlockI"
             class="form_sub_block"
             :class="{
+              'form_sub_block--titled': subBlock.title,
               'form-grid-panel--nested-view': containsSingleView(
                 subBlock.content,
               ),
@@ -289,14 +290,16 @@ export default class FormGridBlock extends Vue {
 }
 
 .form_sub_block {
+  --form-sub-block-padding: var(--form-card-padding, 1.5rem);
+
   margin-bottom: 0.75rem;
   border: 1px solid var(--default-borderColor);
   border-radius: 1.5rem;
   background: var(--backgroundColor) !important;
-  padding: 1.5rem;
+  padding: var(--form-sub-block-padding);
 
   @include mobile {
-    padding: 1rem 0.75rem 0.75rem 0.75rem;
+    --form-sub-block-padding: var(--form-card-padding, 1rem 0.75rem 0.75rem);
   }
 
   &:last-child {
