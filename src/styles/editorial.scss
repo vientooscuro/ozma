@@ -375,9 +375,14 @@ html[data-theme-style='dark-glass-editorial'] {
     min-height: 32px;
 
     .editorial-panel-heading {
-      flex: 1 1 min-content;
-      flex-wrap: wrap;
+      flex: 1 1 max-content;
       align-items: center;
+    }
+
+    .editorial-title-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .userview-title {
@@ -391,6 +396,8 @@ html[data-theme-style='dark-glass-editorial'] {
       --panel-action-font: 11px;
       --panel-action-padding: 0 6px;
       --panel-action-icon: 12px;
+
+      margin-inline-start: auto;
     }
 
     .editorial-panel-utility,
@@ -567,6 +574,10 @@ html[data-theme-style='dark-glass-editorial'] {
     gap: 8px;
     min-height: 38px;
     line-height: 1.25;
+
+    .form-sub-block-caption {
+      flex: 1 1 auto;
+    }
   }
 
   .form-grid-fields

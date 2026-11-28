@@ -50,6 +50,7 @@ export interface IQueryLink {
   query: IQuery
   target: TargetType
   type: 'query'
+  replace?: boolean
 }
 
 export interface IActionLink {
@@ -126,7 +127,12 @@ export const attrToQueryLink = (
     target = 'modal-auto'
   }
 
-  return { query, target, type: 'query' }
+  return {
+    query,
+    target,
+    type: 'query',
+    ...(target === 'root' && attrDict['replace'] === true ? { replace: true } : {}),
+  }
 }
 
 export const attrToActionLink = (
@@ -375,17 +381,18 @@ export const linkHandler = (
     } else if (link.target === 'root') {
       /* eslint-disable @typescript-eslint/require-await */
       const goto = params?.goto
+      const replace = params?.replaceOnGoto ?? link.replace
       if (goto) {
         handler = async () => {
           await beforeGoto()
-          await goto({ query, replace: params?.replaceOnGoto })
+          await goto({ query, replace })
         }
       } else {
         handler = async () => {
           await beforeGoto()
           await app.$store.dispatch('query/push', {
             query,
-            replace: params?.replaceOnGoto,
+            replace,
           })
         }
       }

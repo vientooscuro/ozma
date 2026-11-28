@@ -173,7 +173,11 @@
             v-else-if="title"
             class="userview-title"
           >
-            <span class="editorial-title-text">{{ editorialTitle }}</span>
+            <span
+              class="editorial-title-text"
+              :title="useEditorialSectionLayout ? editorialTitle : undefined"
+              >{{ editorialTitle }}</span
+            >
             <span
               v-if="
                 useEditorialSectionLayout && !isLoading && recordCount !== null

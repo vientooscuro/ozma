@@ -49,6 +49,7 @@
     :data-students-column="studentsList ? column.columnInfo.name : undefined"
     :data-payment-direction="paymentDirection"
     :data-amount-sign="amountSign"
+    :data-signed-number="hasExplicitNumberSign ? '' : undefined"
     @click="$emit('cell-click', $refs.cell, $event)"
     @mousedown="$emit('cell-mousedown', $refs.cell, $event)"
     @mouseover="$emit('cell-mouseover', $refs.cell, $event)"
@@ -110,7 +111,7 @@
         :intercept-click="navigateStudentsLink"
         @goto="$emit('goto', $event)"
       >
-        <span>{{ studentsLinkedText }}</span>
+        <span>{{ formattedValue }}</span>
       </OzmaLink>
       <template v-else-if="column.type == 'buttons'">
         <ButtonsPanel
@@ -142,7 +143,11 @@
             />
           </OzmaLink>
           <!-- eslint-disable vue/no-v-html -->
-          <span class="reference-text" v-html="valueHtml || '&nbsp;'" />
+          <span
+            class="reference-text"
+            :title="editorial ? formattedValue : undefined"
+            v-html="valueHtml || '&nbsp;'"
+          />
           <!-- eslint-enable -->
         </div>
       </template>
@@ -589,16 +594,15 @@ export default class TableCell extends Vue {
       return null
     }
 
-    const { schema, name } = source.ref
+    const { name } = source.ref
     const column = this.column.columnInfo.name
     const field = this.value.info?.fieldRef.name
-    if (schema === 'base' && name === 'contact_loyalty_bonuses') {
-      return column === 'value' || column === 'amount' || field === 'value'
-        ? amount
-        : null
-    }
 
-    if (!this.isPaymentCell || (column !== 'amount' && field !== 'amount'))
+    if (
+      !this.isPaymentCell ||
+      this.hasExplicitNumberSign ||
+      (column !== 'amount' && field !== 'amount')
+    )
       return null
     if (amount <= 0) return amount
     const outgoing =
@@ -615,6 +619,13 @@ export default class TableCell extends Vue {
     if (amount === null) return null
     if (amount === 0) return 'zero'
     return amount < 0 ? 'negative' : 'positive'
+  }
+
+  get hasExplicitNumberSign(): boolean {
+    return (
+      (this.valueType.type === 'int' || this.valueType.type === 'decimal') &&
+      this.getCellAttr('number_sign') === 'except_zero'
+    )
   }
 
   private get signedAmountText(): string | null {
@@ -674,7 +685,7 @@ export default class TableCell extends Vue {
     return typeof surname === 'string' ? surname.trim() : ''
   }
 
-  get studentsLinkedText(): string {
+  get formattedValue(): string {
     return formatValue(this.valueType, this.value, {
       getCellAttr: (name) => this.getCellAttr(name),
       columnAttributeMappings:

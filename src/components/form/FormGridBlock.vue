@@ -85,7 +85,11 @@
               class="form_sub_block__title"
               :style="sectionTitleStyle(subBlock.color)"
             >
-              <span class="form-sub-block-caption">{{ subBlock.title }}</span>
+              <span class="form-sub-block-caption">
+                <span class="form-sub-block-caption-text" :title="subBlock.title">
+                  {{ subBlock.title }}
+                </span>
+              </span>
               <span v-if="subBlock.shared" class="editorial-shared-label">
                 {{ $t('shared_section') }}
               </span>
@@ -305,6 +309,17 @@ export default class FormGridBlock extends Vue {
   &:last-child {
     margin-bottom: 0;
   }
+}
+
+.form-sub-block-caption {
+  min-width: 0;
+}
+
+.form-sub-block-caption-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .form_sub_block__title {
