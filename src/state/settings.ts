@@ -107,6 +107,9 @@ export interface ISettingsState {
   displayMode: DisplayMode
 }
 
+let editorialWidthWrite: Promise<void> = Promise.resolve()
+let editorialWidthVersion = 0
+
 const settingsModule: Module<ISettingsState, {}> = {
   namespaced: true,
   state: {
@@ -153,6 +156,17 @@ const settingsModule: Module<ISettingsState, {}> = {
     },
   },
   actions: {
+    writeEditorialRecordWidth: ({ state, commit, dispatch }, value: string) => {
+      const name = 'editorial_record_width'
+      const version = ++editorialWidthVersion
+      commit('setSettings', new CurrentSettings({ ...state.current.settings, [name]: value }, state.current.themes))
+      const pending = editorialWidthWrite.catch(() => {}).then(async () => {
+        if (version !== editorialWidthVersion) return
+        await dispatch('writeUserSettings', { name, value })
+      })
+      editorialWidthWrite = pending
+      return pending
+    },
     setAuth: {
       root: true,
       handler: async ({ dispatch }) => {
