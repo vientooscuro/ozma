@@ -23,8 +23,8 @@
     :class="[
       'menu_container',
       {
-        menu_container__centered: isCentered && !editorialHome,
-        'editorial-home': editorialHome,
+        menu_container__centered: isCentered && !editorialMenu,
+        'editorial-menu': editorialMenu,
         'is-mobile': $isMobile,
       },
     ]"
@@ -32,8 +32,8 @@
     <b-container class="menu-b-container">
       <b-row
         :class="{
-          'justify-content-center': isCentered && !editorialHome,
-          'editorial-home-grid': editorialHome,
+          'justify-content-center': isCentered && !editorialMenu,
+          'editorial-menu-grid': editorialMenu,
         }"
       >
         <b-col v-if="typeof entriesOrError === 'string'" cols="12">
@@ -46,7 +46,7 @@
           v-else
           :key="index"
           :entry="entry"
-          :editorial-home="editorialHome"
+          :editorial-menu="editorialMenu"
           @goto="$emit('goto', $event)"
         />
       </b-row>
@@ -87,14 +87,8 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
 ) {
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
 
-  private get editorialHome(): boolean {
-    const source = this.uv.args.source
-    return (
-      isEditorialTheme(this.currentThemeRef) &&
-      source.type === 'named' &&
-      source.ref.schema === 'user' &&
-      source.ref.name === 'main'
-    )
+  private get editorialMenu(): boolean {
+    return isEditorialTheme(this.currentThemeRef)
   }
 
   get linkOpts(): IAttrToLinkOpts {
@@ -324,7 +318,7 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
   }
 }
 
-#app .editorial-home {
+#app .editorial-menu {
   padding: 8px 24px 24px;
   width: 100%;
 
@@ -332,34 +326,29 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
     width: 100%;
   }
 
-  .editorial-home-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: start;
-    gap: 14px;
-    margin: 0;
-  }
+  .editorial-menu-grid {
+    --menu-grid-gap: 14px;
+    --menu-track-min: max(286px, calc((100% - 3 * var(--menu-grid-gap)) / 4));
 
-  @media (width < 1200px) {
-    .editorial-home-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--menu-track-min)), 1fr)
+    );
+    align-items: start;
+    gap: var(--menu-grid-gap);
+    margin: 0;
   }
 
   @media (width < 920px) {
     padding-inline: 16px;
-
-    .editorial-home-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   @media (width < 600px) {
     padding-inline: 12px;
 
-    .editorial-home-grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
+    .editorial-menu-grid {
+      --menu-grid-gap: 10px;
     }
   }
 }

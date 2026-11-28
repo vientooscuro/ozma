@@ -35,7 +35,7 @@
         'editorial-table-header': useEditorialTableLayout,
         'editorial-table-header--modal':
           useEditorialTableLayout && type === 'modal',
-        'editorial-menu-header': menuView,
+        'editorial-menu-header': useEditorialMenuLayout,
         'glass2-root': useGlass2RootLayout,
         'editorial-record-header': useEditorialRecordLayout,
         'editorial-record-header--create': useEditorialCreateLayout,
@@ -46,7 +46,7 @@
       },
     ]"
   >
-    <template v-if="useEditorialTableLayout || menuView">
+    <template v-if="useEditorialTableLayout || useEditorialMenuLayout">
       <div class="editorial-table-heading">
         <div class="editorial-table-heading-main">
           <div
@@ -104,7 +104,14 @@
           <slot name="right-slot" />
         </div>
       </div>
-      <div v-if="useEditorialTableLayout" class="editorial-table-toolbar">
+      <div
+        v-if="
+          useEditorialTableLayout ||
+          (useEditorialMenuLayout &&
+            (isEnableFilter || (argumentEditorProps && hasEditableArguments)))
+        "
+        class="editorial-table-toolbar"
+      >
         <SearchPanel
           v-if="isEnableFilter"
           class="editorial-table-search"
@@ -521,6 +528,10 @@ export default class HeaderPanel extends Vue {
     )
   }
 
+  get useEditorialMenuLayout(): boolean {
+    return this.menuView && isEditorialTheme(this.currentThemeRef)
+  }
+
   get tableColumnsTarget(): string | null {
     return this.inlineFormScope
       ? editorialTableColumnsTarget(this.inlineFormScope)
@@ -706,7 +717,7 @@ export default class HeaderPanel extends Vue {
       isGlass2Theme(this.currentThemeRef) &&
       this.type === 'root' &&
       !this.useEditorialTableLayout &&
-      !this.menuView &&
+      !this.useEditorialMenuLayout &&
       !this.useEditorialRecordLayout
     )
   }

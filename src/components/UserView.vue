@@ -1311,6 +1311,15 @@ export default class UserView extends Vue {
     this.$emit('update:is-table-view', value)
   }
 
+  private get isMenuView(): boolean {
+    return this.state.state === 'show' && this.state.componentName === 'Menu'
+  }
+
+  @Watch('isMenuView', { immediate: true })
+  private updateIsMenuView(value: boolean) {
+    this.$emit('update:is-menu-view', value)
+  }
+
   // FIXME: Do not changed when modal is open — only default values
   // for title and description.
 

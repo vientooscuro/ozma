@@ -3,9 +3,9 @@
     :md="entry.size || 12"
     class="menu-item-column"
     :class="{
-      'menu-item-column--editorial': editorialHome,
+      'menu-item-column--editorial': editorialMenu,
       'menu-item-column--editorial-group':
-        editorialHome && entry.content && !$ustOrEmpty(entry.name),
+        editorialMenu && entry.content && !$ustOrEmpty(entry.name),
     }"
   >
     <template v-if="entry.content">
@@ -23,7 +23,7 @@
         ]"
       >
         <MenuHeading
-          v-if="!editorialHome || $ustOrEmpty(entry.name)"
+          v-if="!editorialMenu || $ustOrEmpty(entry.name)"
           :level="level + 1"
           class="menu-category-heading"
         >
@@ -46,7 +46,7 @@
             :key="index"
             :entry="subEntry"
             :level="level + 1"
-            :editorial-home="editorialHome"
+            :editorial-menu="editorialMenu"
             @goto="$emit('goto', $event)"
           />
         </b-row>
@@ -68,7 +68,7 @@
           v-else
           class="icon"
           :class="{ 'no-icon': !entry.icon }"
-          :name="entry.icon || (editorialHome ? 'table' : 'chevron_right')"
+          :name="entry.icon || (editorialMenu ? 'table' : 'chevron_right')"
         />
         <span class="name" :title="$ustOrEmpty(entry.name)">
           {{ $ustOrEmpty(entry.name) }}
@@ -87,7 +87,7 @@
           {{ entry.badge.value }}
         </b-badge>
         <AppIcon
-          v-if="editorialHome"
+          v-if="editorialMenu"
           class="editorial-menu-chevron"
           name="chevron_right"
           aria-hidden="true"
@@ -139,7 +139,7 @@ const scaleFactor = 0.85
 export default class MenuEntry extends Vue {
   @Prop({ type: Number, required: false, default: 0 }) level!: number
   @Prop({ type: Object, required: true }) entry!: MenuValue
-  @Prop({ type: Boolean, default: false }) editorialHome!: boolean
+  @Prop({ type: Boolean, default: false }) editorialMenu!: boolean
 
   get titleStyle(): { fontSize: string } {
     if (this.level > 0) {

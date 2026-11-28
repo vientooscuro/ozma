@@ -49,10 +49,12 @@
 
   :is(
       .editorial-table-page,
-      .editorial-home-page,
+      .editorial-menu-page,
       .editorial-table-header,
+      .editorial-menu-header,
+      .editorial-menu,
       .table-wrapper.editorial-table,
-      .main-div:has(> :is(.editorial-table-page, .editorial-home-page))
+      .main-div:has(> :is(.editorial-table-page, .editorial-menu-page))
         > .glass2-brand-bar
     ) {
     --accent-300: var(--editorial-table-accent);
@@ -66,7 +68,7 @@
     --focus-ring: 0 0 0 3px var(--editorial-table-accent-tint);
   }
 
-  .main-div:has(> :is(.editorial-table-page, .editorial-home-page))
+  .main-div:has(> :is(.editorial-table-page, .editorial-menu-page))
     > .glass2-brand-bar {
     gap: 16px;
     background: var(--surface-card);
@@ -137,7 +139,7 @@
     }
   }
 
-  .editorial-home-page {
+  .editorial-menu-page {
     --table-page-gutter: 24px;
 
     > .userview-div {
@@ -355,6 +357,7 @@
 
       th.add-entry-cell .table-th {
         justify-content: center;
+        padding-inline: 0;
 
         > :is(span),
         .ozmalink {

@@ -52,6 +52,7 @@
         :create-record="view.args.args === null"
         :saving-record="savingRecord"
         :table-view="isTableView"
+        :menu-view="isMenuView"
         :inline-form-scope="uid"
         :title="titleOrNewEntry ?? undefined"
         :buttons="headerButtons"
@@ -95,6 +96,7 @@
           @update:is-loading="isUserViewLoading = $event"
           @update:is-form-view="isFormView = $event"
           @update:is-table-view="isTableView = $event"
+          @update:is-menu-view="isMenuView = $event"
           @update:row-count="rowCount = $event"
           @update:title="title = $event"
           @goto="$emit('goto', $event)"
@@ -165,6 +167,7 @@ export default class ModalUserView extends Vue {
   private isUserViewLoading = false
   private isFormView = false
   private isTableView = false
+  private isMenuView = false
   private rowCount: number | null = null
 
   get useEditorialTableLayout(): boolean {

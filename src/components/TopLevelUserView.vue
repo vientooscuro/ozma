@@ -82,7 +82,7 @@
       class="userview-upper-div"
       :class="{
         'editorial-table-page': useEditorialTablePage,
-        'editorial-home-page': useEditorialHomePage,
+        'editorial-menu-page': useEditorialMenuPage,
         'editorial-students-list': useEditorialStudentsList,
       }"
     >
@@ -93,7 +93,7 @@
         :create-record="query.root.args.args === null"
         :saving-record="savingInProgress || Boolean(autoSaveInProgress)"
         :table-view="isTableView"
-        :menu-view="useEditorialHomePage"
+        :menu-view="isMenuView"
         inline-form-scope="root"
         :students-list="useEditorialStudentsList"
         :title="titleOrNewEntry ?? undefined"
@@ -147,6 +147,7 @@
           @update:iframe-only="iframeOnly = $event"
           @update:is-form-view="isFormView = $event"
           @update:is-table-view="isTableView = $event"
+          @update:is-menu-view="isMenuView = $event"
           @update:current-page="replacePage({ key: null, page: $event })"
           @update:icon="viewIcon = $event"
           @update:row-count="rowCount = $event"
@@ -379,6 +380,7 @@ export default class TopLevelUserView extends Vue {
   private iframeOnly = false
   private isFormView = false
   private isTableView = false
+  private isMenuView = false
   private finalSettingsStyle: string | null = null
   private title: UserString | null = null
   private description: UserString | null = null
@@ -403,7 +405,7 @@ export default class TopLevelUserView extends Vue {
       variant: interfaceButtonVariant,
       callback: () => this.$router.back(),
     }
-    if (this.useEditorialHomePage) return [back]
+    if (this.useEditorialMenuPage && this.isMainMenu) return [back]
 
     return [
       back,
@@ -431,13 +433,16 @@ export default class TopLevelUserView extends Vue {
     return this.isTableView && isEditorialTheme(this.currentThemeRef)
   }
 
-  get useEditorialHomePage(): boolean {
+  get useEditorialMenuPage(): boolean {
+    return this.isMenuView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  private get isMainMenu(): boolean {
     const source = this.query?.root.args.source
-    return Boolean(
-      isEditorialTheme(this.currentThemeRef) &&
+    return (
       source?.type === 'named' &&
       source.ref.schema === 'user' &&
-      source.ref.name === 'main',
+      source.ref.name === 'main'
     )
   }
 
