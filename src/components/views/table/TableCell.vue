@@ -36,6 +36,7 @@
         'table-payment-cell': isPaymentCell,
         'table-status-cell': statusTone !== null,
         'editorial-cell': editorial,
+        'table-fit-content-cell': fitsSingleLine,
         'editorial-editable-cell': isEditorialEditable,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,
@@ -244,6 +245,7 @@ import {
 import { currentValue } from '@/user_views/combined'
 import { attrToLinkRef } from '@/links'
 import { formatValue, formatValueToHtml } from '@/user_views/format'
+import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
 
 type StatusTone =
   | 'success'
@@ -693,6 +695,10 @@ export default class TableCell extends Vue {
     })
   }
 
+  get fitsSingleLine(): boolean {
+    return this.column.fitContent && isSingleLineCellText(this.formattedValue)
+  }
+
   get studentsInitials(): string {
     const index = this.uv.info.columns.findIndex(
       ({ name }) => name === 'first_name',
@@ -777,22 +783,7 @@ export default class TableCell extends Vue {
   }
 
   private getCellAttr(name: string) {
-    const valueAttr = this.value.attributes?.[name]
-    if (valueAttr !== undefined) {
-      return valueAttr
-    }
-
-    const columnAttr = this.uv.columnAttributes[this.columnIndex][name]
-    if (columnAttr !== undefined) {
-      return columnAttr
-    }
-
-    const rowAttr = this.row.attributes?.[name]
-    if (rowAttr !== undefined) {
-      return rowAttr
-    }
-
-    return this.uv.attributes[name]
+    return tableCellAttr(this.uv, this.row, this.columnIndex, name)
   }
 
   get style() {
@@ -1247,6 +1238,10 @@ span.reference-text {
   overflow: hidden;
   color: var(--cell-foregroundColor);
   text-overflow: ellipsis;
+}
+
+.table-fit-content-cell .td-content :is(.cell-text, .reference-text, .text) {
+  white-space: pre !important;
 }
 
 .cell-buttons-panel {

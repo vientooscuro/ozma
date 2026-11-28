@@ -178,14 +178,17 @@
               :title="useEditorialSectionLayout ? editorialTitle : undefined"
               >{{ editorialTitle }}</span
             >
-            <span
-              v-if="
-                useEditorialSectionLayout && !isLoading && recordCount !== null
-              "
-              class="editorial-table-count"
-              >{{ recordCount }}</span
-            >
           </component>
+          <span
+            v-if="
+              useEditorialSectionLayout &&
+              title &&
+              !isLoading &&
+              recordCount !== null
+            "
+            class="editorial-table-count"
+            >{{ recordCount }}</span
+          >
           <portal-target
             v-if="inlineFormTarget && !useEditorialV2RecordLayout"
             :name="inlineFormTarget"

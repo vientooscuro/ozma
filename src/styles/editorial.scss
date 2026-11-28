@@ -375,8 +375,17 @@ html[data-theme-style='dark-glass-editorial'] {
     min-height: 32px;
 
     .editorial-panel-heading {
-      flex: 1 1 max-content;
+      flex: 1 0 max-content;
+      flex-wrap: wrap;
       align-items: center;
+      max-width: 100%;
+    }
+
+    .editorial-panel-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 9px;
     }
 
     .editorial-title-text {
@@ -386,6 +395,7 @@ html[data-theme-style='dark-glass-editorial'] {
     }
 
     .userview-title {
+      max-width: 100%;
       font-size: 11px;
       letter-spacing: 0.025em;
       text-transform: uppercase;

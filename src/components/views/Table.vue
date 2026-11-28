@@ -344,6 +344,7 @@
               v-for="i in columnIndexes"
               :key="i"
               class="data-col"
+              :class="{ 'data-col--fit-content': columns[i].fitContent }"
               :style="columns[i].style"
             />
           </colgroup>
@@ -862,6 +863,7 @@ import ButtonList from '@/components/buttons/ButtonList.vue'
 import { Button } from '@/components/buttons/buttons'
 import FormValueControl from '@/components/FormValueControl'
 import type TableCell from './table/TableCell.vue'
+import { isSingleLineCellText, tableCellAttr } from './table/cell_attributes'
 import { elementWindow, WindowKey } from '@/state/windows'
 import { formatValue } from '@/user_views/format'
 import { rawToUserString, UserString } from '@/state/translations'
@@ -871,6 +873,7 @@ export interface IColumn {
   style: Record<string, unknown>
   visible: boolean
   fixed: boolean
+  fitContent: boolean
   columnInfo: IResultColumnInfo
   width: number // in px
   treeUnfoldColumn: boolean
@@ -2127,6 +2130,48 @@ export default class UserViewTable extends mixins<
     return Math.min(184, Math.ceil(widestCaptionWord + padding))
   }
 
+  private get fittedColumnWidths(): Partial<Record<number, number>> {
+    const fitted = this.uv.info.columns
+      .map((info, index) => ({ info, index }))
+      .filter(
+        ({ index }) => this.getColumnAttr(index, 'column_fit_content') === true,
+      )
+    if (fitted.length === 0) return {}
+
+    const bodyStyle = getComputedStyle(document.body)
+    const fontSize = Math.max(14, parseFloat(bodyStyle.fontSize) * 0.875)
+    const fontFamily = this.editorialTheme
+      ? 'Inter, sans-serif'
+      : bodyStyle.fontFamily
+    const rows = [...(this.uv.rows ?? []), ...Object.values(this.uv.newRows)]
+    const widths: Partial<Record<number, number>> = {}
+    for (const { info, index } of fitted) {
+      const family = info.valueType.type === 'datetime' ? 'monospace' : fontFamily
+      const font = `700 ${fontSize}px ${family}`
+      let width = 0
+      for (const row of rows) {
+        const value = row.values[index]
+        if (row.deleted || !value) continue
+        const getCellAttr = (name: string) =>
+          tableCellAttr(this.uv, row, index, name)
+        const text = formatValue(info.valueType, value, {
+          getCellAttr,
+          columnAttributeMappings: this.uv.columnAttributeMappings[index],
+        })
+        if (!text || !isSingleLineCellText(text)) continue
+        const decorations =
+          getCellAttr('link') ||
+          getCellAttr('option_variant') ||
+          getCellAttr('status_dot')
+            ? 24
+            : 0
+        width = Math.max(width, getTextWidth(text, font) + 32 + decorations)
+      }
+      widths[index] = Math.ceil(width)
+    }
+    return widths
+  }
+
   private normalizeColumnOrder(order: number[]): number[] {
     const columnsLength = this.uv.info.columns.length
     const valid = new Set<number>()
@@ -2243,6 +2288,7 @@ export default class UserViewTable extends mixins<
     let isTreeUnfoldColumnSet = false
     let firstVisibleColumn = true
     const minimumWidths: number[] = []
+    const fittedWidths = this.fittedColumnWidths
     const kind = this.studentTableKind
     const sharedCaptions =
       kind === 'communication' || kind === 'bonuses'
@@ -2281,13 +2327,19 @@ export default class UserViewTable extends mixins<
           : 0
       const columnWidth = Math.max(
         minColumnWidth,
+        fittedWidths[i] ?? 0,
         savedWidth ?? this.getInitialColumnWidth(i, type, captionWidth),
       )
       style['width'] = `${columnWidth}px`
       minimumWidths.push(
         Math.min(
           columnWidth,
-          Math.max(64, captionWidth, Math.round(columnWidth * 0.64)),
+          Math.max(
+            64,
+            captionWidth,
+            fittedWidths[i] ?? 0,
+            Math.round(columnWidth * 0.64),
+          ),
         ),
       )
 
@@ -2340,6 +2392,7 @@ export default class UserViewTable extends mixins<
         style,
         visible: visibleColumn,
         fixed: fixedColumn,
+        fitContent: fittedWidths[i] !== undefined,
         columnInfo,
         width: columnWidth,
         treeUnfoldColumn,
@@ -5308,7 +5361,7 @@ th.column-drop-target {
   }
 }
 
-.data-col {
+.data-col:not(.data-col--fit-content) {
   max-width: 100vw !important;
 }
 

@@ -928,6 +928,7 @@ export default class UserViewForm extends mixins<
 
     const blockSizes = this.blockSizes ?? [12]
     const editorialAdmin = this.editorialStudentV2 && blockSizes.length > 3
+    const placeAdminCommunication = editorialAdmin && this.formMode === 'admin'
     const marketingHistoryBlocks =
       this.editorialStudentMarketing && blockSizes.length >= 7
         ? new Map(
@@ -976,7 +977,7 @@ export default class UserViewForm extends mixins<
         ? adminIdentityOrder.get(columnInfo.name)
         : undefined
       const communication =
-        editorialAdmin && columnInfo.name === 'communication_ways'
+        placeAdminCommunication && columnInfo.name === 'communication_ways'
       const editorialSection = communication
         ? 3
         : identityOrder !== undefined
@@ -1108,7 +1109,7 @@ export default class UserViewForm extends mixins<
       blockIdx: number,
       subBlockIdx: number,
     ): string | undefined => {
-      if (editorialAdmin && blockIdx === 1 && subBlockIdx === 3)
+      if (placeAdminCommunication && blockIdx === 1 && subBlockIdx === 3)
         return undefined
       if (editorialAdmin && blockIdx === 10 && subBlockIdx === 0)
         return this.$t('student_archive').toString()
@@ -1180,7 +1181,19 @@ export default class UserViewForm extends mixins<
       fields: IGridInput<FormElement>[],
     ): IGridSubBlock<FormElement> => {
       const hasCard = section >= 0
-      const title = hasCard ? getSubBlockTitle(block, section) : undefined
+      const configuredTitle = hasCard
+        ? getSubBlockTitle(block, section)
+        : undefined
+      const collapsible = Boolean(configuredTitle) && isArchive(block, section)
+      const [first] = fields
+      const usesNestedTitle =
+        this.inlinePresentation &&
+        !collapsible &&
+        fields.length === 1 &&
+        first.isUserView &&
+        first.element.type === 'field' &&
+        configuredTitle === this.$ustOrEmpty(first.element.caption)
+      const title = usesNestedTitle ? undefined : configuredTitle
       let content: FormGridElement[] = fields
       let splitColumns = false
 
@@ -1224,7 +1237,7 @@ export default class UserViewForm extends mixins<
         hasCard,
         title,
         shared: isSharedSubBlock(block, section),
-        collapsible: Boolean(title) && isArchive(block, section),
+        collapsible,
         color: hasCard ? getSubBlockColor(block, section) : undefined,
         splitColumns,
         shortcuts:
