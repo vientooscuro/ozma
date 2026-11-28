@@ -792,6 +792,7 @@ import {
   AttributeName,
 } from '@ozma-io/ozmadb-js/client'
 import Popper from '@/components/common/OzmaPopper.vue'
+import { deferDuringFormResize } from '@/components/views/form/form_resize'
 
 import {
   deepEquals,
@@ -3905,6 +3906,9 @@ export default class UserViewTable extends mixins<
   }
 
   private onTableResize() {
+    if (deferDuringFormResize(this.$el, this, () => {
+      if (this.$el.isConnected) this.onTableResize()
+    })) return
     const breakpoint = 1000
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
     const addContainer = this.$refs['topAddContainer'] as HTMLElement | undefined

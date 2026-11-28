@@ -34,7 +34,7 @@
 import { Vue, Component, Prop, Inject } from 'vue-property-decorator'
 
 import FormGridBlock from '@/components/form/FormGridBlock.vue'
-import { formResizeKey } from '@/components/views/form/form_resize'
+import { beginFormResize, endFormResize, formResizeKey } from '@/components/views/form/form_resize'
 import type { FormResize } from '@/components/views/form/form_resize'
 
 export interface IGridBase {
@@ -123,6 +123,7 @@ export default class FormGrid extends Vue {
 
   private beforeDestroy() {
     this.clearResizePreview()
+    if (this.drag) endFormResize(this.$el)
     this.containerObserver?.disconnect()
     if (this.viewportResizeHandler) window.removeEventListener('resize', this.viewportResizeHandler)
   }
@@ -326,6 +327,7 @@ export default class FormGrid extends Vue {
       ariaValue: handle.getAttribute('aria-valuenow'),
     }
     resizePreviews.set(this, preview)
+    beginFormResize(this.$el)
     this.drag = { pointer: event.pointerId, x: event.clientX, span, unit, key, trackWidth, available }
     handle.setPointerCapture(event.pointerId)
   }
@@ -364,6 +366,7 @@ export default class FormGrid extends Vue {
     const span = this.clearResizePreview()
     this.drag = null
     if (span !== null) this.resize?.saveSpan(key, span)
+    void this.$nextTick(() => endFormResize(this.$el))
   }
 
   cancelResize(event: PointerEvent, block: GridElement<any>) {
@@ -374,6 +377,7 @@ export default class FormGrid extends Vue {
     if (this.drag?.pointer !== event.pointerId) return
     this.clearResizePreview()
     this.drag = null
+    void this.$nextTick(() => endFormResize(this.$el))
   }
 
   resizeKey(delta: number, block: GridElement<any>) {
