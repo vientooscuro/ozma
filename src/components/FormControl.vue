@@ -54,7 +54,11 @@
       :background-color="cellColor"
       :color-variant-attribute="colorVariantAttribute"
       :text-align="textAlign"
-      :modal="$isMobile && (forceModalOnMobile || isMultiline)"
+      :modal="
+        $isMobile &&
+        (forceModalOnMobile ||
+          (isMultiline && !(inlinePresentation && inputType.name === 'codeeditor')))
+      "
       :required="!isNullable"
       :disabled="isDisabled"
       :hide-required-and-disabled-icons="hideRequiredAndDisabledIcons"
@@ -549,7 +553,6 @@ const inlineInputTypes: Set<IType['name']> = new Set([
   'text',
   'textarea',
   'array',
-  'codeeditor',
   'markdown',
   'select',
   'array_select',
