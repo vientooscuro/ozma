@@ -73,6 +73,7 @@
       'inline-field--optional-empty': editable && empty && !required,
       'inline-field--long': showLongText,
       'inline-field--boolean': booleanField,
+      ['inline-field--warmup-' + warmupTone]: warmupTone,
     }"
   >
     <div :id="captionId" class="inline-field-caption" @click="onCaptionClick">
@@ -257,6 +258,7 @@ import {
   getColorVariantAttributeVariables,
 } from '@/utils_colors'
 import InlineFieldSheet from './InlineFieldSheet.vue'
+import { warmupStatusTone } from './warmup_status'
 
 const doubleTapDelay = 450
 
@@ -333,6 +335,10 @@ export default class InlineField extends Vue {
 
   private get captionId(): string {
     return `${this.uid}-caption`
+  }
+
+  private get warmupTone(): string | null {
+    return this.empty ? null : warmupStatusTone(this.label, this.text)
   }
 
   private get variantClass(): string | null {
@@ -1046,6 +1052,22 @@ export default class InlineField extends Vue {
       }
     }
   }
+}
+
+.inline-field.inline-field--warmup-neutral .inline-field-value {
+  color: var(--editorial-table-status-neutral, #5a5952);
+}
+
+.inline-field.inline-field--warmup-info .inline-field-value {
+  color: var(--editorial-table-status-blue, #36458a);
+}
+
+.inline-field.inline-field--warmup-warning .inline-field-value {
+  color: var(--editorial-table-status-amber, #7a4a05);
+}
+
+.inline-field.inline-field--warmup-clay .inline-field-value {
+  color: var(--editorial-table-status-clay, #8a3a12);
 }
 
 .editorial-record-wide,
