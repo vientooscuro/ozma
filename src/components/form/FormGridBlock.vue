@@ -194,7 +194,7 @@
         @keydown.right.stop.prevent="$emit('resize-key', 1)"
         @keydown.delete.stop.prevent="$emit('resize-reset')"
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
+        <svg v-if="!resizeColumn" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M14 6 6 14M14 10l-4 4" />
         </svg>
       </div>
@@ -424,12 +424,6 @@ export default class FormGridBlock extends Vue {
   width: 16px;
   height: auto;
   opacity: 0.45;
-
-  svg {
-    position: sticky;
-    top: 45vh;
-    transform: rotate(45deg);
-  }
 
   &:hover,
   &:focus-visible {
