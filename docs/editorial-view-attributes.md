@@ -30,3 +30,7 @@ For a table embedded in a configured Editorial record, `editorial_embedded_table
 Buttons may declare `editorial_role`, `editorial_caption`, and `editorial_promote`. The `import` role places a button in the featured table's import position; promotion exposes a button in an Editorial section or on a desktop record header.
 
 The existing production views were migrated with `ozmadb/editorial-attribute-migration.json`. Each entry contains exact, ordered query-fragment replacements; verify each fragment is unique, validate the resulting FunQL, and reject stale or conflicting source rather than overwriting concurrent edits.
+
+### Status tone
+
+`status_tone` sets the color of an Editorial status pill at view, row, column, or cell level. Supported values are `success`, `teal`, `warning`, `danger`, `info`, `purple`, `violet`, `clay`, and `neutral`. A valid value enables the pill and takes precedence over `option_variant`; `status_dot = false` disables it. The query or field attributes can compute the tone from application data.

@@ -248,20 +248,9 @@ import { formatValue, formatValueToHtml } from '@/user_views/format'
 import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
 import { editorialSignedAmount } from './editorial_cell_options'
 
-type StatusTone =
-  | 'success'
-  | 'teal'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'purple'
-  | 'violet'
-  | 'clay'
-  | 'neutral'
+import { statusToneFromAttribute, StatusTone } from './status_tone'
 
 const statusVariantTones = new Map<string, StatusTone>([
-  ['request-status-new', 'violet'],
-  ['request-status-waiting', 'warning'],
   ['success', 'success'],
   ['green', 'success'],
   ['lime', 'success'],
@@ -286,31 +275,6 @@ const statusVariantTones = new Map<string, StatusTone>([
   ['secondary', 'neutral'],
 ])
 
-const crmStatusValueTones = new Map<string, StatusTone>([
-  ['прошёл', 'teal'],
-  ['прошел', 'teal'],
-  ['оплачено', 'success'],
-  ['оплачен', 'success'],
-  ['выполнено', 'success'],
-  ['активирован', 'success'],
-  ['запланировано', 'warning'],
-  ['открыто', 'teal'],
-  ['первый контакт', 'purple'],
-  ['passed', 'teal'],
-  ['paid', 'success'],
-  ['first_contact', 'purple'],
-])
-const stageTones = new Map<string, StatusTone>([
-  ['холодный', 'neutral'],
-  ['прохладный', 'info'],
-  ['теплый', 'warning'],
-  ['тёплый', 'warning'],
-  ['горячий', 'clay'],
-  ['cold', 'neutral'],
-  ['cool', 'info'],
-  ['warm', 'warning'],
-  ['hot', 'clay'],
-])
 const incomingPayments = new Set([
   'incoming',
   'in',
@@ -514,9 +478,10 @@ export default class TableCell extends Vue {
       isStage ||
       /(?:^|_)status(?:_|$)/iu.test(name) ||
       /^(?:статус|status)(?:\s|$)/iu.test(caption)
+    const configuredTone = statusToneFromAttribute(this.getCellAttr('status_tone'))
     const option = this.optionColorVariantAttribute
     const optionTone = toneFromVariant(option)
-    if (statusDot !== true && !isStatus) {
+    if (statusDot !== true && !isStatus && configuredTone === null) {
       const valueType = this.valueType.type
       const numeric = valueType === 'decimal' || valueType === 'int'
       if (numeric && this.fieldTypeName !== 'reference' && this.link === null)
@@ -528,17 +493,8 @@ export default class TableCell extends Vue {
       return hasCustomOption ? optionTone ?? 'neutral' : null
     }
 
-    const valueTones = isStage ? stageTones : crmStatusValueTones
-    for (const value of [
-      currentValue(this.value),
-      this.value.pun,
-      this.valueHtml,
-    ]) {
-      const tone = valueTones.get(normalizeSemanticValue(value))
-      if (tone) return tone
-    }
     return (
-      optionTone ?? toneFromVariant(this.cellColorVariantAttribute) ?? 'neutral'
+      configuredTone ?? optionTone ?? toneFromVariant(this.cellColorVariantAttribute) ?? 'neutral'
     )
   }
 

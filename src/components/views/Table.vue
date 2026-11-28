@@ -2144,7 +2144,8 @@ export default class UserViewTable extends mixins<
         const decorations =
           getCellAttr('link') ||
           getCellAttr('option_variant') ||
-          getCellAttr('status_dot')
+          getCellAttr('status_dot') ||
+          getCellAttr('status_tone')
             ? 24
             : 0
         width = Math.max(width, getTextWidth(text, font) + 32 + decorations)
