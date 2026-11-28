@@ -12,6 +12,7 @@
         :resize-enabled="canResize(block)"
         :resize-span="resizeSpan(block)"
         :resize-global="block.resizeGlobal || false"
+        :stack-basis="stackBasis(block)"
         @resize-start="startResize($event, block)"
         @resize-move="moveResize($event, block)"
         @resize-end="endResize($event, block)"
@@ -54,6 +55,7 @@ export interface IGridSection<T> extends IGridBase {
 }
 
 export interface IGridSubBlock<T> {
+  resizeKey?: string
   title?: string
   shared?: boolean
   collapsible?: boolean
@@ -82,9 +84,16 @@ export default class FormGrid extends Vue {
   private drag: { pointer: number; x: number; span: number; unit: number; key: number } | null = null
   private draftSpan: number | null = null
 
+  stackBasis(block: GridElement<any>): number {
+    if (block.type !== 'section_with_sub_blocks') return 0
+    if (!block.stack) return block.size / 12
+    const stacks = this.gridContent.filter((item) => item.type === 'section_with_sub_blocks' && item.stack)
+    return stacks.indexOf(block) % 2 === 0 ? 1 / 3 : 2 / 3
+  }
+
   canResize(block: GridElement<any>): boolean {
     const stacked = this.gridContent.some((item) => item.type === 'section_with_sub_blocks' && item.stack)
-    return Boolean(this.resize?.enabled() && block.resizeKey !== undefined && block.type !== 'element' && !block.hasNoContent && (!stacked || block.resizeGlobal))
+    return Boolean(this.resize?.enabled() && block.resizeKey !== undefined && block.type === 'section' && !block.hasNoContent && (!stacked || block.resizeGlobal))
   }
 
   resizeSpan(block: GridElement<any>): number {

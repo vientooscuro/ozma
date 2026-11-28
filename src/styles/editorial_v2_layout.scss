@@ -5,14 +5,15 @@
   .view-form.editorial-record-wide {
     @container editorial-record (width >= 928px) {
       .form-grid-layout:has(> .form-grid-stack) {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        display: flex;
+        flex-wrap: wrap;
 
         > .form_grid_block__column {
-          grid-column: 1 / -1;
+          flex: 0 0 100%;
         }
 
         > .form-grid-stack {
-          grid-column: auto;
+          flex-basis: calc((100% - var(--form-panel-gap)) * var(--form-stack-basis) * var(--form-stack-scale));
         }
       }
     }

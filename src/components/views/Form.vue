@@ -388,9 +388,13 @@ export default class UserViewForm extends mixins<
   private activeField: { key: string; finalize: () => boolean } | null = null
   readonly inlineFormHeaderTarget = inlineFormHeaderTarget
 
-  private get cardWidthViewKey(): string | null {
+  private get cardWidthViewKey(): string {
     const source = this.uv.args.source
-    return source.type === 'named' ? JSON.stringify([source.ref.schema, source.ref.name, this.formMode]) : null
+    if (source.type === 'named') return JSON.stringify([source.ref.schema, source.ref.name, this.formMode])
+    const text = JSON.stringify(source)
+    let hash = 2166136261
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
+    return JSON.stringify(['anonymous', text.length, hash >>> 0, this.formMode])
   }
 
   private get savedCardWidths(): Record<string, Record<string, number>> {
@@ -400,14 +404,13 @@ export default class UserViewForm extends mixins<
 
   private get formResize(): FormResize {
     return {
-      enabled: () => this.inlinePresentation && this.isRoot && !this.$isMobile && this.cardWidthViewKey !== null,
+      enabled: () => this.inlinePresentation && this.isRoot && !this.$isMobile,
       span: (key, original) => {
-        const value = this.savedCardWidths[this.cardWidthViewKey ?? '']?.[String(key)]
-        return Number.isFinite(value) && value >= 1 && value <= 12 ? value : original
+        const value = this.savedCardWidths[this.cardWidthViewKey]?.[String(key)]
+        return Number.isFinite(value) && value >= 1 && value <= 24 ? value : original
       },
       saveSpan: (key, span) => {
         const viewKey = this.cardWidthViewKey
-        if (viewKey === null) return
         const widths = { ...this.savedCardWidths }
         const viewWidths = { ...widths[viewKey] }
         if (span === null) delete viewWidths[String(key)]
@@ -1262,6 +1265,7 @@ export default class UserViewForm extends mixins<
 
       return {
         hasCard,
+        resizeKey: `sub:${block}:${section}:${gridFieldName(first) ?? ''}`,
         title,
         shared: sectionAttribute('form_sub_block_shared', block, section) === true,
         collapsible,

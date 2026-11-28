@@ -22,12 +22,13 @@
         'form_grid_block__column--empty': hasNoContent,
         'form-grid-stack':
           blockContent.type === 'section_with_sub_blocks' && blockContent.stack,
+        'form-grid-sub-block-group': blockContent.type === 'section_with_sub_blocks',
         'form-grid-field-inset':
           blockContent.type === 'section' && blockContent.inset,
       },
     ]"
     :style="
-      firstLevel ? { '--form-grid-span': resizeSpan || blockContent.size || 12 } : undefined
+      firstLevel ? { '--form-grid-span': resizeSpan || blockContent.size || 12, '--form-stack-basis': stackBasis, '--form-stack-scale': stackScale } : undefined
     "
   >
     <div
@@ -70,15 +71,12 @@
             class="form_sub_block"
             :class="{
               'form_sub_block--titled': subBlock.title,
+              'form_sub_block--resizable': canResizeSubBlock(subBlock),
               'form-grid-panel--nested-view': containsSingleView(
                 subBlock.content,
               ),
             }"
-            :style="
-              !subBlock.title && containsSingleView(subBlock.content)
-                ? sectionTitleStyle(subBlock.color)
-                : undefined
-            "
+            :style="subBlockStyle(subBlock)"
           >
             <component
               :is="subBlock.collapsible ? 'summary' : 'div'"
@@ -121,6 +119,32 @@
                 {{ shortcut.title }}
                 <AppIcon name="arrow_downward" />
               </button>
+            </div>
+            <div
+              v-if="canResizeSubBlock(subBlock)"
+              class="form-grid-resize"
+              :class="{ 'form-grid-resize--card': !subBlockGlobal(subBlock) }"
+              role="separator"
+              tabindex="0"
+              aria-orientation="vertical"
+              :aria-label="$t('resize')"
+              :title="$t('resize')"
+              :aria-valuenow="subBlockGlobal(subBlock) ? undefined : subBlockSpan(subBlock)"
+              :aria-valuemin="subBlockGlobal(subBlock) ? undefined : 1"
+              :aria-valuemax="subBlockGlobal(subBlock) ? undefined : 24"
+              @pointerdown.stop="startSubResize($event, subBlock)"
+              @pointermove.stop="moveSubResize($event, subBlock)"
+              @pointerup.stop="finishSubResize($event, subBlock)"
+              @pointercancel.stop="cancelSubResize($event, subBlock)"
+              @lostpointercapture="cancelSubResize($event, subBlock)"
+              @dblclick.stop.prevent="resetSubResize(subBlock)"
+              @keydown.left.stop.prevent="adjustSubResize(subBlock, -1)"
+              @keydown.right.stop.prevent="adjustSubResize(subBlock, 1)"
+              @keydown.delete.stop.prevent="resetSubResize(subBlock)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M14 6 6 14M14 10l-4 4" />
+              </svg>
             </div>
           </component>
           <!-- Elements without sub-block: rendered with standard background -->
@@ -179,9 +203,11 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop } from 'vue-property-decorator'
+import { Vue, Component, Prop, Inject } from 'vue-property-decorator'
 
-import type { GridElement } from '@/components/form/FormGrid.vue'
+import type { GridElement, IGridSubBlock } from '@/components/form/FormGrid.vue'
+import { formResizeKey } from '@/components/views/form/form_resize'
+import type { FormResize } from '@/components/views/form/form_resize'
 
 const editorialSectionColors: Record<string, string> = {
   '99,120,200': 'blue',
@@ -205,6 +231,102 @@ export default class FormGridBlock extends Vue {
   @Prop({ type: Boolean, default: false }) resizeEnabled!: boolean
   @Prop({ type: Number, default: 0 }) resizeSpan!: number
   @Prop({ type: Boolean, default: false }) resizeGlobal!: boolean
+  @Prop({ type: Number, default: 0 }) stackBasis!: number
+  @Inject({ from: formResizeKey, default: null }) resize!: FormResize | null
+  private subDrag: { pointer: number; x: number; span: number; unit: number; key: string } | null = null
+  private subDraft: number | null = null
+
+  get stackScale(): number {
+    if (this.blockContent.type !== 'section_with_sub_blocks' || !this.stackBasis || !this.resize?.enabled()) return 1
+    return Math.max(12, ...this.blockContent.subBlocks.map((block) => this.subBlockSpan(block))) / 12
+  }
+
+  canResizeSubBlock(block: IGridSubBlock<unknown>): boolean {
+    return Boolean(this.firstLevel && this.stackBasis && this.resize?.enabled() && block.resizeKey)
+  }
+
+  subBlockSpan(block: IGridSubBlock<unknown>): number {
+    if (this.subBlockGlobal(block)) return 12
+    if (!block.resizeKey || !this.resize) return 12
+    return this.subDrag?.key === block.resizeKey && this.subDraft !== null
+      ? this.subDraft
+      : this.resize.span(block.resizeKey, 12)
+  }
+
+  subBlockStyle(block: IGridSubBlock<unknown>): Record<string, string> {
+    return {
+      ...(!block.title && this.containsSingleView(block.content) ? this.sectionTitleStyle(block.color) : {}),
+      ...(this.canResizeSubBlock(block) && !this.subBlockGlobal(block) ? { width: `${this.subBlockSpan(block) / (this.stackScale * 12) * 100}%` } : {}),
+    }
+  }
+
+  subBlockGlobal(block: IGridSubBlock<unknown>): boolean {
+    return this.resizeGlobal && this.containsSingleView(block.content)
+  }
+
+  startSubResize(event: PointerEvent, block: IGridSubBlock<unknown>) {
+    if (this.subBlockGlobal(block)) {
+      this.resize?.startGlobal(event)
+      return
+    }
+    if (event.button !== 0 || this.subDrag || !block.resizeKey) return
+    const card = (event.currentTarget as HTMLElement).parentElement
+    if (!card) return
+    const span = this.subBlockSpan(block)
+    const unit = card.getBoundingClientRect().width / span
+    if (!unit) return
+    event.preventDefault()
+    this.subDrag = { pointer: event.pointerId, x: event.clientX, span, unit, key: block.resizeKey }
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+  }
+
+  moveSubResize(event: PointerEvent, block: IGridSubBlock<unknown>) {
+    if (this.subBlockGlobal(block)) {
+      this.resize?.moveGlobal(event)
+      return
+    }
+    if (this.subDrag?.pointer !== event.pointerId) return
+    this.subDraft = Math.max(1, Math.min(24, Math.round((this.subDrag.span + (event.clientX - this.subDrag.x) / this.subDrag.unit) * 10) / 10))
+  }
+
+  finishSubResize(event: PointerEvent, block: IGridSubBlock<unknown>) {
+    if (this.subBlockGlobal(block)) {
+      this.resize?.finishGlobal(event)
+      return
+    }
+    if (this.subDrag?.pointer !== event.pointerId) return
+    const { key } = this.subDrag
+    const span = this.subDraft
+    this.subDrag = null
+    this.subDraft = null
+    if (span !== null) this.resize?.saveSpan(key, span)
+  }
+
+  cancelSubResize(event: PointerEvent, block: IGridSubBlock<unknown>) {
+    if (this.subBlockGlobal(block)) {
+      this.resize?.cancelGlobal(event)
+      return
+    }
+    if (this.subDrag?.pointer !== event.pointerId) return
+    this.subDrag = null
+    this.subDraft = null
+  }
+
+  adjustSubResize(block: IGridSubBlock<unknown>, delta: number) {
+    if (this.subBlockGlobal(block)) {
+      this.resize?.adjustGlobal(delta * 40)
+      return
+    }
+    if (block.resizeKey) this.resize?.saveSpan(block.resizeKey, Math.max(1, Math.min(24, this.subBlockSpan(block) + delta)))
+  }
+
+  resetSubResize(block: IGridSubBlock<unknown>) {
+    if (this.subBlockGlobal(block)) {
+      this.resize?.resetGlobal()
+      return
+    }
+    if (block.resizeKey) this.resize?.saveSpan(block.resizeKey, null)
+  }
   // The form itself always spans the whole width, so first-level blocks start from `true`.
   @Prop({ type: Boolean, default: true }) parentFullWidth!: boolean
 
@@ -289,6 +411,10 @@ export default class FormGridBlock extends Vue {
 }
 
 @media (width < 992px) {
+  .form_sub_block--resizable {
+    width: 100% !important;
+  }
+
   .form-grid-resize--card {
     display: none;
   }
@@ -363,6 +489,7 @@ export default class FormGridBlock extends Vue {
 }
 
 .form_sub_block {
+  position: relative;
   --form-sub-block-padding: var(--form-card-padding, 1.5rem);
 
   margin-bottom: 0.75rem;

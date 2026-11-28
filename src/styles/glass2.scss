@@ -1053,12 +1053,16 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   @media (width >= 992px) {
-    .form-grid-layout:not(:has(> .form-grid-stack)) {
+    .form-grid-layout {
       display: flex;
       flex-wrap: wrap;
 
       > .form_grid_block__column {
         flex: 0 0 calc((100% + var(--form-panel-gap)) * var(--form-grid-span, 12) / 12 - var(--form-panel-gap));
+      }
+
+      > .form-grid-sub-block-group {
+        flex-basis: calc(((100% + var(--form-panel-gap)) * var(--form-grid-span, 12) / 12 - var(--form-panel-gap)) * var(--form-stack-scale, 1));
       }
     }
   }
