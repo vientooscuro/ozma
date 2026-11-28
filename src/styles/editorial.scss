@@ -753,22 +753,18 @@ html[data-theme-style='dark-glass-editorial'] {
     color: var(--text-secondary);
   }
 
+  // Safari samples viewport-fixed modal layers for its toolbar tint.
+  .tabbed-modal.vm--container,
+  .tabbed-modal > .vm--overlay {
+    position: absolute;
+  }
+
   .row-override {
     input.input-field,
     textarea.textarea-field,
     textarea.textarea_field {
       color: var(--text-primary);
       -webkit-text-fill-color: currentcolor;
-    }
-  }
-}
-
-// Safari samples viewport-fixed modal layers for its toolbar tint.
-@supports (-webkit-touch-callout: none) {
-  #app[data-theme-style='dark-glass-editorial'] {
-    .tabbed-modal.vm--container,
-    .tabbed-modal > .vm--overlay {
-      position: absolute;
     }
   }
 }
