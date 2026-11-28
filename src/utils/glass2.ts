@@ -1,4 +1,4 @@
-import type { UserViewSource } from '@ozma-io/ozmadb-js/client'
+import type { AttributesMap } from '@ozma-io/ozmadb-js/client'
 import type { IThemeRef } from '@/utils_colors'
 
 export const lightEditorialTheme = 'light-glass-editorial'
@@ -9,14 +9,12 @@ export const isEditorialTheme = (themeRef: IThemeRef | null): boolean => {
   return name === lightEditorialTheme || name === darkEditorialTheme
 }
 
-export const isEditorialStudentsList = (
+export const isEditorialFeaturedList = (
   themeRef: IThemeRef | null,
-  source: UserViewSource,
+  attributes: AttributesMap | undefined,
 ): boolean =>
   isEditorialTheme(themeRef) &&
-  source.type === 'named' &&
-  source.ref.schema === 'crm' &&
-  source.ref.name === 'students_table_all'
+  attributes?.['editorial_featured_list'] === true
 
 export const editorialTableColumnsTarget = (scope: string): string =>
   `editorial-table-columns-${scope}`

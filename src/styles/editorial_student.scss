@@ -38,7 +38,7 @@
     --record-max-width: 1440px;
   }
 
-  .editorial-student-v2 details.form_sub_block {
+  .editorial-record-wide details.form_sub_block {
     background: var(--editorial-record-recessed, var(--surface-inset)) !important;
 
     > summary.form_sub_block__title {
@@ -73,7 +73,7 @@
     display: none;
   }
 
-  :is(.editorial-student-v2, .editorial-student-marketing) {
+  :is(.editorial-record-wide, .editorial-record-compact) {
     --editorial-record-table-head: #fafaf7;
     --editorial-section-blue: rgb(99 120 200 / 10%);
     --editorial-section-teal: rgb(20 184 166 / 10%);
@@ -137,7 +137,7 @@
 }
 
 #app[data-theme-style='dark-glass-editorial'] {
-  :is(.editorial-student-v2, .editorial-student-marketing) {
+  :is(.editorial-record-wide, .editorial-record-compact) {
     --editorial-record-table-head: #1a1b1f;
     --editorial-section-blue: rgb(139 156 255 / 12%);
     --editorial-section-teal: rgb(45 212 191 / 10%);

@@ -33,7 +33,7 @@
             :value="localFilterString"
             class="search-input form-control with-clear-content-button"
             :placeholder="
-              $t(studentsList ? 'students_placeholder' : 'search_placeholder')
+              placeholder ?? $t('search_placeholder')
             "
             :aria-label="editorial ? $t('search_placeholder') : undefined"
             :aria-keyshortcuts="
@@ -102,7 +102,7 @@ export default class SearchPanel extends Vue {
   // legacy icon-toggle behavior byte-identical.
   @Prop({ type: Boolean, default: false }) expanded!: boolean
   @Prop({ type: Boolean, default: false }) editorial!: boolean
-  @Prop({ type: Boolean, default: false }) studentsList!: boolean
+  @Prop({ type: String }) placeholder!: string | undefined
   @Prop({ type: Boolean, default: false }) keyboardShortcut!: boolean
 
   private showInput = false

@@ -185,7 +185,7 @@ export default class FormGridBlock extends Vue {
   }
 
   get anchor(): string | undefined {
-    return this.blockContent.type === 'section_with_sub_blocks'
+    return this.blockContent.type !== 'element'
       ? this.blockContent.anchor
       : undefined
   }

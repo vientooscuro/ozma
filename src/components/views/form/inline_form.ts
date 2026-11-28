@@ -1,20 +1,15 @@
-import type { IUserViewArguments } from '@/user_views/combined'
+import type { AttributesMap } from '@ozma-io/ozmadb-js/client'
 
 export const inlineFormKey = Symbol('inlineForm')
 
 export const inlineFormHeaderTarget = (scope: string): string =>
   `inline-form-header-${scope}`
 
-export const studentCardKind = ({
-  source,
-  args,
-}: IUserViewArguments): 'admin' | 'marketing' | null => {
-  if (source.type !== 'named' || source.ref.schema !== 'crm') return null
-  if (source.ref.name === 'student_form') {
-    return args?.['presentation'] === 'marketing' ? 'marketing' : 'admin'
-  }
-  if (source.ref.name === 'student_form_marketing') return 'marketing'
-  return null
+export const editorialRecordLayout = (
+  attributes: AttributesMap | undefined,
+): 'wide' | 'compact' | null => {
+  const layout = attributes?.['editorial_record_layout']
+  return layout === 'wide' || layout === 'compact' ? layout : null
 }
 
 export interface IInlineForm {

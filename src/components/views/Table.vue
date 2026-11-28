@@ -220,8 +220,7 @@
                 type="checkbox"
                 :checked="columns[index].visible"
                 :disabled="
-                  (useEditorialStudentsList &&
-                    columns[index].columnInfo.name === 'last_name') ||
+                  isEditorialRequiredColumn(index) ||
                   (columns[index].visible && columnIndexes.length === 1)
                 "
                 @change="setColumnVisible(index, !columns[index].visible)"
@@ -853,7 +852,7 @@ import {
 import type { IThemeRef } from '@/utils_colors'
 import {
   editorialTableColumnsTarget,
-  isEditorialStudentsList,
+  isEditorialFeaturedList,
   isEditorialTheme,
   isGlass2Theme,
   parseTableTitle,
@@ -1825,25 +1824,6 @@ export type ITableLazyLoad = z.infer<typeof TableLazyLoad>
 
 const stringArraySchema = z.array(z.string())
 const minColumnWidth = 50
-const studentSharedTableCaptions: Record<
-  'communication' | 'bonuses',
-  Record<string, string>
-> = {
-  communication: {
-    type: 'type',
-    data: 'data',
-    note: 'note',
-  },
-  bonuses: {
-    value: 'amount',
-    update_datetime: 'when',
-    lifetime: 'lifetime',
-    product: 'product',
-    comment: 'comment',
-    transaction: 'transaction',
-    is_refund_bonuses: 'refundable',
-  },
-}
 const embeddedColumnWidths: Partial<
   Record<ValueType['type'], [number, number]>
 > = {
@@ -1858,20 +1838,6 @@ const tableLayoutSchema = z.object({
   order: z.array(z.coerce.number()).default([]),
   visibility: z.record(z.boolean()).default({}),
 })
-
-const studentsListColumnWidths = new Map([
-  ['last_name', 157],
-  ['first_name', 91],
-  ['patronymic', 100],
-  ['nickname', 115],
-  ['activation_date', 120],
-  ['sex', 89],
-  ['email', 189],
-  ['phone', 151],
-  ['telegram', 119],
-  ['is_client', 67],
-  ['stage', 130],
-])
 
 interface ITableFooterOptions {
   count: boolean
@@ -2009,11 +1975,11 @@ export default class UserViewTable extends mixins<
   get useEditorialStudentsList(): boolean {
     return (
       this.isTopLevel &&
-      isEditorialStudentsList(this.currentThemeRef, this.uv.args.source)
+      isEditorialFeaturedList(this.currentThemeRef, this.uv.attributes)
     )
   }
 
-  private studentTableMode: 'admin' | 'marketing' | null = null
+  private studentTableMode: 'wide' | 'compact' | null = null
   private tableViewportWidth = 0
   private studentRowToolsRequested = false
 
@@ -2021,24 +1987,14 @@ export default class UserViewTable extends mixins<
     return this.isEditorialEmbeddedTable && this.studentTableMode !== null
   }
 
-  private get studentTableKind():
-    | 'accounts'
-    | 'communication'
-    | 'bonuses'
-    | null {
-    const source = this.uv.args.source
-    if (!this.isStudentV2Table || source.type !== 'named') return null
-
-    switch (`${source.ref.schema}.${source.ref.name}`) {
-      case 'fin.accounts_for_contact_table_conn':
-        return this.studentTableMode === 'admin' ? 'accounts' : null
-      case 'base.communication_ways_for_contact_table_conn':
-        return 'communication'
-      case 'base.contact_loyalty_bonuses':
-        return 'bonuses'
-      default:
-        return null
-    }
+  private get editorialEmbeddedOptions(): Record<string, unknown> {
+    if (!this.isStudentV2Table) return {}
+    const options = this.uv.attributes['editorial_embedded_table']
+    if (!options || typeof options !== 'object' || Array.isArray(options)) return {}
+    const values = options as Record<string, unknown>
+    const layouts = values['layouts']
+    if (Array.isArray(layouts) && !layouts.includes(this.studentTableMode)) return {}
+    return values
   }
 
   // These two aren't computed properties for performance. They are computed during `init()` and mutated when other values change.
@@ -2078,16 +2034,24 @@ export default class UserViewTable extends mixins<
     )
   }
 
+  private isEditorialRequiredColumn(index: number): boolean {
+    const required = this.uv.attributes['editorial_required_columns']
+    return this.editorialTheme && Array.isArray(required) &&
+      required.includes(this.uv.info.columns[index].name)
+  }
+
   private getInitialColumnWidth(
     columnIndex: number,
     columnType: string,
     captionWidth: number,
   ): number {
     const name = this.uv.info.columns[columnIndex].name
-    const studentWidth = this.useEditorialStudentsList
-      ? studentsListColumnWidths.get(name)
+    const widths = this.uv.attributes['editorial_column_widths']
+    const editorialWidth = this.editorialTheme && widths && typeof widths === 'object'
+      ? (widths as Record<string, unknown>)[name]
       : undefined
-    if (studentWidth !== undefined) return studentWidth
+    if (typeof editorialWidth === 'number' && Number.isFinite(editorialWidth))
+      return editorialWidth
 
     const configuredWidth = z.coerce
       .number()
@@ -2289,11 +2253,12 @@ export default class UserViewTable extends mixins<
     let firstVisibleColumn = true
     const minimumWidths: number[] = []
     const fittedWidths = this.fittedColumnWidths
-    const kind = this.studentTableKind
-    const sharedCaptions =
-      kind === 'communication' || kind === 'bonuses'
-        ? studentSharedTableCaptions[kind]
-        : undefined
+    const embeddedOptions = this.editorialEmbeddedOptions
+    const captions = embeddedOptions['captions']
+    const embeddedCaptions = captions && typeof captions === 'object'
+      ? captions as Record<string, unknown>
+      : {}
+    const hiddenColumns = embeddedOptions['hidden_columns']
 
     // Общий предел строк заголовка на всю таблицу; каждая колонка может его
     // переопределить своим caption_lines.
@@ -2308,10 +2273,8 @@ export default class UserViewTable extends mixins<
 
     const columns = this.uv.info.columns.map((columnInfo, i): IColumn => {
       const captionAttr = rawToUserString(this.getColumnAttr(i, 'caption'))
-      const captionKey = sharedCaptions?.[columnInfo.name]
-      const caption = captionKey
-        ? this.$t(`student_table.${captionKey}`).toString()
-        : captionAttr ?? columnInfo.name
+      const caption = rawToUserString(embeddedCaptions[columnInfo.name]) ??
+        captionAttr ?? columnInfo.name
 
       const style: Record<string, unknown> = {}
 
@@ -2361,14 +2324,14 @@ export default class UserViewTable extends mixins<
         .parse(this.getColumnAttr(i, 'fixed'))
       const visibleColumn =
         this.isColumnVisibleByAttribute(i) &&
-        !(sharedCaptions && columnInfo.name === 'contact') &&
+        !(Array.isArray(hiddenColumns) && hiddenColumns.includes(columnInfo.name)) &&
         (!this.useEditorialColumnControls ||
-          (this.useEditorialStudentsList && columnInfo.name === 'last_name') ||
+          this.isEditorialRequiredColumn(i) ||
           this.columnVisibility[i] !== false)
       const defaultFixed =
         fixedFromAttr ||
-        (this.useEditorialStudentsList && columnInfo.name === 'last_name') ||
-        (kind === 'accounts' && firstVisibleColumn && visibleColumn)
+        this.isEditorialRequiredColumn(i) ||
+        (embeddedOptions['fixed_first'] === true && firstVisibleColumn && visibleColumn)
       const fixedColumn = this.pinnedColumns[i] ?? defaultFixed
       if (visibleColumn) firstVisibleColumn = false
 
@@ -2433,9 +2396,8 @@ export default class UserViewTable extends mixins<
     const shrinking = targetWidth < preferredWidth
     if (
       shrinking &&
-      (this.studentTableMode !== 'admin' ||
-        (this.studentTableKind !== 'communication' &&
-          this.studentTableKind !== 'bonuses'))
+      !(this.studentTableMode === 'wide' &&
+        this.editorialEmbeddedOptions['shrink_wide'] === true)
     ) {
       return
     }
@@ -3910,12 +3872,12 @@ export default class UserViewTable extends mixins<
 
   private getStudentTableMode(
     wrapper: HTMLElement | undefined,
-  ): 'admin' | 'marketing' | null {
+  ): 'wide' | 'compact' | null {
     if (!this.isEditorialEmbeddedTable) return null
     const form = wrapper?.closest('.view-form')
-    if (form?.classList.contains('editorial-student-v2')) return 'admin'
-    if (form?.classList.contains('editorial-student-marketing'))
-      return 'marketing'
+    if (form?.classList.contains('editorial-record-wide')) return 'wide'
+    if (form?.classList.contains('editorial-record-compact'))
+      return 'compact'
     return null
   }
 
@@ -3927,8 +3889,10 @@ export default class UserViewTable extends mixins<
     if (this.editorialTheme) {
       this.tableViewportWidth = ref?.clientWidth ?? 0
     }
-    const pinBreakpoint =
-      this.studentTableKind === 'accounts' ? 400 : breakpoint
+    const configuredBreakpoint = this.editorialEmbeddedOptions['pin_breakpoint']
+    const pinBreakpoint = typeof configuredBreakpoint === 'number'
+      ? configuredBreakpoint
+      : breakpoint
     this.stickFixedColumns =
       this.useEditorialStudentsList || tableWidth > pinBreakpoint
     const table = this.$refs['table'] as HTMLElement | undefined

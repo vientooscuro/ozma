@@ -268,7 +268,7 @@ import ProfileButton from './ProfileButton.vue'
 import AlertBanner from './AlertBanner.vue'
 import BrandBar from './BrandBar.vue'
 import {
-  isEditorialStudentsList,
+  isEditorialFeaturedList,
   isEditorialTheme,
   isGlass2Theme,
 } from '@/utils/glass2'
@@ -424,8 +424,10 @@ export default class TopLevelUserView extends Vue {
 
   get useEditorialStudentsList(): boolean {
     return (
-      this.query !== null &&
-      isEditorialStudentsList(this.currentThemeRef, this.query.root.args.source)
+      isEditorialFeaturedList(
+        this.currentThemeRef,
+        this.argumentEditorProps?.userView.attributes,
+      )
     )
   }
 

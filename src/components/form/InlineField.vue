@@ -951,8 +951,8 @@ export default class InlineField extends Vue {
   }
 }
 
-.editorial-student-v2,
-.editorial-student-marketing {
+.editorial-record-wide,
+.editorial-record-compact {
   .inline-field {
     padding-inline: 8px;
   }

@@ -22,7 +22,7 @@
           class="editorial-row-checkbox"
           type="checkbox"
           :checked="row.extra.selected"
-          :aria-label="$t(studentsList ? 'select_student_row' : 'select_row')"
+          :aria-label="selectRowLabel"
           @click.stop="selectRowWithCheckbox"
         />
         <Checkbox v-else :checked="row.extra.selected" />
@@ -93,6 +93,7 @@ import { Component, Vue, Prop } from 'vue-property-decorator'
 
 import TableCell from '@/components/views/table/TableCell.vue'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
+import { rawToUserString } from '@/state/translations'
 import type {
   IColumn,
   ITableCombinedUserView,
@@ -106,6 +107,10 @@ import type {
   },
 })
 export default class TableRow extends Vue {
+  get selectRowLabel(): string {
+    const label = rawToUserString(this.uv.attributes['editorial_select_row_label'])
+    return label === null ? this.$t('select_row').toString() : this.$ustOrEmpty(label)
+  }
   // The reason this is not a functional component is because of performance.
   // See https://forum.vuejs.org/t/performance-for-large-numbers-of-components/13545/10
   @Prop({ type: Object, required: true }) row!: ITableExtendedRowCommon

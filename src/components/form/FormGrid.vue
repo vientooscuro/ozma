@@ -33,6 +33,7 @@ export interface IGridInput<T> extends IGridBase {
 
 export interface IGridSection<T> extends IGridBase {
   type: 'section'
+  anchor?: string
   content: GridElement<T>[]
   singleUserViewSection?: boolean
   hasNoContent?: boolean

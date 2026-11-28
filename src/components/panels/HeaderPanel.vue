@@ -41,7 +41,7 @@
         'editorial-record-header--create': useEditorialCreateLayout,
         'editorial-v2-record-header': useEditorialV2RecordLayout,
         'editorial-v2-record-header--admin':
-          useEditorialV2RecordLayout && editorialRecordKind === 'admin',
+          useEditorialV2RecordLayout && editorialRecordKind === 'wide',
         'editorial-section-header': useEditorialSectionLayout,
       },
     ]"
@@ -118,7 +118,7 @@
           :filter-string="filterString"
           expanded
           editorial
-          :students-list="studentsList"
+          :placeholder="editorialSearchPlaceholder"
           :keyboard-shortcut="type === 'root'"
           @update:filter-string="$emit('update:filter-string', $event)"
         />
@@ -453,7 +453,7 @@ import {
 } from '@/utils/glass2'
 import {
   inlineFormHeaderTarget,
-  studentCardKind,
+  editorialRecordLayout,
 } from '@/components/views/form/inline_form'
 import { formModes } from '@/components/views/form/form_modes'
 import {
@@ -478,25 +478,6 @@ const settings = namespace('settings')
 const mainMenu = namespace('mainMenu')
 
 const isHelpButton = (button: Button) => button.icon === 'help_outline'
-
-const buttonTargetsView = (
-  button: Button,
-  schema: string,
-  name: string,
-): boolean => {
-  if (button.type === 'button-group') {
-    return button.buttons.some((entry) =>
-      buttonTargetsView(entry, schema, name),
-    )
-  }
-  if (button.type !== 'link' || button.link.type !== 'query') return false
-  const source = button.link.query.args.source
-  return (
-    source.type === 'named' &&
-    source.ref.schema === schema &&
-    source.ref.name === name
-  )
-}
 
 @Component({
   components: {
@@ -556,13 +537,18 @@ export default class HeaderPanel extends Vue {
       : null
   }
 
+  get editorialSearchPlaceholder(): string | undefined {
+    const placeholder = rawToUserString(
+      this.argumentEditorProps?.userView.attributes['editorial_search_placeholder'],
+    )
+    return placeholder === null ? undefined : this.$ustOrEmpty(placeholder)
+  }
+
   get tableHeading(): { title: string; count: string | null } {
     const heading = parseTableTitle(this.$ustOrEmpty(this.title ?? ''))
     const count = this.recordCount ?? heading.count
     return {
-      title:
-        heading.title ||
-        (this.studentsList ? this.$t('students').toString() : ''),
+      title: heading.title,
       count:
         count === null
           ? null
@@ -630,13 +616,9 @@ export default class HeaderPanel extends Vue {
       return groups.filter(({ buttons }) => buttons.length > 0)
     }
 
-    const create = actions.find((button) =>
-      buttonTargetsView(button, 'crm', 'student_form'),
-    )
+    const create = actions.find((button) => button.icon === 'add')
     const importStudents =
-      actions.find((button) =>
-        buttonTargetsView(button, 'user', 'students_import'),
-      ) ??
+      actions.find((button) => button.editorialRole === 'import') ??
       actions.find(
         (button) =>
           button.type === 'upload-file' && button.icon === 'file_upload',
@@ -649,7 +631,7 @@ export default class HeaderPanel extends Vue {
       groups.push({
         kind: 'import',
         buttons: [
-          { ...importStudents, caption: this.$t('students_import').toString() },
+          { ...importStudents, caption: importStudents.editorialCaption ?? importStudents.caption },
         ],
       })
     }
@@ -673,7 +655,7 @@ export default class HeaderPanel extends Vue {
         buttons: [
           {
             ...create,
-            caption: this.$t('student_create').toString(),
+            caption: rawToUserString(this.argumentEditorProps?.userView.attributes['editorial_create_caption']) ?? create.caption,
             variant: bootstrapVariantAttribute('primary'),
           },
         ],
@@ -782,15 +764,14 @@ export default class HeaderPanel extends Vue {
   }
 
   get editorialRecordKind() {
-    const args = this.argumentEditorProps?.userView.args ?? this.view?.args
-    return args ? studentCardKind(args) : null
+    return editorialRecordLayout(this.argumentEditorProps?.userView.attributes)
   }
 
   get editorialTitle(): string {
     const title = this.$ustOrEmpty(this.title ?? '')
     return this.useEditorialV2RecordLayout &&
-      this.editorialRecordKind === 'marketing'
-      ? title.replace(/^Студент \(маркетинг\):\s*/u, 'Студент: ')
+      typeof this.argumentEditorProps?.userView.attributes['editorial_title'] === 'string'
+      ? String(this.argumentEditorProps.userView.attributes['editorial_title'])
       : title
   }
 
@@ -827,15 +808,9 @@ export default class HeaderPanel extends Vue {
   }
 
   get editorialSharedSection(): boolean {
-    const source = this.view?.args.source
     return Boolean(
       this.useEditorialSectionLayout &&
-        source?.type === 'named' &&
-        source.ref.schema === 'base' &&
-        [
-          'communication_ways_for_contact_table_conn',
-          'contact_loyalty_bonuses',
-        ].includes(source.ref.name),
+        this.argumentEditorProps?.userView.attributes['editorial_shared_section'] === true,
     )
   }
 
@@ -845,51 +820,14 @@ export default class HeaderPanel extends Vue {
       if (this.useEditorialRecordLayout && isHelpButton(button)) {
         return [{ ...button, display: undefined }]
       }
-      if (button.type !== 'link') return [button]
-      const { link } = button
-      if (
-        this.useEditorialV2RecordLayout &&
-        link.type === 'query' &&
-        link.query.args.source.type === 'named' &&
-        link.query.args.source.ref.schema === 'admin' &&
-        link.query.args.source.ref.name === 'change_history'
-      ) {
-        return [
-          {
-            ...button,
-            caption: this.$t('student_history').toString(),
-            display: this.editorialIsDesktop
-              ? ('all' as const)
-              : button.display,
-          },
-        ]
-      }
-      if (
-        this.useEditorialSectionLayout &&
-        link.type === 'action' &&
-        link.action.schema === 'fin' &&
-        link.action.name === 'merge_accounts'
-      ) {
-        return [{ ...button, display: 'all' as const }]
-      }
-      if (!this.useEditorialRecordLayout || !this.editorialIsDesktop) {
-        return [button]
-      }
-
-      const promotedQuery =
-        link.type === 'query' &&
-        link.query.args.source.type === 'named' &&
-        ['admin.change_history', 'crm.check_marketing_list_table'].includes(
-          `${link.query.args.source.ref.schema}.${link.query.args.source.ref.name}`,
-        )
-      const promotedAction =
-        link.type === 'action' &&
-        link.action.schema === 'base' &&
-        link.action.name === 'add_to_duplicates'
-      if (promotedQuery || promotedAction) {
-        return [{ ...button, display: 'all' as const }]
-      }
-      return [button]
+      const promoted = button.editorialPromote &&
+        (this.useEditorialSectionLayout ||
+          (this.useEditorialRecordLayout && this.editorialIsDesktop))
+      return [{
+        ...button,
+        caption: button.editorialCaption ?? button.caption,
+        display: promoted ? ('all' as const) : button.display,
+      }]
     })
     return buttonsToPanelButtons(buttons)
   }
@@ -912,7 +850,7 @@ export default class HeaderPanel extends Vue {
       buttons: this.editorialPrimaryButton ? [this.editorialPrimaryButton] : [],
     }
     const groups =
-      this.useEditorialV2RecordLayout && this.editorialRecordKind === 'admin'
+      this.useEditorialV2RecordLayout && this.editorialRecordKind === 'wide'
         ? [primary, secondary]
         : [secondary, primary]
     return groups.filter(({ buttons }) => buttons.length > 0)

@@ -32,8 +32,8 @@
       {
         'has-cell-variant': cellVariantClassName !== null,
         'cell-alpha-blur': cellHasAlphaColor,
-        'table-master-cell': isMasterCell,
-        'table-payment-cell': isPaymentCell,
+        'table-multiline-cell': getCellAttr('editorial_wrap_cells') === true,
+        'table-plain-cell': getCellAttr('editorial_plain_cells') === true,
         'table-status-cell': statusTone !== null,
         'editorial-cell': editorial,
         'table-fit-content-cell': fitsSingleLine,
@@ -47,7 +47,7 @@
         'disabled-cell': value.info === undefined && from !== 'existing',
       },
     ]"
-    :data-students-column="studentsList ? column.columnInfo.name : undefined"
+    :data-editorial-cell-style="editorialCellStyle"
     :data-payment-direction="paymentDirection"
     :data-amount-sign="amountSign"
     :data-signed-number="hasExplicitNumberSign ? '' : undefined"
@@ -246,6 +246,7 @@ import { currentValue } from '@/user_views/combined'
 import { attrToLinkRef } from '@/links'
 import { formatValue, formatValueToHtml } from '@/user_views/format'
 import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
+import { editorialSignedAmount } from './editorial_cell_options'
 
 type StatusTone =
   | 'success'
@@ -309,13 +310,6 @@ const stageTones = new Map<string, StatusTone>([
   ['cool', 'info'],
   ['warm', 'warning'],
   ['hot', 'clay'],
-])
-const paymentDirectionColumns = new Set([
-  'direction',
-  'transaction_direction',
-  'operation_direction',
-  'transaction_type',
-  'type',
 ])
 const incomingPayments = new Set([
   'incoming',
@@ -480,29 +474,9 @@ export default class TableCell extends Vue {
     })
   }
 
-  get isPaymentCell(): boolean {
-    const source = this.uv.args.source
-    return (
-      source.type === 'named' &&
-      source.ref.schema === 'fin' &&
-      /^transactions(?:_|$)/u.test(source.ref.name)
-    )
-  }
-
-  get isMasterCell(): boolean {
-    const source = this.uv.args.source
-    return (
-      source.type === 'named' &&
-      source.ref.schema === 'crm' &&
-      source.ref.name === 'masters_for_action_select'
-    )
-  }
-
   get paymentDirection(): 'incoming' | 'outgoing' | null {
-    if (
-      !this.isPaymentCell ||
-      !paymentDirectionColumns.has(this.column.columnInfo.name)
-    ) {
+    const columns = this.uv.attributes['editorial_direction_columns']
+    if (!Array.isArray(columns) || !columns.includes(this.column.columnInfo.name)) {
       return null
     }
     for (const value of [
@@ -569,7 +543,9 @@ export default class TableCell extends Vue {
   }
 
   get isStudentClient(): boolean {
-    return this.studentsList && this.column.columnInfo.name === 'is_client'
+    const columns = this.uv.attributes['editorial_compact_boolean_columns']
+    return this.studentsList && Array.isArray(columns) &&
+      columns.includes(this.column.columnInfo.name)
   }
 
   get showEditorialBoolean(): boolean {
@@ -585,35 +561,20 @@ export default class TableCell extends Vue {
   private get signedAmount(): number | null {
     const amount = this.value.value
     const type = this.valueType.type
-    const source = this.uv.args.source
     if (
       !this.editorial ||
       (type !== 'int' && type !== 'decimal') ||
       typeof amount !== 'number' ||
-      !Number.isFinite(amount) ||
-      source.type !== 'named'
+      !Number.isFinite(amount)
     ) {
       return null
     }
 
-    const { name } = source.ref
-    const column = this.column.columnInfo.name
-    const field = this.value.info?.fieldRef.name
-
-    if (
-      !this.isPaymentCell ||
-      this.hasExplicitNumberSign ||
-      (column !== 'amount' && field !== 'amount')
+    return editorialSignedAmount(
+      amount,
+      this.getCellAttr('editorial_amount_sign'),
+      this.hasExplicitNumberSign,
     )
-      return null
-    if (amount <= 0) return amount
-    const outgoing =
-      (name === 'transactions_for_account_table_conn' &&
-        this.accountDirectionIsOutgoing) ||
-      (name === 'transactions_for_contact_table_conn' &&
-        (this.getCellAttr('option_variant') === 'amount_outcome' ||
-          this.getCellAttr('cell_color') === 'amount_outcome'))
-    return outgoing ? -amount : amount
   }
 
   get amountSign(): 'negative' | 'positive' | 'zero' | null {
@@ -647,19 +608,6 @@ export default class TableCell extends Vue {
     return `${sign}${grouped}`
   }
 
-  private get accountDirectionIsOutgoing(): boolean {
-    const index = this.uv.info.columns.findIndex(
-      ({ name }) => name === 'direction',
-    )
-    const direction = this.row.values[index]
-    return (
-      direction !== undefined &&
-      outgoingPayments.has(
-        normalizeSemanticValue(direction.pun ?? currentValue(direction)),
-      )
-    )
-  }
-
   get valueHtml() {
     return (
       this.signedAmountText ??
@@ -672,9 +620,17 @@ export default class TableCell extends Vue {
   }
 
   get studentsSurnameLink() {
-    return this.studentsList && this.column.columnInfo.name === 'last_name'
+    return this.studentsList && this.column.columnInfo.name ===
+      this.uv.attributes['editorial_avatar_column']
       ? this.row.extra.link
       : null
+  }
+
+  get editorialCellStyle(): string | undefined {
+    const styles = this.uv.attributes['editorial_column_styles']
+    if (!this.studentsList || !styles || typeof styles !== 'object') return undefined
+    const style = (styles as Record<string, unknown>)[this.column.columnInfo.name]
+    return typeof style === 'string' ? style : undefined
   }
 
   navigateStudentsLink(event: MouseEvent, navigate: () => void) {
@@ -700,13 +656,13 @@ export default class TableCell extends Vue {
   }
 
   get studentsInitials(): string {
-    const index = this.uv.info.columns.findIndex(
-      ({ name }) => name === 'first_name',
-    )
-    const givenName = index < 0 ? '' : currentValue(this.row.values[index])
-    const firstInitial =
-      typeof givenName === 'string' ? givenName.trim().charAt(0) : ''
-    return `${firstInitial}${this.studentsSurname.charAt(0)}`.toLocaleUpperCase()
+    const columns = this.uv.attributes['editorial_avatar_initial_columns']
+    if (!Array.isArray(columns)) return this.studentsSurname.charAt(0).toLocaleUpperCase()
+    return columns.map((column) => {
+      const index = this.uv.info.columns.findIndex(({ name }) => name === column)
+      const value = index < 0 ? null : currentValue(this.row.values[index])
+      return typeof value === 'string' ? value.trim().charAt(0) : ''
+    }).join('').toLocaleUpperCase()
   }
 
   get studentsAvatarTone(): number {

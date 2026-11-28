@@ -314,7 +314,7 @@ html[data-theme-style='dark-glass-editorial'] {
       overflow-wrap: break-word;
     }
 
-    .table-master-cell {
+    .table-multiline-cell {
       .td-content {
         max-height: none;
         overflow: visible;
@@ -575,7 +575,7 @@ html[data-theme-style='dark-glass-editorial'] {
     [data-theme-style='light-glass-editorial'],
     [data-theme-style='dark-glass-editorial']
   )
-  .editorial-table .table-payment-cell {
+  .editorial-table .table-plain-cell {
   --cell-foregroundColor: var(--text-primary);
 
   &[data-payment-direction='incoming'] {

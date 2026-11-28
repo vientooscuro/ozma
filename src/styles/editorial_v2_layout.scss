@@ -2,7 +2,7 @@
     [data-theme-style='light-glass-editorial'],
     [data-theme-style='dark-glass-editorial']
   ) {
-  .view-form.editorial-student-v2 {
+  .view-form.editorial-record-wide {
     @container editorial-record (width >= 928px) {
       .form-grid-layout:has(> .form-grid-stack) {
         grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -41,7 +41,44 @@
     }
   }
 
-  .view-form:is(.editorial-student-v2, .editorial-student-marketing) {
+  .view-form {
+    .form_grid_block__column[id] {
+      scroll-margin-block-start: 48px;
+    }
+
+    .form-grid-shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 0 16px 10px;
+
+      > button {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: var(--radius-input);
+        background: var(--surface-inset);
+        padding: 3px 6px;
+        color: var(--link);
+        font-size: 12px;
+
+        &:hover {
+          text-decoration: underline;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--border-focus);
+          outline-offset: 1px;
+        }
+
+        .material-icons {
+          font-size: 13px;
+        }
+      }
+    }
+  }
+
+  .view-form:is(.editorial-record-wide, .editorial-record-compact) {
     padding-bottom: 56px !important;
 
     .form_sub_block > .form_sub_block__title {
@@ -95,40 +132,5 @@
     }
   }
 
-  .editorial-student-marketing {
-    .form_grid_block__column[id] {
-      scroll-margin-block-start: 48px;
-    }
 
-    .form-grid-shortcuts {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 8px;
-      padding: 0 16px 10px;
-
-      > button {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        border-radius: var(--radius-input);
-        background: var(--surface-inset);
-        padding: 3px 6px;
-        color: var(--link);
-        font-size: 12px;
-
-        &:hover {
-          text-decoration: underline;
-        }
-
-        &:focus-visible {
-          outline: 2px solid var(--border-focus);
-          outline-offset: 1px;
-        }
-
-        .material-icons {
-          font-size: 13px;
-        }
-      }
-    }
-  }
 }

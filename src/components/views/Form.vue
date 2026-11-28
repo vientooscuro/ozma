@@ -72,8 +72,8 @@
         'view-form--editorial-create':
           inlinePresentation && isRoot && uv.args.args === null,
       },
-      { 'editorial-student-v2': editorialStudentV2 },
-      { 'editorial-student-marketing': editorialStudentMarketing },
+      { 'editorial-record-wide': editorialStudentV2 },
+      { 'editorial-record-compact': editorialStudentMarketing },
     ]"
   >
     <Errorbox
@@ -251,9 +251,10 @@ import type { IInlineForm } from '@/components/views/form/inline_form'
 import {
   inlineFormHeaderTarget,
   inlineFormKey,
-  studentCardKind,
+  editorialRecordLayout,
 } from '@/components/views/form/inline_form'
 import { currentFormMode, formModeAttributes } from '@/components/views/form/form_modes'
+import { editorialFormLayout } from '@/components/views/form/editorial_form_layout'
 import { attrToLink, Link } from '@/links'
 import { ICurrentQueryHistory } from '@/state/query'
 import {
@@ -296,43 +297,6 @@ export interface IElementButtons {
 export type FormElement = IElementField | IElementButtons
 
 export type FormGridElement = GridElement<FormElement>
-
-const adminIdentityOrder = new Map(
-  [
-    'id',
-    'is_client',
-    'last_name',
-    'first_name',
-    'patronymic',
-    'nickname',
-    'sex',
-    'date_of_birth',
-    'stage',
-    'stage_softs',
-    'loyalty',
-    'blacklist_reason',
-    'blacklist_date',
-  ].map((name, index) => [name, index]),
-)
-const adminIdentitySections = new Map([
-  [0, 0],
-  [1, 1],
-  [3, 2],
-  [2, 3],
-])
-const adminBlacklistFields = new Set(['blacklist_reason', 'blacklist_date'])
-const adminLoyaltyPrimaryFields = new Set([
-  'card_number',
-  'is_active',
-  'has_apple_card',
-  'activation_date',
-])
-const marketingHistoryFields = ['hots', 'history_stage_softs']
-const adminFieldLabels = new Map([
-  ['passport_no', 'student_passport_no'],
-  ['bonus', 'student_bonus'],
-  ['last_tg_touch_date', 'student_last_tg_touch'],
-])
 
 const gridFieldName = (item: FormGridElement): string | undefined =>
   item.type === 'element' && item.element.type === 'field'
@@ -451,7 +415,8 @@ export default class UserViewForm extends mixins<
   }
 
   private get usesStudentGestures(): boolean {
-    return !this.forceInlineEditing && studentCardKind(this.uv.args) !== null
+    return !this.forceInlineEditing &&
+      this.uv.attributes['editorial_edit_gesture'] === 'double'
   }
 
   private get showSaveStatus(): boolean {
@@ -865,20 +830,31 @@ export default class UserViewForm extends mixins<
   }
 
   private get editorialStudentV2(): boolean {
-    return this.inlinePresentation && studentCardKind(this.uv.args) === 'admin'
+    return this.inlinePresentation && editorialRecordLayout(this.uv.attributes) === 'wide'
   }
 
   private get editorialStudentMarketing(): boolean {
     return (
-      this.inlinePresentation && studentCardKind(this.uv.args) === 'marketing'
+      this.inlinePresentation && editorialRecordLayout(this.uv.attributes) === 'compact'
     )
   }
 
   private get formAttributes() {
-    return (
-      formModeAttributes(this.uv.attributes, this.formMode) ??
+    return this.formLayout.attributes
+  }
+
+  private get formLayout() {
+    const attributes = formModeAttributes(this.uv.attributes, this.formMode) ??
       this.uv.attributes
+    return editorialFormLayout(attributes, this.inlinePresentation)
+  }
+
+  private formColumnAttributes(index: number) {
+    const attributes = formModeAttributes(
+      this.uv.columnAttributes[index],
+      this.formMode,
     )
+    return this.formLayout.column(this.uv.info.columns[index].name, attributes)
   }
 
   // Whether some nested user view is stretched across the whole form width.
@@ -891,10 +867,7 @@ export default class UserViewForm extends mixins<
 
     const viewAttrs = this.formAttributes
     return this.uv.info.columns.some((_column, i) => {
-      const columnAttrs = formModeAttributes(
-        this.uv.columnAttributes[i],
-        this.formMode,
-      )
+      const columnAttrs = this.formColumnAttributes(i)
       const getColumnAttr = (name: string) =>
         tryDicts(name, columnAttrs, viewAttrs)
       if (getColumnAttr('control') !== 'user_view') return false
@@ -910,9 +883,6 @@ export default class UserViewForm extends mixins<
 
   get gridBlocks(): FormGridElement[] {
     const viewAttrs = this.formAttributes
-    const studentCard = this.inlinePresentation
-      ? studentCardKind(this.uv.args)
-      : null
 
     // Intermediate structure to collect elements per block, with sub-block info
     interface BlockCollector {
@@ -927,23 +897,8 @@ export default class UserViewForm extends mixins<
     }
 
     const blockSizes = this.blockSizes ?? [12]
-    const editorialAdmin = this.editorialStudentV2 && blockSizes.length > 3
-    const placeAdminCommunication = editorialAdmin && this.formMode === 'admin'
-    const marketingHistoryBlocks =
-      this.editorialStudentMarketing && blockSizes.length >= 7
-        ? new Map(
-            marketingHistoryFields.map((field, index) => [
-              field,
-              blockSizes.length + index,
-            ]),
-          )
-        : new Map<string, number>()
-    const layoutSizes = [
-      ...blockSizes,
-      ...Array<number>(marketingHistoryBlocks.size).fill(12),
-    ]
-    const collectors: BlockCollector[] = layoutSizes.map((size, index) => ({
-      size: editorialAdmin && index === 3 ? 8 : size,
+    const collectors: BlockCollector[] = blockSizes.map((size) => ({
+      size,
       elements: [],
       hasSubBlocks: false,
     }))
@@ -954,10 +909,7 @@ export default class UserViewForm extends mixins<
 
     // Add columns to blocks
     this.uv.info.columns.forEach((columnInfo, i) => {
-      const columnAttrs = formModeAttributes(
-        this.uv.columnAttributes[i],
-        this.formMode,
-      )
+      const columnAttrs = this.formColumnAttributes(i)
       const getColumnAttr = (name: string) =>
         tryDicts(name, columnAttrs, viewAttrs)
       const isUserView =
@@ -973,22 +925,7 @@ export default class UserViewForm extends mixins<
 
       const blockAttr = Number(getColumnAttr('form_block'))
       const blockNumber = Number.isNaN(blockAttr) ? 0 : blockAttr
-      const identityOrder = editorialAdmin
-        ? adminIdentityOrder.get(columnInfo.name)
-        : undefined
-      const communication =
-        placeAdminCommunication && columnInfo.name === 'communication_ways'
-      const editorialSection = communication
-        ? 3
-        : identityOrder !== undefined
-          ? 0
-          : undefined
-      const historyBlock = marketingHistoryBlocks.get(columnInfo.name)
-      const block =
-        historyBlock ??
-        (editorialSection !== undefined
-          ? 1
-          : Math.max(0, Math.min(blockNumber, blockSizes.length - 1)))
+      const block = Math.max(0, Math.min(blockNumber, blockSizes.length - 1))
 
       const subBlockAttr = getColumnAttr('form_sub_block')
       const subBlockNumber =
@@ -996,26 +933,15 @@ export default class UserViewForm extends mixins<
           ? Number(subBlockAttr)
           : undefined
       const subBlock =
-        editorialSection ??
-        (historyBlock !== undefined
-          ? 0
-          : subBlockNumber !== undefined && !Number.isNaN(subBlockNumber)
-            ? subBlockNumber
-            : undefined)
+        subBlockNumber !== undefined && !Number.isNaN(subBlockNumber)
+          ? subBlockNumber
+          : undefined
       if (subBlock !== undefined) {
         collectors[block].hasSubBlocks = true
       }
 
-      const adminLabel = editorialAdmin
-        ? adminFieldLabels.get(columnInfo.name)
-        : undefined
-      const captionAttr = adminLabel
-        ? this.$t(adminLabel).toString()
-        : rawToUserString(getColumnAttr('caption'))
-      const caption =
-        editorialAdmin && columnInfo.name === 'id'
-          ? 'ID'
-          : captionAttr ?? columnInfo.name
+      const captionAttr = rawToUserString(getColumnAttr('caption'))
+      const caption = captionAttr ?? columnInfo.name
 
       const autofocus = columnInfo?.name === this.autofocusElementName
 
@@ -1034,25 +960,25 @@ export default class UserViewForm extends mixins<
       }
       const rawOrder = getColumnAttr('form_order')
       const order =
-        identityOrder ??
-        (typeof rawOrder === 'number' && Number.isFinite(rawOrder)
+        typeof rawOrder === 'number' && Number.isFinite(rawOrder)
           ? rawOrder
-          : undefined)
+          : undefined
       collectors[block].elements.push({ element, subBlock, order, isUserView })
     })
 
     for (const [block, { elements }] of collectors.entries()) {
-      if (editorialAdmin && block === 1) {
+      const sectionOrders = viewAttrs['form_sub_block_order'] as
+        | Record<string, unknown>
+        | undefined
+      const sectionOrder = sectionOrders?.[String(block)]
+      if (Array.isArray(sectionOrder) || elements.some(({ order }) => order !== undefined)) {
+        const sectionIndex = (section: number | undefined) => {
+          const index = Array.isArray(sectionOrder) ? sectionOrder.indexOf(section) : -1
+          return index < 0 ? Number.MAX_SAFE_INTEGER : index
+        }
         elements.sort(
           (a, b) =>
-            (adminIdentitySections.get(a.subBlock ?? -1) ?? 4) -
-              (adminIdentitySections.get(b.subBlock ?? -1) ?? 4) ||
-            (a.order ?? Number.MAX_SAFE_INTEGER) -
-              (b.order ?? Number.MAX_SAFE_INTEGER),
-        )
-      } else if (elements.some(({ order }) => order !== undefined)) {
-        elements.sort(
-          (a, b) =>
+            sectionIndex(a.subBlock) - sectionIndex(b.subBlock) ||
             (a.order ?? Number.MAX_SAFE_INTEGER) -
             (b.order ?? Number.MAX_SAFE_INTEGER),
         )
@@ -1109,10 +1035,6 @@ export default class UserViewForm extends mixins<
       blockIdx: number,
       subBlockIdx: number,
     ): string | undefined => {
-      if (placeAdminCommunication && blockIdx === 1 && subBlockIdx === 3)
-        return undefined
-      if (editorialAdmin && blockIdx === 10 && subBlockIdx === 0)
-        return this.$t('student_archive').toString()
       if (subBlockTitlesAttr && typeof subBlockTitlesAttr === 'object') {
         const blockTitles = (subBlockTitlesAttr as Record<string, any>)[
           String(blockIdx)
@@ -1127,16 +1049,13 @@ export default class UserViewForm extends mixins<
       return undefined
     }
 
-    const isSharedSubBlock = (block: number, section: number): boolean =>
-      (studentCard === 'admin' &&
-        ((block === 1 && section === 1) || (block === 3 && section === 0))) ||
-      (studentCard === 'marketing' &&
-        ((block === 0 && section === 1) || (block === 2 && section === 0)))
-
-    const isArchive = (block: number, section: number): boolean =>
-      section === 0 &&
-      ((studentCard === 'admin' && block === 10) ||
-        (studentCard === 'marketing' && block === 6))
+    const sectionAttribute = (name: string, block: number, section: number): unknown => {
+      const blocks = viewAttrs[name]
+      if (!blocks || typeof blocks !== 'object') return undefined
+      const sections = (blocks as Record<string, unknown>)[String(block)]
+      if (!sections || typeof sections !== 'object') return undefined
+      return (sections as Record<string, unknown>)[String(section)]
+    }
 
     // Parse sub_block_colors: { "0": { "0": "#e74c3c", "1": "#3498db" }, ... }
     const subBlockColorsAttr = viewAttrs['sub_block_colors']
@@ -1145,17 +1064,13 @@ export default class UserViewForm extends mixins<
       subBlockIdx: number,
     ): string | undefined => {
       if (this.formSubBlockMonochromeEnabled) return undefined
-      const [colorBlock, colorSection] =
-        editorialAdmin && blockIdx === 1 && subBlockIdx === 3
-          ? [2, 1]
-          : [blockIdx, subBlockIdx]
       if (subBlockColorsAttr && typeof subBlockColorsAttr === 'object') {
         const blockColors = (subBlockColorsAttr as Record<string, any>)[
-          String(colorBlock)
+          String(blockIdx)
         ]
         if (blockColors && typeof blockColors === 'object') {
           const color = (blockColors as Record<string, any>)[
-            String(colorSection)
+            String(subBlockIdx)
           ]
           return typeof color === 'string' ? color : undefined
         }
@@ -1163,17 +1078,27 @@ export default class UserViewForm extends mixins<
       return undefined
     }
 
-    const historyAnchors = new Map<number, string>()
-    const historyShortcuts: NonNullable<
-      IGridSubBlock<FormElement>['shortcuts']
-    > = []
-    for (const [field, block] of marketingHistoryBlocks) {
-      const entry = collectors[block].elements[0]?.element.element
-      if (entry?.type !== 'field') continue
-      const target = this.$id(`student-history-${field}`)
-      historyAnchors.set(block, target)
-      historyShortcuts.push({ title: this.$ustOrEmpty(entry.caption), target })
+    const blockAnchors = new Map<number, string>()
+    const shortcutsAttr = viewAttrs['form_sub_block_shortcuts']
+    const getShortcuts = (block: number, section: number) => {
+      if (!shortcutsAttr || typeof shortcutsAttr !== 'object') return undefined
+      const sections = (shortcutsAttr as Record<string, any>)[String(block)]
+      const targets = sections?.[String(section)]
+      if (!Array.isArray(targets)) return undefined
+      return targets.flatMap((targetBlock) => {
+        if (!Number.isInteger(targetBlock) || !collectors[targetBlock]) return []
+        const entry = collectors[targetBlock].elements[0]?.element.element
+        if (entry?.type !== 'field') return []
+        const target = this.$id(`form-block-${targetBlock}`)
+        blockAnchors.set(targetBlock, target)
+        return [{ title: this.$ustOrEmpty(entry.caption), target }]
+      })
     }
+    collectors.forEach(({ elements }, block) => {
+      for (const { subBlock } of elements) {
+        if (subBlock !== undefined) getShortcuts(block, subBlock)
+      }
+    })
 
     const buildSubBlock = (
       block: number,
@@ -1184,7 +1109,8 @@ export default class UserViewForm extends mixins<
       const configuredTitle = hasCard
         ? getSubBlockTitle(block, section)
         : undefined
-      const collapsible = Boolean(configuredTitle) && isArchive(block, section)
+      const collapsible = Boolean(configuredTitle) &&
+        sectionAttribute('form_sub_block_collapsible', block, section) === true
       const [first] = fields
       const usesNestedTitle =
         this.inlinePresentation &&
@@ -1197,31 +1123,21 @@ export default class UserViewForm extends mixins<
       let content: FormGridElement[] = fields
       let splitColumns = false
 
-      if (
-        (editorialAdmin || studentCard === 'marketing') &&
-        block === 1 &&
-        section === 0
-      ) {
-        const isBlacklistField = (field: FormGridElement) =>
-          adminBlacklistFields.has(gridFieldName(field) ?? '')
-        const blacklist = fields.filter(isBlacklistField)
-        if (blacklist.length > 0) {
+      const insetFields = sectionAttribute('form_sub_block_inset_fields', block, section)
+      const splitFields = sectionAttribute('form_sub_block_split_fields', block, section)
+      if (Array.isArray(insetFields)) {
+        const isInsetField = (field: FormGridElement) =>
+          insetFields.includes(gridFieldName(field))
+        const inset = fields.filter(isInsetField)
+        if (inset.length > 0) {
           content = [
-            ...fields.filter((field) => !isBlacklistField(field)),
-            { type: 'section', size: 12, inset: true, content: blacklist },
+            ...fields.filter((field) => !isInsetField(field)),
+            { type: 'section', size: 12, inset: true, content: inset },
           ]
         }
-      } else if (
-        editorialAdmin &&
-        block === 3 &&
-        (section === 0 || section === 2)
-      ) {
-        const isLeftField = (field: FormGridElement) => {
-          const name = gridFieldName(field)
-          return section === 0
-            ? adminLoyaltyPrimaryFields.has(name ?? '')
-            : name === 'notes'
-        }
+      } else if (Array.isArray(splitFields)) {
+        const isLeftField = (field: FormGridElement) =>
+          splitFields.includes(gridFieldName(field))
         const left = fields.filter(isLeftField)
         const right = fields.filter((field) => !isLeftField(field))
         if (left.length > 0 && right.length > 0) {
@@ -1236,14 +1152,11 @@ export default class UserViewForm extends mixins<
       return {
         hasCard,
         title,
-        shared: isSharedSubBlock(block, section),
+        shared: sectionAttribute('form_sub_block_shared', block, section) === true,
         collapsible,
         color: hasCard ? getSubBlockColor(block, section) : undefined,
         splitColumns,
-        shortcuts:
-          studentCard === 'marketing' && block === 1 && section === 0
-            ? historyShortcuts
-            : undefined,
+        shortcuts: getShortcuts(block, section),
         content,
       }
     }
@@ -1261,6 +1174,7 @@ export default class UserViewForm extends mixins<
           content,
           singleUserViewSection,
           hasNoContent: content.length === 0,
+          anchor: blockAnchors.get(blockIdx),
         }
       }
 
@@ -1291,26 +1205,13 @@ export default class UserViewForm extends mixins<
         size: collector.size,
         subBlocks,
         hasNoContent: totalElements === 0,
-        stack: editorialAdmin && (blockIdx === 1 || blockIdx === 3),
-        anchor: historyAnchors.get(blockIdx),
+        stack: Array.isArray(viewAttrs['form_stack_blocks']) &&
+          viewAttrs['form_stack_blocks'].includes(blockIdx),
+        anchor: blockAnchors.get(blockIdx),
       }
     })
 
-    if (editorialAdmin) {
-      return [
-        result[1],
-        result[3],
-        ...result.filter((_, index) => index !== 1 && index !== 3),
-      ]
-    }
-    if (marketingHistoryBlocks.size > 0) {
-      return [
-        ...result.slice(0, 5),
-        ...result.slice(blockSizes.length),
-        ...result.slice(5, blockSizes.length),
-      ]
-    }
-    return result
+    return this.formLayout.blockOrder(result.length).map((index) => result[index])
   }
 
   private columnInFormMode(scope: unknown): boolean {

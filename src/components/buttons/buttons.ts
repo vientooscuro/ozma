@@ -65,6 +65,9 @@ export interface IButton {
   variant: ColorVariantAttribute
   keepButtonGroupOpened?: boolean
   confirm?: IButtonConfirm
+  editorialRole?: string
+  editorialCaption?: UserString
+  editorialPromote?: boolean
 }
 
 export interface ILocationButton extends IButton {
@@ -139,6 +142,10 @@ export const attrToButton = (
     : undefined
   const variant = colorVariantFromAttribute(buttonObj.variant)
   const confirm = attrToConfirm(buttonObj.confirm)
+  const editorialRole = typeof buttonObj.editorial_role === 'string'
+    ? buttonObj.editorial_role : undefined
+  const editorialCaption = rawToUserString(buttonObj.editorial_caption) ?? undefined
+  const editorialPromote = buttonObj.editorial_promote === true
 
   if (buttonObj.visible === false) {
     return undefined
@@ -154,6 +161,9 @@ export const attrToButton = (
       link,
       display,
       confirm,
+      editorialRole,
+      editorialCaption,
+      editorialPromote,
       type: 'link',
     }
   }
@@ -168,6 +178,9 @@ export const attrToButton = (
       buttons,
       display,
       confirm,
+      editorialRole,
+      editorialCaption,
+      editorialPromote,
       type: 'button-group',
     }
   }

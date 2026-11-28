@@ -268,7 +268,7 @@
       }
 
       tbody tr:not(:hover, .selected)
-        td.has-cell-variant:not(.table-payment-cell, .table-status-cell) {
+        td.has-cell-variant:not(.table-plain-cell, .table-status-cell) {
         background: color-mix(
           in srgb,
           var(--cell-backgroundColor, var(--editorial-row-surface)) 20%,
@@ -389,7 +389,7 @@
         white-space: nowrap;
       }
 
-      td[data-students-column='activation_date'] .text {
+      td[data-editorial-cell-style='muted'] .text {
         color: var(--text-secondary);
       }
 
@@ -474,7 +474,7 @@
         color: var(--link);
       }
 
-      td[data-students-column='phone'] .students-cell-link {
+      td[data-editorial-cell-style='inherited-link'] .students-cell-link {
         color: inherit;
       }
     }

@@ -652,36 +652,6 @@ WHERE id = ANY($ids)
     return undefined
   }
 
-  private getHeuristicVariantByPun(pun: string): string | undefined {
-    if (
-      !this.referencingField ||
-      this.referencingField.entity.schema !== 'crm' ||
-      this.referencingField.entity.name !== 'actions_for_contacts' ||
-      this.referencingField.name !== 'cancellation_status'
-    ) {
-      return undefined
-    }
-
-    const lowerPun = pun.toLowerCase()
-    if (lowerPun.includes('произведен')) return 'request-status-done'
-    if (
-      lowerPun.includes('ожидание') ||
-      lowerPun.includes('согласование') ||
-      lowerPun.includes('подписание')
-    ) {
-      return 'request-status-progress'
-    }
-    if (
-      lowerPun.includes('попросил') ||
-      lowerPun.includes('передумал') ||
-      lowerPun.includes('не оплатил') ||
-      lowerPun.includes('мы отказали')
-    ) {
-      return 'request-status-cancel'
-    }
-    return 'request-status-neutral'
-  }
-
   makeOption(id: RowId, pun: string): ReferenceSelectOption {
     const variantEntries = this.optionVariantMapping?.entries
     const numericId =
@@ -701,7 +671,6 @@ WHERE id = ANY($ids)
       (Number.isFinite(numericId)
         ? this.entityFallbackVariantById[numericId]
         : undefined) ??
-      this.getHeuristicVariantByPun(pun) ??
       this.optionVariantMapping?.default
     const colorVariant = rawVariant !== undefined ? colorVariantFromAttribute(rawVariant) : undefined
     return {
