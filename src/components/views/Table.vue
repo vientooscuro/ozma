@@ -860,10 +860,11 @@ import {
 } from '@/utils/glass2'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import ButtonList from '@/components/buttons/ButtonList.vue'
-import { Button } from '@/components/buttons/buttons'
+import { attrToButtons, Button } from '@/components/buttons/buttons'
 import FormValueControl from '@/components/FormValueControl'
 import type TableCell from './table/TableCell.vue'
 import { isSingleLineCellText, tableCellAttr } from './table/cell_attributes'
+import { fittedButtonWidth } from './table/button_width'
 import { elementWindow, WindowKey } from '@/state/windows'
 import { formatValue } from '@/user_views/format'
 import { rawToUserString, UserString } from '@/state/translations'
@@ -2099,10 +2100,7 @@ export default class UserViewTable extends mixins<
     const fitted = this.uv.info.columns
       .map((info, index) => ({ info, index }))
       .filter(
-        ({ index }) =>
-          this.getColumnAttr(index, 'column_fit_content') === true &&
-          (this.getColumnAttr(index, 'control') ??
-            this.getColumnAttr(index, 'column_type')) !== 'buttons',
+        ({ index }) => this.getColumnAttr(index, 'column_fit_content') === true,
       )
     if (fitted.length === 0) return {}
 
@@ -2116,10 +2114,25 @@ export default class UserViewTable extends mixins<
     for (const { info, index } of fitted) {
       const family = info.valueType.type === 'datetime' ? 'monospace' : fontFamily
       const font = `700 ${fontSize}px ${family}`
+      const buttonFont = this.isEditorialEmbeddedTable
+        ? '500 12px Inter, sans-serif'
+        : `500 ${fontSize}px ${fontFamily}`
       let width = 0
+      const isButtons = (this.getColumnAttr(index, 'control') ??
+        this.getColumnAttr(index, 'column_type')) === 'buttons'
       for (const row of rows) {
         const value = row.values[index]
         if (row.deleted || !value) continue
+        if (isButtons) {
+          width = Math.max(width, fittedButtonWidth(
+            attrToButtons(value.value),
+            (caption) => this.$ustOrEmpty(caption),
+            (text) => getTextWidth(text, buttonFont),
+            this.isEditorialEmbeddedTable ? 12 : 16,
+            this.isEditorialEmbeddedTable ? 24 : 32,
+          ))
+          continue
+        }
         const getCellAttr = (name: string) =>
           tableCellAttr(this.uv, row, index, name)
         const text = formatValue(info.valueType, value, {
