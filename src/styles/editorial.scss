@@ -746,3 +746,19 @@ html[data-theme-style='dark-glass-editorial'] {
     background-color: var(--surface-inset);
   }
 }
+
+#app[data-theme-style='dark-glass-editorial'] {
+  .inline-field:not(.inline-field--editable)
+    .inline-field-value:not(.inline-field-markdown, .inline-field-link, .inline-field-value--empty) {
+    color: var(--text-secondary);
+  }
+
+  .row-override {
+    input.input-field,
+    textarea.textarea-field,
+    textarea.textarea_field {
+      color: var(--text-primary);
+      -webkit-text-fill-color: currentcolor;
+    }
+  }
+}
