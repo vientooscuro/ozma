@@ -174,9 +174,14 @@ html[data-theme-style='dark-glass-editorial'] {
     padding: 8px var(--record-gutter) 48px !important;
 
     @container editorial-record (width < 928px) {
+      .form-grid-resize--card {
+        display: none;
+      }
+
       .form-grid-layout {
         --form-panel-gap: 14px;
 
+        display: grid !important;
         grid-template-columns: minmax(0, 1fr);
 
         > .form_grid_block__column {

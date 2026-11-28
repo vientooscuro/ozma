@@ -14,12 +14,7 @@
             "unsaved_changes": "Unsaved changes",
             "saving_changes": "Saving changes",
             "save_failed": "Changes could not be saved",
-            "resize_form": "Resize form width",
-            "resize_form_hint": "Drag or use arrow keys to resize. Double-click to reset.",
             "resize_form_error": "Could not save the form width",
-            "widen_form": "Make form wider",
-            "narrow_form": "Make form narrower",
-            "reset_form_width": "Reset form width",
             "student_passport_no": "Series and number",
             "student_bonus": "Accumulated 5% bonus",
             "student_last_tg_touch": "Last Telegram contact",
@@ -39,12 +34,7 @@
             "unsaved_changes": "Есть несохранённые изменения",
             "saving_changes": "Сохранение изменений",
             "save_failed": "Не удалось сохранить изменения",
-            "resize_form": "Изменить ширину формы",
-            "resize_form_hint": "Потяните или используйте стрелки. Двойной щелчок вернёт ширину по умолчанию.",
             "resize_form_error": "Не удалось сохранить ширину формы",
-            "widen_form": "Расширить форму",
-            "narrow_form": "Сузить форму",
-            "reset_form_width": "Сбросить ширину формы",
             "student_passport_no": "Серия и номер",
             "student_bonus": "Накопленный бонус 5 %",
             "student_last_tg_touch": "Последнее касание в тг",
@@ -64,12 +54,7 @@
             "unsaved_changes": "Cambios sin guardar",
             "saving_changes": "Guardando cambios",
             "save_failed": "No se pudieron guardar los cambios",
-            "resize_form": "Cambiar el ancho del formulario",
-            "resize_form_hint": "Arrastra o usa las flechas. Haz doble clic para restablecer.",
             "resize_form_error": "No se pudo guardar el ancho del formulario",
-            "widen_form": "Ampliar el formulario",
-            "narrow_form": "Reducir el formulario",
-            "reset_form_width": "Restablecer el ancho del formulario",
             "student_passport_no": "Serie y número",
             "student_bonus": "Bono acumulado del 5 %",
             "student_last_tg_touch": "Último contacto por Telegram",
@@ -95,33 +80,6 @@
     ]"
     :style="recordWidthStyle"
   >
-    <div v-if="inlinePresentation && isTopLevel && !$isMobile" class="form-width-controls">
-    <div
-      class="form-width-handle"
-      role="separator"
-      tabindex="0"
-      aria-orientation="vertical"
-      :aria-label="$t('resize_form')"
-      :aria-valuenow="Math.round(renderedRecordWidth)"
-      aria-valuemin="640"
-      aria-valuemax="4000"
-      :title="$t('resize_form_hint')"
-      @pointerdown="startResize"
-      @pointermove="moveResize"
-      @pointerup="finishResize"
-      @pointercancel="cancelResize"
-      @lostpointercapture="cancelResize"
-      @dblclick.prevent="resetRecordWidth"
-      @keydown.left.prevent="adjustWidth(-40)"
-      @keydown.right.prevent="adjustWidth(40)"
-      @keydown.home.prevent="saveRecordWidth(640)"
-      @keydown.end.prevent="saveRecordWidth(4000)"
-      @keydown.delete.prevent="resetRecordWidth"
-    />
-      <button type="button" :title="$t('widen_form')" :aria-label="$t('widen_form')" @click="adjustWidth(120)">+</button>
-      <button type="button" :title="$t('narrow_form')" :aria-label="$t('narrow_form')" @click="adjustWidth(-120)">−</button>
-      <button type="button" :title="$t('reset_form_width')" :aria-label="$t('reset_form_width')" @click="resetRecordWidth">↺</button>
-    </div>
     <Errorbox
       v-if="rowPositions.length === 0 && firstRow === null"
       :message="$t('item_not_found')"
@@ -276,7 +234,7 @@ import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
 import { namespace } from 'vuex-class'
 import InfiniteLoading, { StateChanger } from 'vue-infinite-loading'
 
-import { deepEquals, tryDicts, mapMaybe } from '@/utils'
+import { deepEquals, tryDicts, mapMaybe, safeJsonParse } from '@/utils'
 import {
   interfaceButtonVariant,
   bootstrapVariantAttribute,
@@ -301,6 +259,8 @@ import {
 } from '@/components/views/form/inline_form'
 import { currentFormMode, formModeAttributes } from '@/components/views/form/form_modes'
 import { editorialFormLayout } from '@/components/views/form/editorial_form_layout'
+import { formResizeKey } from '@/components/views/form/form_resize'
+import type { FormResize } from '@/components/views/form/form_resize'
 import { attrToLink, Link } from '@/links'
 import { ICurrentQueryHistory } from '@/state/query'
 import {
@@ -405,7 +365,7 @@ const settings = namespace('settings')
 })
 @Component({
   provide(this: UserViewForm) {
-    return { [inlineFormKey]: this.inlineForm }
+    return { [inlineFormKey]: this.inlineForm, [formResizeKey]: this.formResize }
   },
   components: {
     FormEntry,
@@ -421,13 +381,51 @@ export default class UserViewForm extends mixins<
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @settings.Action('writeEditorialRecordWidth') writeEditorialRecordWidth!: (value: string) => Promise<void>
+  @settings.Action('writeEditorialCardWidths') writeEditorialCardWidths!: (value: string) => Promise<void>
   @Prop({ type: Boolean, default: false }) switchingFormMode!: boolean
   private resizing: { pointer: number; startX: number; width: number; containerWidth: number } | null = null
   private draftRecordWidth: number | null = null
-  private renderedRecordWidth = 1520
-  private widthObserver: ResizeObserver | null = null
   private activeField: { key: string; finalize: () => boolean } | null = null
   readonly inlineFormHeaderTarget = inlineFormHeaderTarget
+
+  private get cardWidthViewKey(): string | null {
+    const source = this.uv.args.source
+    return source.type === 'named' ? JSON.stringify([source.ref.schema, source.ref.name, this.formMode]) : null
+  }
+
+  private get savedCardWidths(): Record<string, Record<string, number>> {
+    const value = safeJsonParse(this.$store.state.settings.current.settings['editorial_card_widths'])
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Record<string, number>> : {}
+  }
+
+  private get formResize(): FormResize {
+    return {
+      enabled: () => this.inlinePresentation && this.isRoot && !this.$isMobile && this.cardWidthViewKey !== null,
+      span: (key, original) => {
+        const value = this.savedCardWidths[this.cardWidthViewKey ?? '']?.[String(key)]
+        return Number.isFinite(value) && value >= 1 && value <= 12 ? value : original
+      },
+      saveSpan: (key, span) => {
+        const viewKey = this.cardWidthViewKey
+        if (viewKey === null) return
+        const widths = { ...this.savedCardWidths }
+        const viewWidths = { ...widths[viewKey] }
+        if (span === null) delete viewWidths[String(key)]
+        else viewWidths[String(key)] = span
+        if (Object.keys(viewWidths).length) widths[viewKey] = viewWidths
+        else delete widths[viewKey]
+        void this.writeEditorialCardWidths(JSON.stringify(widths)).catch(() => {
+          this.$bvToast.toast(String(this.$t('resize_form_error')), { variant: 'danger' })
+        })
+      },
+      startGlobal: (event) => this.startResize(event),
+      moveGlobal: (event) => this.moveResize(event),
+      finishGlobal: (event) => this.finishResize(event),
+      cancelGlobal: (event) => this.cancelResize(event),
+      adjustGlobal: (delta) => this.adjustWidth(delta),
+      resetGlobal: () => this.resetRecordWidth(),
+    }
+  }
 
   private get savedRecordWidth(): number | null {
     const width = this.$store.state.settings.current.getEntry('editorial_record_width', Number, 0)
@@ -1288,6 +1286,8 @@ export default class UserViewForm extends mixins<
           singleUserViewSection,
           hasNoContent: content.length === 0,
           anchor: blockAnchors.get(blockIdx),
+          resizeKey: blockIdx,
+          resizeGlobal: collector.size === 12 && collector.elements.some((entry) => entry.isUserView),
         }
       }
 
@@ -1321,6 +1321,8 @@ export default class UserViewForm extends mixins<
         stack: Array.isArray(viewAttrs['form_stack_blocks']) &&
           viewAttrs['form_stack_blocks'].includes(blockIdx),
         anchor: blockAnchors.get(blockIdx),
+        resizeKey: blockIdx,
+        resizeGlobal: collector.size === 12 && collector.elements.some((entry) => entry.isUserView),
       }
     })
 
@@ -1484,16 +1486,9 @@ export default class UserViewForm extends mixins<
 
   protected mounted() {
     this.setupAutoscroll()
-    if (!this.isTopLevel) return
-    this.widthObserver = new ResizeObserver(() => {
-      this.renderedRecordWidth = (this.$el as HTMLElement).offsetWidth
-    })
-    this.widthObserver.observe(this.$el)
-    this.renderedRecordWidth = (this.$el as HTMLElement).offsetWidth
   }
 
   protected beforeDestroy() {
-    this.widthObserver?.disconnect()
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
     }
@@ -1618,47 +1613,6 @@ export default class UserViewForm extends mixins<
     ::v-deep .form_container > .row > [class*="col-"] {
       height: 100%;
     }
-  }
-}
-
-.form-width-controls {
-  position: sticky;
-  top: 12px;
-  right: 0;
-  float: right;
-  z-index: 2;
-  margin-right: calc(-1 * var(--record-gutter));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 24px;
-
-  button {
-    border: 1px solid var(--border-subtle);
-    border-radius: 4px;
-    background: var(--surface-card);
-    padding: 0;
-    width: 22px;
-    height: 22px;
-    color: var(--text-muted);
-    font-size: 15px;
-    line-height: 1;
-  }
-}
-
-.form-width-handle {
-  border-radius: 4px;
-  background: var(--border-subtle);
-  width: 10px;
-  height: 42px;
-  cursor: ew-resize;
-  touch-action: none;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--border-focus, var(--primary));
-    opacity: 0.35;
   }
 }
 

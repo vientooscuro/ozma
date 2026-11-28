@@ -109,6 +109,8 @@ export interface ISettingsState {
 
 let editorialWidthWrite: Promise<void> = Promise.resolve()
 let editorialWidthVersion = 0
+let editorialCardWidthWrite: Promise<void> = Promise.resolve()
+let editorialCardWidthVersion = 0
 
 const settingsModule: Module<ISettingsState, {}> = {
   namespaced: true,
@@ -156,6 +158,17 @@ const settingsModule: Module<ISettingsState, {}> = {
     },
   },
   actions: {
+    writeEditorialCardWidths: ({ state, commit, dispatch }, value: string) => {
+      const name = 'editorial_card_widths'
+      const version = ++editorialCardWidthVersion
+      commit('setSettings', new CurrentSettings({ ...state.current.settings, [name]: value }, state.current.themes))
+      const pending = editorialCardWidthWrite.catch(() => {}).then(async () => {
+        if (version !== editorialCardWidthVersion) return
+        await dispatch('writeUserSettings', { name, value })
+      })
+      editorialCardWidthWrite = pending
+      return pending
+    },
     writeEditorialRecordWidth: ({ state, commit, dispatch }, value: string) => {
       const name = 'editorial_record_width'
       const version = ++editorialWidthVersion

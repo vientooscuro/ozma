@@ -1052,6 +1052,17 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 
+  @media (width >= 992px) {
+    .form-grid-layout:not(:has(> .form-grid-stack)) {
+      display: flex;
+      flex-wrap: wrap;
+
+      > .form_grid_block__column {
+        flex: 0 0 calc((100% + var(--form-panel-gap)) * var(--form-grid-span, 12) / 12 - var(--form-panel-gap));
+      }
+    }
+  }
+
   .form-grid-fields > .form_grid_block__column--nested-view {
     align-self: start;
     margin-block: 10px 0 !important;

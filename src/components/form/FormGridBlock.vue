@@ -1,8 +1,8 @@
 <i18n>
 {
-  "en": { "shared_section": "Shared section" },
-  "ru": { "shared_section": "общий блок" },
-  "es": { "shared_section": "Sección compartida" }
+  "en": { "shared_section": "Shared section", "resize": "Drag to resize; double-click to reset" },
+  "ru": { "shared_section": "общий блок", "resize": "Потяните, чтобы изменить ширину; двойной щелчок сбрасывает её" },
+  "es": { "shared_section": "Sección compartida", "resize": "Arrastra para cambiar el ancho; doble clic para restablecer" }
 }
 </i18n>
 
@@ -27,7 +27,7 @@
       },
     ]"
     :style="
-      firstLevel ? { '--form-grid-span': blockContent.size || 12 } : undefined
+      firstLevel ? { '--form-grid-span': resizeSpan || blockContent.size || 12 } : undefined
     "
   >
     <div
@@ -39,6 +39,7 @@
           'has-no-content': hasNoContent,
           'only-nested-userview': singleUserViewSection,
           'form-grid-panel--nested-view': singleUserViewSection,
+          'form-grid-panel--resizable': resizeEnabled,
         },
       ]"
     >
@@ -147,6 +148,32 @@
           </div>
         </template>
       </template>
+      <div
+        v-if="resizeEnabled"
+        class="form-grid-resize"
+        :class="{ 'form-grid-resize--card': !resizeGlobal }"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        :aria-valuenow="resizeGlobal ? undefined : resizeSpan"
+        :aria-valuemin="resizeGlobal ? undefined : 1"
+        :aria-valuemax="resizeGlobal ? undefined : 12"
+        :aria-label="$t('resize')"
+        :title="$t('resize')"
+        @pointerdown.stop="$emit('resize-start', $event)"
+        @pointermove.stop="$emit('resize-move', $event)"
+        @pointerup.stop="$emit('resize-end', $event)"
+        @pointercancel.stop="$emit('resize-cancel', $event)"
+        @lostpointercapture="$emit('resize-cancel', $event)"
+        @dblclick.stop.prevent="$emit('resize-reset')"
+        @keydown.left.stop.prevent="$emit('resize-key', -1)"
+        @keydown.right.stop.prevent="$emit('resize-key', 1)"
+        @keydown.delete.stop.prevent="$emit('resize-reset')"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M14 6 6 14M14 10l-4 4" />
+        </svg>
+      </div>
     </div>
   </b-col>
 </template>
@@ -175,13 +202,16 @@ export default class FormGridBlock extends Vue {
   @Prop({ type: Boolean, default: false }) firstLevel!: boolean
   @Prop({ type: Boolean, default: false }) hasNoContent!: boolean
   @Prop({ type: Boolean, default: false }) singleUserViewSection!: boolean
+  @Prop({ type: Boolean, default: false }) resizeEnabled!: boolean
+  @Prop({ type: Number, default: 0 }) resizeSpan!: number
+  @Prop({ type: Boolean, default: false }) resizeGlobal!: boolean
   // The form itself always spans the whole width, so first-level blocks start from `true`.
   @Prop({ type: Boolean, default: true }) parentFullWidth!: boolean
 
   // True when this block spans the whole form width, i.e. every block on the
   // way down from the form root takes all 12 columns.
   get isFullWidth(): boolean {
-    return this.parentFullWidth && this.blockContent.size === 12
+    return this.parentFullWidth && (this.resizeSpan || this.blockContent.size) === 12
   }
 
   get anchor(): string | undefined {
@@ -225,6 +255,45 @@ export default class FormGridBlock extends Vue {
 </script>
 
 <style lang="scss" scoped>
+.form-grid-panel--resizable {
+  position: relative;
+}
+
+.form-grid-resize {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  z-index: 3;
+  border-radius: 3px;
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  cursor: ew-resize;
+  touch-action: none;
+  opacity: 0.55;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.4;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--border-focus, var(--primary));
+    opacity: 1;
+  }
+}
+
+@media (width < 992px) {
+  .form-grid-resize--card {
+    display: none;
+  }
+}
+
 .form_grid_block__column {
   padding-right: 0;
   padding-bottom: 0;
