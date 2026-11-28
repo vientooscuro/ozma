@@ -206,8 +206,8 @@ html[data-theme-style='dark-glass-editorial'] {
     --panel-action-padding: 0 8px;
     --panel-action-font: 11px;
 
-    gap: 8px 12px;
-    padding: 16px var(--record-gutter) 12px;
+    gap: 6px 12px;
+    padding: 10px var(--record-gutter) 8px;
 
     &.is-root {
       margin-inline: auto;
@@ -215,7 +215,7 @@ html[data-theme-style='dark-glass-editorial'] {
     }
 
     @media (width < 700px) {
-      padding-block: 12px 8px;
+      padding-block: 8px 6px;
 
       .editorial-panel-actions {
         flex-basis: var(--record-action-basis, 100%);
@@ -233,7 +233,7 @@ html[data-theme-style='dark-glass-editorial'] {
     --record-action-gap: 8px;
     --record-action-justify: end;
 
-    padding-block: 12px;
+    padding-block: 8px;
   }
 
   .editorial-panel-heading {
@@ -275,7 +275,7 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .editorial-record-header.header-panel .userview-title {
     font-weight: 650;
-    font-size: clamp(17px, 1.8vw, 20px);
+    font-size: clamp(16px, 1.8vw, 18px);
     letter-spacing: -0.015em;
   }
 
