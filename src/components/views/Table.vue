@@ -2099,7 +2099,10 @@ export default class UserViewTable extends mixins<
     const fitted = this.uv.info.columns
       .map((info, index) => ({ info, index }))
       .filter(
-        ({ index }) => this.getColumnAttr(index, 'column_fit_content') === true,
+        ({ index }) =>
+          this.getColumnAttr(index, 'column_fit_content') === true &&
+          (this.getColumnAttr(index, 'control') ??
+            this.getColumnAttr(index, 'column_type')) !== 'buttons',
       )
     if (fitted.length === 0) return {}
 
