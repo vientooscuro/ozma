@@ -139,7 +139,14 @@
             :key="chip.name"
             class="editorial-table-filter-chip"
           >
-            {{ chip.caption }}: <b>{{ chip.value }}</b>
+            {{ chip.caption }}:
+            <b
+              ><TableFilterValue
+                v-if="chip.entries"
+                :value="chip.referenceValue"
+                :entries="chip.entries"
+              /><template v-else>{{ chip.value }}</template></b
+            >
             <button
               type="button"
               :aria-label="
@@ -460,6 +467,9 @@ import {
   fieldToValueType,
   valueToText,
 } from '@/values'
+import TableFilterValue from '@/components/panels/TableFilterValue.vue'
+import { attrObjectToQuery } from '@/state/query'
+import type { EntriesRef } from '@/state/entries'
 import ArgumentEditor, {
   IArgumentEditorProps,
 } from '@/components/ArgumentEditor.vue'
@@ -494,6 +504,7 @@ const buttonTargetsView = (
     ButtonItem,
     Popper,
     ArgumentEditor,
+    TableFilterValue,
   },
 })
 export default class HeaderPanel extends Vue {
@@ -675,6 +686,8 @@ export default class HeaderPanel extends Vue {
     name: string
     caption: string
     value: string
+    referenceValue?: number | number[]
+    entries?: EntriesRef
   }[] {
     const view = this.argumentEditorProps?.userView
     if (!view || !view.args.args) return []
@@ -703,7 +716,34 @@ export default class HeaderPanel extends Vue {
       const caption = this.$ustOrEmpty(
         rawToUserString(attributes?.['caption']) ?? name,
       )
-      return text ? [{ name, caption, value: text }] : []
+      const field = argument.argType
+      const reference = field.type === 'array' ? field.subtype : field
+      const referenceValue =
+        reference.type === 'reference' &&
+        (typeof value === 'number' ||
+          (Array.isArray(value) &&
+            value.every((item) => typeof item === 'number')))
+          ? (value as number | number[])
+          : undefined
+      const optionsView =
+        attrObjectToQuery(attributes?.['options_view']) ??
+        (field.type === 'reference'
+          ? (attrObjectToQuery(attributes?.['entries_view']) ??
+            attrObjectToQuery(attributes?.['constraint_view']))
+          : null)
+      const entries: EntriesRef | undefined =
+        reference.type !== 'reference' || referenceValue === undefined
+          ? undefined
+          : optionsView
+            ? {
+                fetchBy: 'options_view',
+                optionsView,
+                referencedTo: reference.entity,
+              }
+            : { fetchBy: 'entity', entity: reference.entity }
+      return text
+        ? [{ name, caption, value: text, referenceValue, entries }]
+        : []
     })
   }
 
