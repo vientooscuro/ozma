@@ -386,15 +386,11 @@ html[data-theme-style='dark-glass-editorial'] {
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 9px;
+      max-width: 100%;
     }
 
-    .editorial-title-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .userview-title {
+    .editorial-panel-title .userview-title {
+      display: block;
       max-width: 100%;
       font-size: 11px;
       letter-spacing: 0.025em;
