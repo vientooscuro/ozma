@@ -86,7 +86,10 @@
       </span>
     </div>
 
-    <div v-if="active && !$isMobile" class="inline-field-content">
+    <div
+      v-if="active && (!$isMobile || markdownHint)"
+      class="inline-field-content"
+    >
       <div
         class="inline-field-editor"
         role="group"
@@ -95,7 +98,7 @@
         @keyup.esc.stop="$emit('cancel')"
         @focusout="onEditorFocusout"
       >
-        <slot :autofocus="true" :modal="false" />
+        <slot :autofocus="true" :modal="false" :markdown-raw="markdownRaw" />
       </div>
       <div v-if="!commitOnBlur" class="inline-field-actions">
         <button
@@ -219,13 +222,6 @@
     </div>
 
     <div
-      v-if="markdownHint && editable && !active"
-      class="inline-field-markdown-hint"
-    >
-      {{ $t(markdownHintKey) }}
-    </div>
-
-    <div
       v-if="validationError && !$isMobile"
       class="inline-field-error"
       role="alert"
@@ -233,7 +229,7 @@
       {{ validationError }}
     </div>
 
-    <Portal v-if="active && $isMobile" to="input-popup-portal">
+    <Portal v-if="active && $isMobile && !markdownHint" to="input-popup-portal">
       <InlineFieldSheet
         :label="label"
         :apply-label="$t('save').toString()"
@@ -315,6 +311,8 @@ export default class InlineField extends Vue {
   private restoreEditorFocus = true
   private linkClickTimer: number | null = null
   private previousTap: { area: 'caption' | 'value'; time: number } | null = null
+  private markdownRaw = false
+  private markdownTapTimer: number | null = null
 
   private get showSwitch(): boolean {
     return (
@@ -398,6 +396,21 @@ export default class InlineField extends Vue {
       event.target.closest('.inline-field-markdown a')
     )
       return
+    if (this.markdownHint) {
+      if (this.markdownTapTimer !== null) {
+        window.clearTimeout(this.markdownTapTimer)
+        this.markdownTapTimer = null
+        this.markdownRaw = true
+        this.open()
+      } else {
+        this.markdownTapTimer = window.setTimeout(() => {
+          this.markdownTapTimer = null
+          this.markdownRaw = false
+          this.open()
+        }, 300)
+      }
+      return
+    }
     if (this.doubleTap && event.detail > 0 && this.isTouchClick(event)) {
       this.handleTap('value')
       return
@@ -419,6 +432,7 @@ export default class InlineField extends Vue {
       event.target.closest('.inline-field-markdown a')
     )
       return
+    if (this.markdownHint) return
     if (!this.doubleTap || !this.isTouchClick(event)) this.open()
   }
 
@@ -506,7 +520,7 @@ export default class InlineField extends Vue {
   private onEditorFocusout(event: FocusEvent) {
     if (
       !this.commitOnBlur ||
-      !(event.target instanceof HTMLInputElement) ||
+      (!this.markdownHint && !(event.target instanceof HTMLInputElement)) ||
       (event.relatedTarget instanceof Node &&
         this.$el.contains(event.relatedTarget))
     ) {
@@ -545,6 +559,8 @@ export default class InlineField extends Vue {
 
   private beforeDestroy() {
     this.cancelPendingLinkClick()
+    if (this.markdownTapTimer !== null)
+      window.clearTimeout(this.markdownTapTimer)
   }
 }
 </script>

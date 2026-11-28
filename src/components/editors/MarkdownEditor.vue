@@ -25,7 +25,8 @@
       :initial-value="content"
       :initial-edit-type="editType"
       :options="editorOptions"
-      :height="`${height}px`"
+      :height="height ? `${height}px` : 'auto'"
+      :class="{ 'markdown-editor--inline': inline }"
       preview-style="tab"
       @change="onChange"
       @focus="onFocus"
@@ -52,7 +53,8 @@ export default class MarkdownEditor extends Vue {
   @Prop({ type: String }) content!: string
   @Prop({ type: Number }) height!: number
   @Prop({ type: String, default: 'markdown' }) editType!: MarkdownEditType
-  @Prop({ default: false }) readOnly!: boolean
+  @Prop({ type: Boolean, default: false }) readOnly!: boolean
+  @Prop({ type: Boolean, default: false }) inline!: boolean
   // TODO: implement.
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
 
@@ -61,11 +63,11 @@ export default class MarkdownEditor extends Vue {
 
   get editorOptions() {
     return {
-      minHeight: '205px',
+      minHeight: this.inline ? '80px' : '205px',
       useCommandShortcut: true,
       useDefaultHTMLSanitizer: true,
       usageStatistics: false,
-      hideModeSwitch: false,
+      hideModeSwitch: this.inline,
       language: this.$root.$i18n.locale,
       placeholder: this.$t('input_placeholder'),
       autofocus: this.autofocus,
@@ -110,6 +112,10 @@ export default class MarkdownEditor extends Vue {
 </script>
 
 <style lang="scss" scoped>
+.markdown-editor--inline ::v-deep .toastui-editor-toolbar {
+  display: none;
+}
+
 ::v-deep {
   .toastui-editor-defaultUI {
     border-color: var(--cell-borderColor);

@@ -48,6 +48,7 @@
           :onBlur="onBlur"
           :autofocus="editor.autofocus"
           :modal="editor.modal"
+          :markdownRaw="editor.markdownRaw"
         />
       </template>
     </InlineField>

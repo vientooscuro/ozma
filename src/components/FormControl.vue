@@ -94,7 +94,13 @@
           @tab-pressed="$emit('close-modal-input', $event)"
         />
         <Textarea
-          v-else-if="inputType.name === 'textarea' || isInlineMarkdown"
+          v-else-if="
+            (inputType.name === 'textarea' && !inlineMarkdownVisual) ||
+            (isInlineEditing &&
+              inlineField &&
+              inlineField.markdownHint &&
+              iSlot.markdownRaw)
+          "
           :value="isInlineEditing ? textValue : value"
           :is-cell-edit="isCellEdit"
           :inline-editor="isInlineEditing"
@@ -200,10 +206,17 @@
           @blur="iSlot.onBlur"
         />
         <MarkdownEditor
-          v-else-if="inputType.name === 'markdown'"
+          v-else-if="inputType.name === 'markdown' || inlineMarkdownVisual"
           ref="control"
           :height="customHeight"
-          :edit-type="inputType.editType"
+          :edit-type="
+            inlineMarkdownVisual
+              ? 'wysiwyg'
+              : inputType.name === 'markdown'
+                ? inputType.editType
+                : 'markdown'
+          "
+          :inline="inlineMarkdownVisual"
           :content="textValue"
           :read-only="isDisabled"
           :autofocus="autofocus || iSlot.autofocus"
@@ -846,12 +859,8 @@ export default class FormControl extends Vue {
     return this.usesInlinePresentation && this.inlineActive && !this.isDisabled
   }
 
-  private get isInlineMarkdown(): boolean {
-    return (
-      this.isInlineEditing &&
-      this.inputType.name === 'markdown' &&
-      this.inputType.editType === 'markdown'
-    )
+  private get inlineMarkdownVisual(): boolean {
+    return this.isInlineEditing && !!this.inlineField?.markdownHint
   }
 
   private get editorValue() {
@@ -911,7 +920,11 @@ export default class FormControl extends Vue {
         (inputType.name === 'textarea' && this.fieldRef?.name === 'notes'),
       booleanField: isBoolean,
       booleanValue,
-      commitOnBlur: inputType.name === 'text' || inputType.name === 'array',
+      commitOnBlur:
+        inputType.name === 'text' ||
+        inputType.name === 'array' ||
+        inputType.name === 'markdown' ||
+        (inputType.name === 'textarea' && this.fieldRef?.name === 'notes'),
     }
   }
 
