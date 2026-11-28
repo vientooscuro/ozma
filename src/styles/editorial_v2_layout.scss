@@ -4,6 +4,28 @@
   ) {
   .view-form.editorial-record-wide {
     @container editorial-record (width >= 928px) {
+      .first_level_grid_block.has-sub-blocks:has(> .form_sub_block--paired) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: var(--form-panel-gap);
+
+        > * {
+          grid-column: 1 / -1;
+        }
+
+        > .form_sub_block--paired {
+          grid-column: auto;
+        }
+
+        > .form_sub_block {
+          margin-bottom: 0;
+          min-width: 0;
+        }
+      }
+    }
+
+    @container editorial-record (width >= 928px) {
       .form-grid-layout:has(> .form-grid-stack) {
         display: grid;
         grid-template-columns: minmax(0, calc((100% - var(--form-panel-gap)) * var(--form-first-stack-share, 0.3333))) minmax(0, 1fr);

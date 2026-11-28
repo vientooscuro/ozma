@@ -258,7 +258,7 @@ import {
   editorialRecordLayout,
 } from '@/components/views/form/inline_form'
 import { currentFormMode, formModeAttributes } from '@/components/views/form/form_modes'
-import { editorialFormLayout } from '@/components/views/form/editorial_form_layout'
+import { editorialFormLayout, pairedSubBlocks } from '@/components/views/form/editorial_form_layout'
 import { formResizeKey } from '@/components/views/form/form_resize'
 import type { FormResize } from '@/components/views/form/form_resize'
 import { attrToLink, Link } from '@/links'
@@ -1299,6 +1299,7 @@ export default class UserViewForm extends mixins<
       // Consecutive elements sharing the same form_sub_block key are grouped into one subBlock.
       // Elements without form_sub_block (key = -1) form their own inline subBlock at their position.
       const subBlocks: IGridSubBlock<FormElement>[] = []
+      const subBlockKeys: number[] = []
       let currentKey = -2 // sentinel: no active group
       let currentElements: IGridInput<FormElement>[] = []
       for (const entry of collector.elements) {
@@ -1306,6 +1307,7 @@ export default class UserViewForm extends mixins<
         if (key !== currentKey) {
           if (currentElements.length > 0) {
             subBlocks.push(buildSubBlock(blockIdx, currentKey, currentElements))
+            subBlockKeys.push(currentKey)
           }
           currentKey = key
           currentElements = []
@@ -1314,7 +1316,12 @@ export default class UserViewForm extends mixins<
       }
       if (currentElements.length > 0) {
         subBlocks.push(buildSubBlock(blockIdx, currentKey, currentElements))
+        subBlockKeys.push(currentKey)
       }
+
+      const pairs = viewAttrs['form_sub_block_pair'] as Record<string, unknown> | undefined
+      const paired = pairedSubBlocks(subBlockKeys, pairs?.[String(blockIdx)])
+      subBlocks.forEach((subBlock, index) => { subBlock.paired = paired.includes(subBlockKeys[index]) })
 
       const totalElements = collector.elements.length
       return {

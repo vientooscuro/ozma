@@ -1,8 +1,15 @@
 import { test, expect } from '@playwright/test'
-import { editorialFormLayout } from '../src/components/views/form/editorial_form_layout'
+import { editorialFormLayout, pairedSubBlocks } from '../src/components/views/form/editorial_form_layout'
 import { isEditorialFeaturedList } from '../src/utils/glass2'
 import { editorialRecordLayout } from '../src/components/views/form/inline_form'
 import { editorialSignedAmount } from '../src/components/views/table/editorial_cell_options'
+
+test('pairs only configured adjacent visible sections', () => {
+  expect(pairedSubBlocks([0, 1, 2, 3], [1, 2])).toEqual([1, 2])
+  expect(pairedSubBlocks([0, 1, 3], [1, 2])).toEqual([])
+  expect(pairedSubBlocks([0, 1, 2, 3], [1, 3])).toEqual([])
+  expect(pairedSubBlocks([0, 1, 2], [1, 1])).toEqual([])
+})
 
 test('uses configured form and column overrides only for the editorial presentation', () => {
   const attributes = {

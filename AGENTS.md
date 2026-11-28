@@ -179,6 +179,7 @@ SELECT
 | `@sub_block_titles` | `{"blockIdx": {"subBlockIdx": "Title"}}` | Заголовки под-блоков |
 | `@sub_block_colors` | `{"blockIdx": {"subBlockIdx": "rgba(...)"}}` | Цвет фона под-блока |
 | `@form_sub_block_shortcuts` | `{"blockIdx": {"subBlockIdx": [targetBlockIdx, ...]}}` | Ссылки из под-блока к другим блокам формы. Название берётся из первого видимого поля целевого блока. |
+| `@form_sub_block_pair` | `{"blockIdx": [firstSubBlockIdx, secondSubBlockIdx]}` | Два соседних видимых под-блока рядом в широкой Editorial-форме; на узком экране располагаются вертикально. |
 
 Пример:
 ```sql

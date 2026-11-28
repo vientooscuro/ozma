@@ -72,6 +72,7 @@
             :class="{
               'form_sub_block--titled': subBlock.title,
               'form_sub_block--resizable': canResizeSubBlock(subBlock),
+              'form_sub_block--paired': subBlock.paired,
               'form-grid-panel--nested-view': containsSingleView(
                 subBlock.content,
               ),
@@ -245,7 +246,7 @@ export default class FormGridBlock extends Vue {
   }
 
   canResizeSubBlock(block: IGridSubBlock<unknown>): boolean {
-    return Boolean(this.firstLevel && this.stackBasis && this.resize?.enabled() && block.resizeKey)
+    return Boolean(!block.paired && this.firstLevel && this.stackBasis && this.resize?.enabled() && block.resizeKey)
   }
 
   subBlockSpan(block: IGridSubBlock<unknown>): number {

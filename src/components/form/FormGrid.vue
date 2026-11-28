@@ -65,6 +65,7 @@ export interface IGridSubBlock<T> {
   collapsible?: boolean
   hasCard: boolean
   splitColumns?: boolean
+  paired?: boolean
   shortcuts?: { title: string; target: string }[]
   color?: string
   content: GridElement<T>[]
