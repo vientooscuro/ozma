@@ -1062,7 +1062,7 @@ html[data-theme-style='dark-glass-editorial'] {
       }
 
       > .form-grid-sub-block-group {
-        flex-basis: calc(((100% + var(--form-panel-gap)) * var(--form-grid-span, 12) / 12 - var(--form-panel-gap)) * var(--form-stack-scale, 1));
+        flex-basis: calc(((100% + var(--form-panel-gap)) * var(--form-grid-span, 12) / 12 - var(--form-panel-gap)) * var(--form-stack-scale, 1) * var(--form-column-scale, 1));
       }
     }
   }

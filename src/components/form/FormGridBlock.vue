@@ -1,8 +1,8 @@
 <i18n>
 {
-  "en": { "shared_section": "Shared section", "resize": "Drag to resize; double-click to reset" },
-  "ru": { "shared_section": "общий блок", "resize": "Потяните, чтобы изменить ширину; двойной щелчок сбрасывает её" },
-  "es": { "shared_section": "Sección compartida", "resize": "Arrastra para cambiar el ancho; doble clic para restablecer" }
+  "en": { "shared_section": "Shared section", "resize": "Drag to resize; double-click to reset", "resize_column": "Drag to resize the whole column; double-click to reset" },
+  "ru": { "shared_section": "общий блок", "resize": "Потяните, чтобы изменить ширину; двойной щелчок сбрасывает её", "resize_column": "Потяните, чтобы изменить ширину всего столбца; двойной щелчок сбрасывает её" },
+  "es": { "shared_section": "Sección compartida", "resize": "Arrastra para cambiar el ancho; doble clic para restablecer", "resize_column": "Arrastra para cambiar el ancho de toda la columna; doble clic para restablecer" }
 }
 </i18n>
 
@@ -28,7 +28,7 @@
       },
     ]"
     :style="
-      firstLevel ? { '--form-grid-span': resizeSpan || blockContent.size || 12, '--form-stack-basis': stackBasis, '--form-stack-scale': stackScale } : undefined
+      firstLevel ? { '--form-grid-span': resizeColumn ? blockContent.size || 12 : resizeSpan || blockContent.size || 12, '--form-stack-basis': stackBasis, '--form-stack-scale': stackScale, '--form-column-scale': resizeColumn ? resizeSpan / 12 : 1 } : undefined
     "
   >
     <div
@@ -175,15 +175,15 @@
       <div
         v-if="resizeEnabled"
         class="form-grid-resize"
-        :class="{ 'form-grid-resize--card': !resizeGlobal }"
+        :class="{ 'form-grid-resize--card': !resizeGlobal || resizeColumn, 'form-grid-resize--column': resizeColumn }"
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
-        :aria-valuenow="resizeGlobal ? undefined : resizeSpan"
-        :aria-valuemin="resizeGlobal ? undefined : 1"
-        :aria-valuemax="resizeGlobal ? undefined : 12"
-        :aria-label="$t('resize')"
-        :title="$t('resize')"
+        :aria-valuenow="resizeGlobal && !resizeColumn ? undefined : resizeSpan"
+        :aria-valuemin="resizeGlobal && !resizeColumn ? undefined : 1"
+        :aria-valuemax="resizeGlobal && !resizeColumn ? undefined : resizeColumn ? 24 : 12"
+        :aria-label="$t(resizeColumn ? 'resize_column' : 'resize')"
+        :title="$t(resizeColumn ? 'resize_column' : 'resize')"
         @pointerdown.stop="$emit('resize-start', $event)"
         @pointermove.stop="$emit('resize-move', $event)"
         @pointerup.stop="$emit('resize-end', $event)"
@@ -231,6 +231,7 @@ export default class FormGridBlock extends Vue {
   @Prop({ type: Boolean, default: false }) resizeEnabled!: boolean
   @Prop({ type: Number, default: 0 }) resizeSpan!: number
   @Prop({ type: Boolean, default: false }) resizeGlobal!: boolean
+  @Prop({ type: Boolean, default: false }) resizeColumn!: boolean
   @Prop({ type: Number, default: 0 }) stackBasis!: number
   @Inject({ from: formResizeKey, default: null }) resize!: FormResize | null
   private subDrag: { pointer: number; x: number; span: number; unit: number; key: string } | null = null
@@ -287,6 +288,7 @@ export default class FormGridBlock extends Vue {
     }
     if (this.subDrag?.pointer !== event.pointerId) return
     this.subDraft = Math.max(1, Math.min(24, Math.round((this.subDrag.span + (event.clientX - this.subDrag.x) / this.subDrag.unit) * 10) / 10))
+    this.$emit('stack-scale-draft', this.stackScale)
   }
 
   finishSubResize(event: PointerEvent, block: IGridSubBlock<unknown>) {
@@ -300,6 +302,7 @@ export default class FormGridBlock extends Vue {
     this.subDrag = null
     this.subDraft = null
     if (span !== null) this.resize?.saveSpan(key, span)
+    this.$emit('stack-scale-draft', null)
   }
 
   cancelSubResize(event: PointerEvent, block: IGridSubBlock<unknown>) {
@@ -310,6 +313,7 @@ export default class FormGridBlock extends Vue {
     if (this.subDrag?.pointer !== event.pointerId) return
     this.subDrag = null
     this.subDraft = null
+    this.$emit('stack-scale-draft', null)
   }
 
   adjustSubResize(block: IGridSubBlock<unknown>, delta: number) {
@@ -333,7 +337,8 @@ export default class FormGridBlock extends Vue {
   // True when this block spans the whole form width, i.e. every block on the
   // way down from the form root takes all 12 columns.
   get isFullWidth(): boolean {
-    return this.parentFullWidth && (this.resizeSpan || this.blockContent.size) === 12
+    const span = this.resizeColumn ? this.blockContent.size : this.resizeSpan || this.blockContent.size
+    return this.parentFullWidth && span === 12
   }
 
   get anchor(): string | undefined {
@@ -385,7 +390,7 @@ export default class FormGridBlock extends Vue {
   position: absolute;
   right: 2px;
   bottom: 2px;
-  z-index: 3;
+  z-index: 40;
   border-radius: 3px;
   width: 18px;
   height: 18px;
@@ -407,6 +412,26 @@ export default class FormGridBlock extends Vue {
   &:focus-visible {
     color: var(--border-focus, var(--primary));
     opacity: 1;
+  }
+}
+
+.form-grid-resize--column {
+  top: 0;
+  right: -12px;
+  bottom: 0;
+  width: 16px;
+  height: auto;
+  opacity: 0.45;
+
+  svg {
+    position: sticky;
+    top: 45vh;
+    transform: rotate(45deg);
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 0.9;
   }
 }
 

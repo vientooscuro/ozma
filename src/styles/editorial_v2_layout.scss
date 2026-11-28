@@ -5,15 +5,15 @@
   .view-form.editorial-record-wide {
     @container editorial-record (width >= 928px) {
       .form-grid-layout:has(> .form-grid-stack) {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: minmax(0, calc((100% - var(--form-panel-gap)) * var(--form-first-stack-share, 0.3333))) minmax(0, 1fr);
 
         > .form_grid_block__column {
-          flex: 0 0 100%;
+          grid-column: 1 / -1;
         }
 
         > .form-grid-stack {
-          flex-basis: calc((100% - var(--form-panel-gap)) * var(--form-stack-basis) * var(--form-stack-scale));
+          grid-column: auto;
         }
       }
     }

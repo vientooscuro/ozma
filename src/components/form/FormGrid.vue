@@ -1,6 +1,6 @@
 <template>
   <b-container fluid class="form_container">
-    <b-row class="sm-gutters form-grid-layout">
+    <b-row class="sm-gutters form-grid-layout" :style="stackStyle">
       <FormGridBlock
         v-for="(block, blockI) in gridContent"
         :key="blockI"
@@ -12,6 +12,7 @@
         :resize-enabled="canResize(block)"
         :resize-span="resizeSpan(block)"
         :resize-global="block.resizeGlobal || false"
+        :resize-column="block.type === 'section_with_sub_blocks'"
         :stack-basis="stackBasis(block)"
         @resize-start="startResize($event, block)"
         @resize-move="moveResize($event, block)"
@@ -19,6 +20,7 @@
         @resize-cancel="cancelResize($event, block)"
         @resize-key="resizeKey($event, block)"
         @resize-reset="resetResize(block)"
+        @stack-scale-draft="setStackDraft(block, $event)"
       >
         <slot :element="slotProps.element" />
       </FormGridBlock>
@@ -81,8 +83,29 @@ export type GridElement<T> = IGridInput<T> | IGridSection<T> | IGridSectionWithS
 export default class FormGrid extends Vue {
   @Prop({ type: Array }) gridContent!: GridElement<any>[]
   @Inject({ from: formResizeKey, default: null }) resize!: FormResize | null
-  private drag: { pointer: number; x: number; span: number; unit: number; key: number } | null = null
+  private drag: { pointer: number; x: number; span: number; unit: number; key: string | number; trackWidth?: number; available?: number } | null = null
   private draftSpan: number | null = null
+  private stackDrafts: Record<string, number> = {}
+
+  get stackStyle(): Record<string, string> | undefined {
+    const stacks = this.gridContent.filter((item): item is IGridSectionWithSubBlocks<any> => item.type === 'section_with_sub_blocks' && Boolean(item.stack))
+    if (stacks.length < 2 || !this.resize?.enabled()) return undefined
+    const weights = stacks.slice(0, 2).map((block, lane) => {
+      const laneStacks = stacks.filter((_item, index) => index % 2 === lane)
+      const scale = Math.max(1, ...laneStacks.flatMap((item) => [
+        this.stackDrafts[String(item.resizeKey)] ?? 1,
+        ...item.subBlocks.map((sub) => sub.resizeKey ? this.resize!.span(sub.resizeKey, 12) / 12 : 1),
+      ]))
+      return this.stackBasis(block) * scale * this.resizeSpan(block) / 12
+    })
+    return { '--form-first-stack-share': String(weights[0] / (weights[0] + weights[1])) }
+  }
+
+  setStackDraft(block: GridElement<any>, value: number | null) {
+    if (block.resizeKey === undefined) return
+    if (value === null) this.$delete(this.stackDrafts, String(block.resizeKey))
+    else this.$set(this.stackDrafts, String(block.resizeKey), value)
+  }
 
   stackBasis(block: GridElement<any>): number {
     if (block.type !== 'section_with_sub_blocks') return 0
@@ -93,44 +116,75 @@ export default class FormGrid extends Vue {
 
   canResize(block: GridElement<any>): boolean {
     const stacked = this.gridContent.some((item) => item.type === 'section_with_sub_blocks' && item.stack)
-    return Boolean(this.resize?.enabled() && block.resizeKey !== undefined && block.type === 'section' && !block.hasNoContent && (!stacked || block.resizeGlobal))
+    return Boolean(this.resize?.enabled() && block.resizeKey !== undefined && block.type !== 'element' && !block.hasNoContent && (block.type === 'section_with_sub_blocks' || !stacked || block.resizeGlobal))
+  }
+
+  widthKey(block: GridElement<any>): string | number | undefined {
+    if (block.resizeKey === undefined) return undefined
+    if (block.type === 'section_with_sub_blocks' && block.stack) {
+      const stacks = this.gridContent.filter((item) => item.type === 'section_with_sub_blocks' && item.stack)
+      const firstInColumn = stacks[stacks.indexOf(block) % 2]
+      return `column:${firstInColumn.resizeKey}`
+    }
+    return block.type === 'section_with_sub_blocks' ? `column:${block.resizeKey}` : block.resizeKey
+  }
+
+  isGlobal(block: GridElement<any>): boolean {
+    return block.type === 'section' && Boolean(block.resizeGlobal)
   }
 
   resizeSpan(block: GridElement<any>): number {
-    if (!this.canResize(block) || block.resizeGlobal || block.resizeKey === undefined) return block.size
-    return this.drag?.key === block.resizeKey && this.draftSpan !== null
+    const key = this.widthKey(block)
+    if (!this.canResize(block) || this.isGlobal(block) || key === undefined) return block.size
+    return this.drag?.key === key && this.draftSpan !== null
       ? this.draftSpan
-      : this.resize!.span(block.resizeKey, block.size)
+      : this.resize!.span(key, block.type === 'section_with_sub_blocks' ? 12 : block.size)
   }
 
   startResize(event: PointerEvent, block: GridElement<any>) {
-    if (block.resizeGlobal) {
+    if (this.isGlobal(block)) {
       this.resize?.startGlobal(event)
       return
     }
-    if (event.button !== 0 || this.drag || block.resizeKey === undefined) return
+    const key = this.widthKey(block)
+    if (event.button !== 0 || this.drag || key === undefined) return
     const handle = event.currentTarget as HTMLElement
     const grid = handle.closest('.form-grid-layout') as HTMLElement | null
     if (!grid) return
     const gap = parseFloat(getComputedStyle(grid).columnGap) || 0
-    const unit = (grid.clientWidth + gap) / 12
+    const span = this.resizeSpan(block)
+    const column = handle.closest('.form_grid_block__column') as HTMLElement | null
+    const unit = block.type === 'section_with_sub_blocks'
+      ? (column?.getBoundingClientRect().width ?? 0) / span
+      : (grid.clientWidth + gap) / 12
     if (!unit) return
     event.preventDefault()
-    this.drag = { pointer: event.pointerId, x: event.clientX, span: this.resizeSpan(block), unit, key: block.resizeKey }
+    const trackWidth = column?.getBoundingClientRect().width
+    const available = block.type === 'section_with_sub_blocks' && block.stack && getComputedStyle(grid).display === 'grid'
+      ? grid.clientWidth - gap
+      : undefined
+    this.drag = { pointer: event.pointerId, x: event.clientX, span, unit, key, trackWidth, available }
     handle.setPointerCapture(event.pointerId)
   }
 
   moveResize(event: PointerEvent, block: GridElement<any>) {
-    if (block.resizeGlobal) {
+    if (this.isGlobal(block)) {
       this.resize?.moveGlobal(event)
       return
     }
     if (this.drag?.pointer !== event.pointerId) return
-    this.draftSpan = Math.max(1, Math.min(12, Math.round((this.drag.span + (event.clientX - this.drag.x) / this.drag.unit) * 10) / 10))
+    const max = block.type === 'section_with_sub_blocks' ? 24 : 12
+    const { span, unit, x, trackWidth, available } = this.drag
+    let next = span + (event.clientX - x) / unit
+    if (trackWidth && available && trackWidth < available) {
+      const width = Math.max(1, Math.min(available - 1, trackWidth + event.clientX - x))
+      next = span * (width / (available - width)) / (trackWidth / (available - trackWidth))
+    }
+    this.draftSpan = Math.max(1, Math.min(max, Math.round(next * 10) / 10))
   }
 
   endResize(event: PointerEvent, block: GridElement<any>) {
-    if (block.resizeGlobal) {
+    if (this.isGlobal(block)) {
       this.resize?.finishGlobal(event)
       return
     }
@@ -143,7 +197,7 @@ export default class FormGrid extends Vue {
   }
 
   cancelResize(event: PointerEvent, block: GridElement<any>) {
-    if (block.resizeGlobal) {
+    if (this.isGlobal(block)) {
       this.resize?.cancelGlobal(event)
       return
     }
@@ -153,20 +207,23 @@ export default class FormGrid extends Vue {
   }
 
   resizeKey(delta: number, block: GridElement<any>) {
-    if (block.resizeGlobal) {
+    if (this.isGlobal(block)) {
       this.resize?.adjustGlobal(delta * 40)
       return
     }
-    if (block.resizeKey === undefined) return
-    this.resize?.saveSpan(block.resizeKey, Math.max(1, Math.min(12, this.resizeSpan(block) + delta)))
+    const key = this.widthKey(block)
+    if (key === undefined) return
+    const max = block.type === 'section_with_sub_blocks' ? 24 : 12
+    this.resize?.saveSpan(key, Math.max(1, Math.min(max, this.resizeSpan(block) + delta)))
   }
 
   resetResize(block: GridElement<any>) {
-    if (block.resizeGlobal) {
+    if (this.isGlobal(block)) {
       this.resize?.resetGlobal()
       return
     }
-    if (block.resizeKey !== undefined) this.resize?.saveSpan(block.resizeKey, null)
+    const key = this.widthKey(block)
+    if (key !== undefined) this.resize?.saveSpan(key, null)
   }
 }
 </script>
