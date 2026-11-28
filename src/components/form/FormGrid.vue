@@ -81,12 +81,27 @@ export interface IGridSectionWithSubBlocks<T> extends IGridBase {
 
 export type GridElement<T> = IGridInput<T> | IGridSection<T> | IGridSectionWithSubBlocks<T>
 
+interface ResizePreview {
+  frame: number | null
+  span: number | null
+  fitScale: number
+  container: HTMLElement
+  grid: HTMLElement
+  styles: Array<{ element: HTMLElement; style: string | null }>
+  rows: Array<Array<{ element: HTMLElement; weight: number; changed: boolean }>>
+  stacks: Array<{ weight: number; changed: boolean }>
+  columns: HTMLElement[]
+  handle: HTMLElement
+  ariaValue: string | null
+}
+
+const resizePreviews = new WeakMap<Vue, ResizePreview>()
+
 @Component({ components: { FormGridBlock } })
 export default class FormGrid extends Vue {
   @Prop({ type: Array }) gridContent!: GridElement<any>[]
   @Inject({ from: formResizeKey, default: null }) resize!: FormResize | null
   private drag: { pointer: number; x: number; span: number; unit: number; key: string | number; trackWidth?: number; available?: number } | null = null
-  private draftSpan: number | null = null
   private stackDrafts: Record<string, number> = {}
   private baseWidth = 0
   private maxWidth = 0
@@ -106,6 +121,7 @@ export default class FormGrid extends Vue {
   }
 
   private beforeDestroy() {
+    this.clearResizePreview()
     this.containerObserver?.disconnect()
     if (this.viewportResizeHandler) window.removeEventListener('resize', this.viewportResizeHandler)
   }
@@ -226,9 +242,48 @@ export default class FormGrid extends Vue {
   resizeSpan(block: GridElement<any>): number {
     const key = this.widthKey(block)
     if (!this.canResize(block) || this.isGlobal(block) || key === undefined) return block.size
-    return this.drag?.key === key && this.draftSpan !== null
-      ? this.draftSpan
-      : this.resize!.span(key, block.type === 'section_with_sub_blocks' ? 12 : block.size)
+    return this.resize!.span(key, block.type === 'section_with_sub_blocks' ? 12 : block.size)
+  }
+
+  private clearResizePreview(): number | null {
+    const preview = resizePreviews.get(this)
+    if (!preview) return null
+    if (preview.frame !== null) cancelAnimationFrame(preview.frame)
+    for (const { element, style } of preview.styles) {
+      if (style === null) element.removeAttribute('style')
+      else element.setAttribute('style', style)
+    }
+    if (preview.ariaValue === null) preview.handle.removeAttribute('aria-valuenow')
+    else preview.handle.setAttribute('aria-valuenow', preview.ariaValue)
+    resizePreviews.delete(this)
+    return preview.span
+  }
+
+  private drawResizePreview(preview: ResizePreview, original: number, span: number) {
+    const ratio = span / original
+    const rows = preview.rows.map((row) => row.map((item) => item.weight * (item.changed ? ratio : 1)))
+    const stacks = preview.stacks.map((item) => item.weight * (item.changed ? ratio : 1))
+    const fitScale = Math.max(1, ...rows.map((row) => row.reduce((sum, weight) => sum + weight, 0) / 12), ...(stacks.length === 2 ? [stacks[0] + stacks[1]] : []))
+    preview.fitScale = fitScale
+    const width = Math.min(this.maxWidth, this.baseWidth * fitScale)
+    if (this.maxWidth && fitScale > 1 && !this.$isMobile && Math.abs(width - this.baseWidth) > 0.5) {
+      preview.container.style.width = `${width}px`
+      preview.container.style.maxWidth = 'none'
+      preview.container.style.marginLeft = `${(this.baseWidth - width) / 2}px`
+    } else {
+      const originalStyle = preview.styles[0].style
+      if (originalStyle === null) preview.container.removeAttribute('style')
+      else preview.container.setAttribute('style', originalStyle)
+    }
+    rows.forEach((weights, index) => {
+      const total = Math.max(12, weights.reduce((sum, weight) => sum + weight, 0))
+      preview.rows[index].forEach((item, itemIndex) => {
+        item.element.style.flexBasis = `calc((100% - ${weights.length - 1} * var(--form-panel-gap)) * ${weights[itemIndex] / total})`
+      })
+    })
+    if (stacks.length === 2) preview.grid.style.setProperty('--form-first-stack-share', String(stacks[0] / (stacks[0] + stacks[1])))
+    preview.columns.forEach((element) => element.style.setProperty('--form-column-scale', String(span / 12)))
+    preview.handle.setAttribute('aria-valuenow', String(span))
   }
 
   startResize(event: PointerEvent, block: GridElement<any>) {
@@ -253,6 +308,23 @@ export default class FormGrid extends Vue {
     const available = block.type === 'section_with_sub_blocks' && block.stack && getComputedStyle(grid).display === 'grid'
       ? grid.clientWidth - gap
       : undefined
+    const elements = Array.from(grid.children) as HTMLElement[]
+    const stacks = this.gridContent.filter((item): item is IGridSectionWithSubBlocks<any> => item.type === 'section_with_sub_blocks' && Boolean(item.stack))
+    const stackWeights = stacks.length >= 2 ? this.stackWeights(stacks) : []
+    const preview: ResizePreview = {
+      frame: null,
+      span: null,
+      fitScale: this.fitScale,
+      container: this.$el as HTMLElement,
+      grid,
+      styles: [this.$el as HTMLElement, grid, ...elements].map((element) => ({ element, style: element.getAttribute('style') })),
+      rows: this.layoutRows.map((row) => row.blocks.map((item) => ({ element: elements[this.gridContent.indexOf(item)], weight: this.layoutWeight(item), changed: this.widthKey(item) === key }))),
+      stacks: stackWeights.map((weight, index) => ({ weight, changed: this.widthKey(stacks[index]) === key })),
+      columns: block.type === 'section_with_sub_blocks' ? this.gridContent.flatMap((item, index) => this.widthKey(item) === key ? [elements[index]] : []) : [],
+      handle,
+      ariaValue: handle.getAttribute('aria-valuenow'),
+    }
+    resizePreviews.set(this, preview)
     this.drag = { pointer: event.pointerId, x: event.clientX, span, unit, key, trackWidth, available }
     handle.setPointerCapture(event.pointerId)
   }
@@ -266,11 +338,19 @@ export default class FormGrid extends Vue {
     const max = block.type === 'section_with_sub_blocks' ? 24 : 12
     const { span, unit, x, trackWidth, available } = this.drag
     let next = span + (event.clientX - x) / unit
-    if (trackWidth && available && trackWidth < available && this.baseWidth * this.fitScale >= this.maxWidth - 1) {
+    const preview = resizePreviews.get(this)
+    if (!preview) return
+    if (trackWidth && available && trackWidth < available && this.baseWidth * preview.fitScale >= this.maxWidth - 1) {
       const width = Math.max(1, Math.min(available - 1, trackWidth + event.clientX - x))
       next = span * (width / (available - width)) / (trackWidth / (available - trackWidth))
     }
-    this.draftSpan = Math.max(1, Math.min(max, Math.round(next * 10) / 10))
+    preview.span = Math.max(1, Math.min(max, Math.round(next * 10) / 10))
+    if (preview.frame === null) {
+      preview.frame = requestAnimationFrame(() => {
+        preview.frame = null
+        if (preview.span !== null) this.drawResizePreview(preview, span, preview.span)
+      })
+    }
   }
 
   endResize(event: PointerEvent, block: GridElement<any>) {
@@ -280,9 +360,8 @@ export default class FormGrid extends Vue {
     }
     if (this.drag?.pointer !== event.pointerId) return
     const { key } = this.drag
-    const span = this.draftSpan
+    const span = this.clearResizePreview()
     this.drag = null
-    this.draftSpan = null
     if (span !== null) this.resize?.saveSpan(key, span)
   }
 
@@ -292,8 +371,8 @@ export default class FormGrid extends Vue {
       return
     }
     if (this.drag?.pointer !== event.pointerId) return
+    this.clearResizePreview()
     this.drag = null
-    this.draftSpan = null
   }
 
   resizeKey(delta: number, block: GridElement<any>) {
