@@ -173,6 +173,22 @@
         <span v-if="empty && !required" class="sr-only">{{ valueLabel }}</span>
       </OzmaLink>
 
+      <div
+        v-else-if="markdownHint && !empty"
+        ref="value"
+        class="inline-field-value inline-field-markdown"
+        :role="editable ? 'button' : null"
+        :tabindex="editable ? 0 : null"
+        :aria-label="editable ? valueLabel : null"
+        :aria-keyshortcuts="editable ? 'Enter F2' : null"
+        @click="editable && onValueClick($event)"
+        @dblclick="editable && onValueDoubleClick($event)"
+        @keydown.enter.self.prevent="editable && open()"
+        @keydown.space.self.prevent="editable && open()"
+      >
+        <MarkdownEditor :key="text" :content="text" read-only />
+      </div>
+
       <button
         v-else-if="editable"
         ref="value"
@@ -266,7 +282,14 @@ export interface IInlineField {
   commitOnBlur: boolean
 }
 
-@Component({ components: { InlineFieldSheet, Portal } })
+@Component({
+  components: {
+    InlineFieldSheet,
+    Portal,
+    MarkdownEditor: () =>
+      import('@/components/editors/MarkdownEditor.vue') as any,
+  },
+})
 export default class InlineField extends Vue {
   @Prop({ type: String, required: true }) label!: string
   @Prop({ type: String, required: true }) text!: string
@@ -294,7 +317,9 @@ export default class InlineField extends Vue {
   private previousTap: { area: 'caption' | 'value'; time: number } | null = null
 
   private get showSwitch(): boolean {
-    return this.booleanField && this.editMode && this.editable && !this.$isMobile
+    return (
+      this.booleanField && this.editMode && this.editable && !this.$isMobile
+    )
   }
 
   private get showLongText(): boolean {
@@ -368,6 +393,11 @@ export default class InlineField extends Vue {
   }
 
   private onValueClick(event: MouseEvent) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('.inline-field-markdown a')
+    )
+      return
     if (this.doubleTap && event.detail > 0 && this.isTouchClick(event)) {
       this.handleTap('value')
       return
@@ -384,6 +414,11 @@ export default class InlineField extends Vue {
   }
 
   private onValueDoubleClick(event: MouseEvent) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('.inline-field-markdown a')
+    )
+      return
     if (!this.doubleTap || !this.isTouchClick(event)) this.open()
   }
 
@@ -710,6 +745,24 @@ export default class InlineField extends Vue {
 .inline-field--long .inline-field-value-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.inline-field-markdown {
+  display: block;
+  overflow-wrap: anywhere;
+
+  ::v-deep .toastui-editor-contents {
+    color: inherit;
+    font: inherit;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
 }
 
 .inline-field-value--empty {

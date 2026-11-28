@@ -57,7 +57,8 @@
       :modal="
         $isMobile &&
         (forceModalOnMobile ||
-          (isMultiline && !(inlinePresentation && inputType.name === 'codeeditor')))
+          (isMultiline &&
+            !(inlinePresentation && inputType.name === 'codeeditor')))
       "
       :required="!isNullable"
       :disabled="isDisabled"
@@ -879,14 +880,22 @@ export default class FormControl extends Vue {
             homeSchema: this.homeSchema,
           })
         : textLink
-          ? { type: 'href' as const, href: textLink.href, target: 'blank' as const }
+          ? {
+              type: 'href' as const,
+              href: textLink.href,
+              target: 'blank' as const,
+            }
           : null
     return {
       text:
-        formatted ??
+        ((inputType.name === 'markdown' ||
+          (inputType.name === 'textarea' && this.fieldRef?.name === 'notes')) &&
+        typeof this.value === 'string'
+          ? this.value
+          : formatted) ??
         (isBoolean && booleanValue !== null
           ? this.$t(booleanValue ? 'yes' : 'no').toString()
-          : this.pun ?? valueToText(this.type, this.value)),
+          : (this.pun ?? valueToText(this.type, this.value))),
       link,
       active: this.isInlineEditing,
       editMode: this.inlineEditMode,
@@ -898,7 +907,7 @@ export default class FormControl extends Vue {
       validationError: this.inlineValidationError,
       longText: this.isMultiline,
       markdownHint:
-        (inputType.name === 'markdown' && inputType.editType === 'markdown') ||
+        inputType.name === 'markdown' ||
         (inputType.name === 'textarea' && this.fieldRef?.name === 'notes'),
       booleanField: isBoolean,
       booleanValue,
@@ -1090,7 +1099,10 @@ export default class FormControl extends Vue {
         this.enumFallbackVariantByValue[x] ??
         this.enumFallbackVariantDefault ??
         variantMapping?.default
-      const colorVariant = rawVariant !== undefined ? colorVariantFromAttribute(rawVariant) : undefined
+      const colorVariant =
+        rawVariant !== undefined
+          ? colorVariantFromAttribute(rawVariant)
+          : undefined
       return { label, value: x, colorVariant }
     })
   }
@@ -1453,7 +1465,8 @@ export default class FormControl extends Vue {
     this.nestedContentFits =
       box !== null &&
       ![box, wrapper, overlay].some(
-        (el) => el instanceof HTMLElement && el.scrollHeight - el.clientHeight > 1,
+        (el) =>
+          el instanceof HTMLElement && el.scrollHeight - el.clientHeight > 1,
       )
   }
 
@@ -1542,7 +1555,9 @@ export default class FormControl extends Vue {
       if (
         valueFromRaw(field, draft.value, allowSignedGroupedNumber) === undefined
       ) {
-        const key = valueIsNull(draft.value) ? 'required_value' : 'invalid_value'
+        const key = valueIsNull(draft.value)
+          ? 'required_value'
+          : 'invalid_value'
         this.inlineValidationError = this.$t(key).toString()
         return false
       }

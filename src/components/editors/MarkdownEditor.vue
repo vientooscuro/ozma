@@ -13,7 +13,11 @@
 </i18n>
 <template>
   <div>
-    <viewer v-if="readOnly" :initial-value="content" :height="`${height}px`" />
+    <viewer
+      v-if="readOnly"
+      :initial-value="content"
+      :height="height ? `${height}px` : undefined"
+    />
     <editor
       v-else
       :key="key"
