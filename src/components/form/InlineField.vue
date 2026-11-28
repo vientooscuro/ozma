@@ -661,6 +661,11 @@ export default class InlineField extends Vue {
   }
 }
 
+.inline-field:not(.inline-field--editable, .inline-field--long)
+  .inline-field-content {
+  padding-inline-end: 8px;
+}
+
 .inline-field-value {
   display: flex;
   flex: 1 1 auto;
