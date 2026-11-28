@@ -119,7 +119,10 @@
     :force-show="show"
     @document-click="show = false"
   >
-    <div class="popper">
+    <div
+      class="popper"
+      :class="{ 'editorial-header-dropdown editorial-profile-dropdown': editorialDropdown }"
+    >
       <div class="profile-block">
         <Avatar round :size="2.625" :username="username" />
         <div class="user-info">
@@ -150,7 +153,7 @@
 
 <script lang="ts">
 import { namespace } from 'vuex-class'
-import { Component, Vue } from 'vue-property-decorator'
+import { Component, Prop, Vue } from 'vue-property-decorator'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import * as Api from '@/api'
@@ -168,6 +171,7 @@ const settings = namespace('settings')
 
 @Component({ components: { ButtonList, Popper, Avatar } })
 export default class AppHeader extends Vue {
+  @Prop({ type: Boolean, default: false }) editorialDropdown!: boolean
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @settings.State('current') currentSettings!: CurrentSettings
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null

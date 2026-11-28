@@ -62,14 +62,31 @@
           :force-show="openTabIndex === tabI"
           @document-click="closeTab(tabI)"
         >
-          <div class="popper glass2-brand-dropdown">
-            <ButtonList :buttons="tabButtons(tab)" @goto="onEntryGoto" />
+          <div
+            class="popper glass2-brand-dropdown"
+            :class="{ 'editorial-header-dropdown': editorialMenu }"
+          >
+            <MenuEntry
+              v-if="editorialMenu"
+              :entry="{ name: tab.name, content: tab.entries }"
+              :level="1"
+              editorial-menu
+              editorial-grid
+              @activate="closeTab(tabI)"
+              @goto="onEntryGoto"
+            />
+            <ButtonList
+              v-else
+              :buttons="tabButtons(tab)"
+              @goto="onEntryGoto"
+            />
           </div>
           <!-- eslint-disable vue/no-deprecated-slot-attribute -->
           <button
             slot="reference"
             type="button"
             :class="['glass2-brand-tab', { active: tabI === activeTabIndex }]"
+            :aria-expanded="openTabIndex === tabI ? 'true' : 'false'"
             @click.capture="toggleTab(tabI)"
             @mouseenter="hoverTab(tabI)"
           >
@@ -91,7 +108,10 @@
       >
         <AppIcon :name="themeToggleIcon" />
       </button>
-      <ProfileButton @goto="$emit('goto', $event)" />
+      <ProfileButton
+        :editorial-dropdown="editorialMenu"
+        @goto="$emit('goto', $event)"
+      />
     </div>
   </header>
 </template>
@@ -103,7 +123,11 @@ import type { IUserViewRef } from '@ozma-io/ozmadb-js/client'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import { homeLink } from '@/utils'
-import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
+import {
+  darkEditorialTheme,
+  isEditorialTheme,
+  lightEditorialTheme,
+} from '@/utils/glass2'
 import { defaultVariantAttribute } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import type { Button } from '@/components/buttons/buttons'
@@ -112,6 +136,7 @@ import { CurrentSettings } from '@/state/settings'
 import type { ICurrentQueryHistory } from '@/state/query'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import ProfileButton from '@/components/ProfileButton.vue'
+import MenuEntry from '@/components/views/menu/MenuEntry.vue'
 
 const settings = namespace('settings')
 const query = namespace('query')
@@ -125,7 +150,7 @@ const siblingThemeNames: Partial<Record<string, string>> = {
 
 // Brand bar (Phase 2 §5): rendered by TopLevelUserView in glass2 themes
 // only. Brand + main-menu category tabs + theme quick-toggle + avatar.
-@Component({ components: { ButtonList, ProfileButton, Popper } })
+@Component({ components: { ButtonList, ProfileButton, Popper, MenuEntry } })
 export default class BrandBar extends Vue {
   @settings.State('current') currentSettings!: CurrentSettings
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
@@ -146,6 +171,10 @@ export default class BrandBar extends Vue {
 
   get tabs(): IBrandBarTab[] {
     return this.storeTabs ?? []
+  }
+
+  private get editorialMenu(): boolean {
+    return isEditorialTheme(this.currentThemeRef)
   }
 
   get brandTitle(): string {
@@ -218,7 +247,7 @@ export default class BrandBar extends Vue {
         caption: entry.name,
         variant: defaultVariantAttribute,
         link: entry.link,
-        icon: entry.icon ?? undefined,
+        icon: entry.icon,
       }),
     )
   }

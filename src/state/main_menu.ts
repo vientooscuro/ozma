@@ -6,22 +6,18 @@ import { CancelledError } from '@/modules'
 import { Link, attrToLink, IAttrToLinkOpts } from '@/links'
 import { rawToUserString, UserString } from '@/state/translations'
 import { valueToPunnedText } from '@/user_views/combined'
+import { parseMenuBadge } from '@/user_views/menu'
+import type { IMenuLink } from '@/user_views/menu'
 
 // Brand-bar tabs (Phase 2 §5): one tab per main-menu category. Loaded once
 // from the same user view the menu screen renders (user.main) and cached
 // for the session.
 
-export interface IBrandBarEntry {
-  name: UserString
-  link: Link
-  icon: string | null
-}
-
 export interface IBrandBarTab {
   name: UserString
   // Category entries shown in the tab dropdown. Empty for loose top-level
   // links, which navigate directly via `directLink`.
-  entries: IBrandBarEntry[]
+  entries: IMenuLink[]
   directLink: Link | null
 }
 
@@ -34,7 +30,7 @@ const linkOpts: IAttrToLinkOpts = {
 
 // Flatten a category's content into link entries (sub-categories are
 // flattened — the bar has a single dropdown level).
-const collectEntries = (content: unknown[]): IBrandBarEntry[] => {
+const collectEntries = (content: unknown[]): IMenuLink[] => {
   return content.flatMap((rawEntry) => {
     if (typeof rawEntry !== 'object' || rawEntry === null) return []
     const entry = rawEntry as Record<string, unknown>
@@ -45,8 +41,8 @@ const collectEntries = (content: unknown[]): IBrandBarEntry[] => {
     }
     const link = attrToLink(entry, linkOpts)
     if (link === null) return []
-    const icon = typeof entry.icon === 'string' ? entry.icon : null
-    return [{ name, link, icon }]
+    const icon = typeof entry.icon === 'string' ? entry.icon : undefined
+    return [{ name, link, icon, badge: parseMenuBadge(entry.badge) }]
   })
 }
 
@@ -102,7 +98,7 @@ const parseOldMenu = (res: IViewExprResult): IBrandBarTab[] => {
   const viewAttrs = res.result.attributes
   const buttonsColumnAttrs = res.result.columnAttributes[1]
 
-  const categories = new Map<string, IBrandBarEntry[]>()
+  const categories = new Map<string, IMenuLink[]>()
   res.result.rows.forEach((row) => {
     const categoryName = valueToPunnedText(categoryType, row.values[0])
     let entries = categories.get(categoryName)
@@ -129,7 +125,7 @@ const parseOldMenu = (res: IViewExprResult): IBrandBarTab[] => {
       row.attributes,
       viewAttrs,
     )
-    const icon = typeof iconAttr === 'string' ? iconAttr : null
+    const icon = typeof iconAttr === 'string' ? iconAttr : undefined
     entries.push({ name: buttonName, link, icon })
   })
 

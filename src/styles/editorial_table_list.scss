@@ -654,3 +654,63 @@
     }
   }
 }
+
+html .popper.editorial-header-dropdown {
+  box-shadow: var(--shadow-card), 0 8px 24px rgb(0 0 0 / 18%);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  padding: 0;
+  width: min(328px, calc(100vw - 24px));
+  min-width: 0;
+  backdrop-filter: none;
+
+  &.glass2-brand-dropdown {
+    border: 0;
+    background: transparent;
+
+    .menu_entries {
+      max-height: min(60vh, 520px);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  &.editorial-profile-dropdown {
+    .profile-block {
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+      background: var(--editorial-section-blue);
+      padding: 8px 12px;
+    }
+
+    .user-name,
+    .user-email {
+      max-width: 100%;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+
+    .list-group {
+      gap: 2px;
+      padding: 5px;
+      overscroll-behavior-y: contain;
+    }
+
+    .list-group-item {
+      display: flex;
+      align-items: center;
+      border: 0;
+      border-radius: var(--radius-input);
+      padding: 5px 7px;
+      min-height: 33px;
+      font-size: 13px;
+      line-height: 1.35;
+
+      @media (pointer: coarse) {
+        min-height: 44px;
+      }
+    }
+  }
+}

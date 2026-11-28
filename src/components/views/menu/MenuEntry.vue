@@ -4,8 +4,9 @@
     class="menu-item-column"
     :class="{
       'menu-item-column--editorial': editorialMenu,
+      'menu-item-column--editorial-grid': editorialGrid,
       'menu-item-column--editorial-group':
-        editorialMenu && entry.content && !$ustOrEmpty(entry.name),
+        editorialGrid && entry.content && !$ustOrEmpty(entry.name),
     }"
   >
     <template v-if="entry.content">
@@ -47,6 +48,8 @@
             :entry="subEntry"
             :level="level + 1"
             :editorial-menu="editorialMenu"
+            :editorial-grid="editorialGrid"
+            @activate="$emit('activate')"
             @goto="$emit('goto', $event)"
           />
         </b-row>
@@ -56,6 +59,7 @@
       <OzmaLink
         class="menu-entry"
         :link="entry.link"
+        @click="$emit('activate')"
         @goto="$emit('goto', $event)"
       >
         <i
@@ -101,36 +105,12 @@
 import { Component, Prop, Vue } from 'vue-property-decorator'
 
 import MenuHeading from '@/components/menu/MenuHeading.vue'
-import { Link } from '@/links'
 import { getIconType } from '@/utils'
-import type { ColorVariantAttribute } from '@/utils_colors'
 import {
   getColorVariantAttributeClassName,
   getColorVariantAttributeVariables,
 } from '@/utils_colors'
-import { UserString } from '@/state/translations'
-
-export type Badge = {
-  value: unknown
-  variant: ColorVariantAttribute
-}
-
-interface IMenuBase {
-  name: UserString
-  size?: number
-}
-
-export interface IMenuLink extends IMenuBase {
-  icon?: string
-  link: Link
-  badge?: Badge
-}
-
-export interface IMenuCategory extends IMenuBase {
-  content: MenuValue[]
-}
-
-export type MenuValue = IMenuLink | IMenuCategory
+import type { IMenuCategory, IMenuLink, MenuValue } from '@/user_views/menu'
 
 const initialSize = 50
 const scaleFactor = 0.85
@@ -140,6 +120,7 @@ export default class MenuEntry extends Vue {
   @Prop({ type: Number, required: false, default: 0 }) level!: number
   @Prop({ type: Object, required: true }) entry!: MenuValue
   @Prop({ type: Boolean, default: false }) editorialMenu!: boolean
+  @Prop({ type: Boolean, default: false }) editorialGrid!: boolean
 
   get titleStyle(): { fontSize: string } {
     if (this.level > 0) {
@@ -328,14 +309,21 @@ export default class MenuEntry extends Vue {
   }
 }
 
-#app .menu-item-column--editorial {
+:is(#app, .editorial-header-dropdown) .menu-item-column--editorial {
   --menu-heading-tint: var(--editorial-section-blue);
   --menu-heading-accent: var(--link);
 
   display: block;
-  padding: 0;
   min-width: 0;
-  max-width: none;
+
+  &.menu-item-column--editorial-grid {
+    padding: 0;
+    max-width: none;
+
+    > .menu_category_block:not(.menu-block-untitled) > .menu_entries {
+      display: grid;
+    }
+  }
 
   &:nth-child(4n + 2) {
     --menu-heading-tint: var(--editorial-section-teal);
@@ -391,10 +379,15 @@ export default class MenuEntry extends Vue {
   }
 
   .menu_category_block:not(.menu-block-untitled) > .menu_entries {
-    display: grid;
-    gap: 2px;
+    row-gap: 2px;
     margin: 0;
     padding: 5px !important;
+  }
+
+  &:not(.menu-item-column--editorial-grid) > .menu_category_block > .menu_entries {
+    > .menu-item-column:has(> .menu_category_block) {
+      padding: 5px;
+    }
   }
 
   > .menu-entry {
@@ -403,6 +396,11 @@ export default class MenuEntry extends Vue {
     border-radius: var(--radius-input);
     padding: 5px 7px;
     min-height: 33px;
+    color: var(--text-primary);
+
+    &:is(:hover, :focus-visible) {
+      background: var(--surface-hover);
+    }
 
     > .icon {
       display: inline-grid;
@@ -426,6 +424,7 @@ export default class MenuEntry extends Vue {
     > .badge {
       flex-shrink: 0;
       margin-inline-start: 0 !important;
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-input);
       padding: 2px 5px;
       min-width: 19px;
