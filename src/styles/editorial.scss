@@ -762,3 +762,13 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 }
+
+// Safari samples viewport-fixed modal layers for its toolbar tint.
+@supports (-webkit-touch-callout: none) {
+  #app[data-theme-style='dark-glass-editorial'] {
+    .tabbed-modal.vm--container,
+    .tabbed-modal > .vm--overlay {
+      position: absolute;
+    }
+  }
+}
