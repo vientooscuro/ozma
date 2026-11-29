@@ -40,6 +40,7 @@ ADMIN_PASSWORD=""
 OZMA_USER_EMAIL=""
 OZMA_USER_PASSWORD=""
 OZMADB_CLIENT_SECRET=""
+keycloak_env_lines=""
 
 # Parse args
 while [[ $# -gt 0 ]]; do
@@ -64,13 +65,31 @@ fi
 
 if [[ -n "$ENV_FILE" ]]; then
   [[ -f "$ENV_FILE" ]] || fail ".env file not found: $ENV_FILE"
-  # Load vars not already set from CLI
-  while IFS='=' read -r key value; do
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" == *=* ]] || continue
+    key="${line%%=*}"
     [[ "$key" =~ ^#.*$ || -z "$key" ]] && continue
-    value="${value%%#*}"   # strip inline comments
-    value="${value%"${value##*[![:space:]]}"}"  # trim trailing whitespace
-    value="${value#\"}"; value="${value%\"}"     # strip surrounding double quotes
-    value="${value#\'}"; value="${value%\'}"     # strip surrounding single quotes
+    case "$key" in
+      KEYCLOAK_BRAND_NAME|KEYCLOAK_LOCALES|KEYCLOAK_DEFAULT_LOCALE)
+        # Preserve Compose dotenv syntax, including quotes, escapes and comments.
+        keycloak_env_lines+=$'\n'"$line"
+        continue
+        ;;
+    esac
+    value="${line#*=}"
+    value="${value#"${value%%[![:space:]]*}"}"   # trim leading whitespace
+    if [[ "$value" == \"*\"* ]]; then
+      # Double-quoted: everything up to the closing quote, '#' included
+      value="${value#\"}"; value="${value%%\"*}"
+    elif [[ "$value" == \'*\'* ]]; then
+      # Single-quoted: same
+      value="${value#\'}"; value="${value%%\'*}"
+    else
+      # Unquoted: a comment starts at a '#' that begins the value or follows whitespace
+      [[ "$value" == \#* ]] && value=""
+      value="${value%%[[:space:]]#*}"
+      value="${value%"${value##*[![:space:]]}"}"  # trim trailing whitespace
+    fi
     # Only set if not already set via CLI
     case "$key" in
       DEPLOY_HOST)        [[ -z "$DEPLOY_HOST" ]]        && DEPLOY_HOST="$value" ;;
@@ -214,12 +233,12 @@ CADDY_ADDRESS=${CADDY_ADDRESS_OVERRIDE:-${DOMAIN}}
 EXTERNAL_ORIGIN=https://${DOMAIN}
 HTTP_PORT=${HTTP_PORT_OVERRIDE:-80}
 HTTPS_PORT=${HTTPS_PORT_OVERRIDE:-443}
-OZMADB_CLIENT_SECRET=${OZMADB_CLIENT_SECRET}"
+OZMADB_CLIENT_SECRET=${OZMADB_CLIENT_SECRET}${keycloak_env_lines}"
 
   if [[ "$DEPLOY_MODE" == "remote" ]]; then
     ssh "$DEPLOY_HOST" "cat > \$HOME/ozma/.env" <<< "$env_content"
   else
-    echo "$env_content" > "$HOME/ozma/.env"
+    printf '%s\n' "$env_content" > "$HOME/ozma/.env"
   fi
 
   ok ".env written to ~/ozma/.env"

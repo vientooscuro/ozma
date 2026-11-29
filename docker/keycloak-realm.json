@@ -20,6 +20,10 @@
   "maxDeltaTimeSeconds": 43200,
   "failureFactor": 30,
   "smtpServer": {},
+  "loginTheme": "ozma",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "ru"],
+  "defaultLocale": "en",
   "roles": {
     "realm": [
       {

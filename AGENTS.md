@@ -226,6 +226,16 @@ CI запускает `yarn lint --no-fix --max-warnings 0` — предупре
 - Конфиг: `docker/keycloak-realm.json`
 - Клиент `ozmadb` должен быть confidential с `directAccessGrantsEnabled: true`
 
+### Тема страниц входа
+
+- Тема `ozma` лежит в `docker/keycloak-themes/ozma/login/` и копируется в образ (`/opt/keycloak/themes`)
+- Наследует штатную `base`: свои только layout (`template.ftl`) и стили (`resources/css/login.css`), все страницы (вход, восстановление пароля, регистрация, OTP, ошибки) берутся из Keycloak. Имена классов задаются в `theme.properties`
+- `template.ftl` сделан из `theme/base/login/template.ftl` Keycloak 26.8 — при обновлении Keycloak сверять блок `<head>` с новой версией
+- Тема включается полем `loginTheme` в `docker/keycloak-realm.json`. `--import-realm` не трогает уже существующий realm: на работающем инстансе тему надо выбрать вручную (Realm settings → Themes → Login theme)
+- Название в шапке и в заголовке вкладки: `KEYCLOAK_BRAND_NAME` (по умолчанию `Ozma`). Читается при каждом старте Keycloak, в realm не хранится
+- Языки страниц входа: `KEYCLOAK_LOCALES` (через запятую, по умолчанию `en,ru`) и `KEYCLOAK_DEFAULT_LOCALE`. Как и `loginTheme`, применяются только при первом создании realm
+- Если в compose поверх `/opt/keycloak/themes` смонтирована папка, тема из образа будет скрыта
+
 При сбросе Keycloak (удаление volume) нужно пересоздать пользователя:
 ```bash
 docker compose exec keycloak /opt/keycloak/bin/kcadm.sh config credentials \
