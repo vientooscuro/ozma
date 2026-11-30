@@ -1,33 +1,32 @@
 name: Docker Publish
 
 on:
+  pull_request:
   push:
     branches:
       - master
+  workflow_dispatch:
+    inputs:
+      allow_vulnerabilities:
+        description: 'Allow publication with high or critical findings'
+        type: boolean
+        default: false
 
 jobs:
+  image-scan:
+    name: Check container
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ozma-container.yml
+
   build-and-push:
-    name: Build & Push Docker Image
-    runs-on: ubuntu-22.04
+    name: Publish to GHCR
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     permissions:
       contents: read
       packages: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ./docker/Dockerfile.ozma
-          push: true
-          tags: ghcr.io/${{ github.repository_owner }}/ozma:master
+    uses: ./.github/workflows/ozma-container.yml
+    with:
+      registry: ghcr
+      allow_vulnerabilities: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_vulnerabilities }}
