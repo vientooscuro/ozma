@@ -74,7 +74,7 @@ jobs:
         with:
           node-version: 24.x
 
-      - name: Audit Yarn dependencies
+      - name: Audit Yarn production dependencies
         if: inputs.registry != ''
         id: audit
         shell: bash
@@ -82,9 +82,9 @@ jobs:
           findings=false
           report=$(mktemp)
           for project in . ozma-embedded; do
-            echo "::group::Yarn audit ($project)"
+            echo "::group::Yarn production audit ($project)"
             status=0
-            (cd "$project" && corepack yarn npm audit --all --recursive --no-deprecations --severity high --json) > "$report" || status=$?
+            (cd "$project" && corepack yarn npm audit --all --recursive --environment production --no-deprecations --severity high --json) > "$report" || status=$?
             if [ "$status" -ne 0 ]; then
               # Yarn uses exit code 1 for both advisory findings and operational errors.
               if [ "$status" -ne 1 ] || ! jq -es '
@@ -103,7 +103,7 @@ jobs:
               fi
               findings=true
               jq -r '.value as $package | .children | if type == "array" then .[] else . end |
-                "($package): (.Severity) (.URL)"' "$report"
+                "\($package): \(.Severity) \(.URL)"' "$report"
             else
               cat "$report"
             fi

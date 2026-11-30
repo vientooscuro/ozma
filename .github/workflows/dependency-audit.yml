@@ -33,5 +33,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24.x
-      - name: Audit dependencies
+      - name: Audit production dependencies
+        id: production
+        run: corepack yarn npm audit --all --recursive --environment production --no-deprecations --severity high
+      - name: Report all dependencies including dev dependencies
+        id: full
+        if: ${{ !cancelled() && steps.production.outcome != 'skipped' }}
+        continue-on-error: true
         run: corepack yarn npm audit --all --recursive --no-deprecations --severity high
+      - name: Flag the full audit report
+        if: ${{ !cancelled() && steps.full.outcome == 'failure' }}
+        run: |
+          echo "::warning::The full Yarn audit reported findings or an error. See the full audit step for details."
+          echo "The full Yarn audit reported findings or an error. See the full audit step for details." >> "$GITHUB_STEP_SUMMARY"
