@@ -27,9 +27,7 @@ jobs:
         with:
           node-version: 24.x
       - name: Enable Corepack Yarn
-        run: |
-          corepack enable
-          corepack prepare yarn@4.9.2 --activate
+        run: corepack enable
       - name: Build ozma-embedded
         working-directory: ./ozma-embedded
         run: |
