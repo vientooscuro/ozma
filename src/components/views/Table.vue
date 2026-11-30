@@ -1594,13 +1594,13 @@ export const TableLazyLoad = z
         },
       })),
   ])
-  .default({ infinite_scroll: true })
+  .prefault({ infinite_scroll: true })
 
 export type ITableLazyLoad = z.infer<typeof TableLazyLoad>
 
 const stringArraySchema = z.array(z.string())
 const tableLayoutSchema = z.object({
-  widths: z.record(z.coerce.number()).default({}),
+  widths: z.record(z.string(), z.coerce.number()).default({}),
   order: z.array(z.coerce.number()).default([]),
 })
 

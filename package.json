@@ -70,7 +70,7 @@
     "vuedraggable": "^2.23.2",
     "vuex": "patch:vuex@npm%3A3.6.2#~/.yarn/patches/vuex-npm-3.6.2-82badaae22.patch",
     "vuex-class": "^0.3.2",
-    "zod": "^3.19.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/core": "^7.19.1",
@@ -130,6 +130,7 @@
   },
   "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
   "resolutions": {
+    "serialize-javascript": "^7.1.4",
     "@ozma-io/ozmadb-js@npm:^0.0.4": "patch:@ozma-io/ozmadb-js@npm%3A0.0.9#~/.yarn/patches/@ozma-io-ozmadb-js-npm-0.0.9-109c7a16f6.patch"
   }
 }
