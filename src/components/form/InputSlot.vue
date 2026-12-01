@@ -111,6 +111,9 @@
               'cell-local-variant',
               {
                 'has-cell-variant': hasCellVariant,
+                // Фон и рамку берём от обычной ячейки, inline-вариант задал только текст.
+                'cell-variant has-cell-foreground':
+                  !hasCellVariant && variantVariables !== null,
                 required: required,
                 empty: empty,
               },
@@ -214,7 +217,8 @@ export default class InputSlot extends Vue {
   // 'cell' is FormControl's fallback, so only a view-provided variant counts.
   private get hasCellVariant(): boolean {
     return (
-      this.variantVariables !== null ||
+      (this.variantVariables !== null &&
+        '--backgroundColor' in this.variantVariables) ||
       (this.variantClassName !== null &&
         this.variantClassName !== 'cell-variant')
     )

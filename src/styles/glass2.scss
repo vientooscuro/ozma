@@ -802,6 +802,15 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 
+  /* Вариант только с цветом текста (без фона): фон колодца остаётся от темы. */
+  .input-slot.has-cell-foreground {
+    .select-container,
+    .input-group:not(.select-container),
+    .form-control:not(.input-group .form-control) {
+      color: var(--cell-foregroundColor) !important;
+    }
+  }
+
   /* ReferenceField.vue and Calendar.vue paint that same cell color on their own
      wrappers, which keep a 0.5rem radius — the fill then pokes out past the
      12px corners of the well on top of it. Match the input radius (§6.5). */

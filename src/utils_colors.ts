@@ -627,9 +627,29 @@ export const colorVariantFromAttribute = (
     : typeof attribute === 'object' && attribute !== null
       ? {
           type: 'inline',
-          variables: colorVariantToCssVariables(colorVariantFromRaw(attribute)),
+          variables: inlineVariantVariables(attribute as RawColorVariant),
         }
       : defaultVariant
+
+const backgroundDerivedKeys = [
+  'background',
+  'backgroundDarker1',
+  'backgroundDarker2',
+  'foregroundContrast',
+] as const
+
+// Without an explicit background colorVariantFromRaw falls back to black, so
+// a view giving only `{ foreground }` must keep the theme background instead.
+const inlineVariantVariables = (
+  raw: RawColorVariant,
+): ColorVariantCssVariables => {
+  const variant: Partial<ColorVariant> = colorVariantFromRaw(raw)
+  if (toRgbaOrNull(raw.background) === null) {
+    backgroundDerivedKeys.forEach((key) => delete variant[key])
+    if (toRgbaOrNull(raw.border) === null) delete variant.border
+  }
+  return colorVariantToCssVariables(variant as ColorVariant)
+}
 
 // For `cell_color`: if the string is a valid CSS color, treat it as a background color (inline).
 // Otherwise treat it as a palette variant class name (same as `option_variant`).
