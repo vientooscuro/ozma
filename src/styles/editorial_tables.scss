@@ -51,6 +51,7 @@ html[data-theme-style='dark-glass-editorial'] {
     line-height: 1.5;
     text-transform: none;
     white-space: normal;
+    overflow-wrap: normal;
 
     &::before {
       flex: 0 0 6px;
@@ -107,6 +108,7 @@ html[data-theme-style='dark-glass-editorial'] {
       font-weight: inherit;
       font-size: inherit;
       line-height: inherit;
+      overflow-wrap: inherit;
     }
   }
 }
@@ -284,7 +286,7 @@ html[data-theme-style='dark-glass-editorial'] {
     .reference-text,
     .td-content p {
       word-break: normal;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
 
     .td-content p {

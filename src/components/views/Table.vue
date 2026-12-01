@@ -2056,23 +2056,22 @@ export default class UserViewTable extends mixins<
     if (typeof editorialWidth === 'number' && Number.isFinite(editorialWidth))
       return editorialWidth
 
-    const configuredWidth = z.coerce
+    const rawWidth = this.getColumnAttr(columnIndex, 'column_width')
+    const explicitWidth = z.coerce
       .number()
-      .default(200)
-      .catch(200)
-      .parse(this.getColumnAttr(columnIndex, 'column_width'))
-    if (!this.isEditorialEmbeddedTable) return configuredWidth
+      .positive()
+      .finite()
+      .safeParse(rawWidth ?? undefined)
+    if (explicitWidth.success) return explicitWidth.data
+    if (!this.isEditorialEmbeddedTable) return 200
 
+    // Compact defaults only for columns without an explicit column_width.
     const { punType, valueType } = this.uv.info.columns[columnIndex]
     const [min, max] =
       columnType === 'buttons'
         ? [96, 144]
         : embeddedColumnWidths[(punType ?? valueType).type] ?? [108, 224]
-    const compactWidth = Math.min(
-      configuredWidth,
-      R.clamp(min, max, Math.round(configuredWidth * 0.65)),
-    )
-    return Math.max(compactWidth, captionWidth)
+    return Math.max(R.clamp(min, max, 130), captionWidth)
   }
 
   private getEmbeddedCaptionWidth(caption: UserString): number {
