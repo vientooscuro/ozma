@@ -20,9 +20,6 @@
             "ui_animations": "Animations",
             "ui_animations_on": "on",
             "ui_animations_off": "off",
-            "form_sub_blocks": "Form sections",
-            "form_sub_blocks_on": "on",
-            "form_sub_blocks_off": "off",
             "form_sub_block_monochrome": "Monochrome blocks",
             "form_sub_block_monochrome_on": "on",
             "form_sub_block_monochrome_off": "off",
@@ -51,9 +48,6 @@
             "ui_animations": "Анимации",
             "ui_animations_on": "вкл",
             "ui_animations_off": "выкл",
-            "form_sub_blocks": "Блоки формы",
-            "form_sub_blocks_on": "вкл",
-            "form_sub_blocks_off": "выкл",
             "form_sub_block_monochrome": "Однотонные блоки",
             "form_sub_block_monochrome_on": "вкл",
             "form_sub_block_monochrome_off": "выкл",
@@ -82,9 +76,6 @@
             "ui_animations": "Animaciones",
             "ui_animations_on": "activadas",
             "ui_animations_off": "desactivadas",
-            "form_sub_blocks": "Secciones de formulario",
-            "form_sub_blocks_on": "activadas",
-            "form_sub_blocks_off": "desactivadas",
             "form_sub_block_monochrome": "Bloques monocromáticos",
             "form_sub_block_monochrome_on": "activados",
             "form_sub_block_monochrome_off": "desactivados",
@@ -159,7 +150,6 @@ import Popper from '@/components/common/OzmaPopper.vue'
 import * as Api from '@/api'
 import { Button } from '@/components/buttons/buttons'
 import { defaultVariantAttribute, IThemeRef } from '@/utils_colors'
-import { isEditorialTheme } from '@/utils/glass2'
 import { CurrentAuth, getAuthedLink, INoAuth } from '@/state/auth'
 import { eventBus } from '@/main'
 import { CurrentSettings, DisplayMode } from '@/state/settings'
@@ -174,7 +164,6 @@ export default class AppHeader extends Vue {
   @Prop({ type: Boolean, default: false }) editorialDropdown!: boolean
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @settings.State('current') currentSettings!: CurrentSettings
-  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @settings.Action('setCurrentTheme') setCurrentTheme!: (
     theme: IThemeRef,
   ) => Promise<void>
@@ -294,25 +283,6 @@ export default class AppHeader extends Vue {
     return `${this.$t('ui_animations')}: ${stateText}`
   }
 
-  private get formSubBlocksEnabled(): boolean {
-    return (
-      isEditorialTheme(this.currentThemeRef) ||
-      this.currentSettings.getEntry('form_sub_blocks', Boolean, false)
-    )
-  }
-
-  private toggleFormSubBlocks() {
-    const value = this.formSubBlocksEnabled ? 'false' : 'true'
-    void this.writeUserSettings({ name: 'form_sub_blocks', value })
-  }
-
-  private get formSubBlocksCaption(): string {
-    const stateText = this.$t(
-      this.formSubBlocksEnabled ? 'form_sub_blocks_on' : 'form_sub_blocks_off',
-    ).toString()
-    return `${this.$t('form_sub_blocks')}: ${stateText}`
-  }
-
   private get formSubBlockMonochromeEnabled(): boolean {
     return this.currentSettings.getEntry('form_sub_block_monochrome', Boolean, false)
   }
@@ -367,23 +337,12 @@ export default class AppHeader extends Vue {
       variant: defaultVariantAttribute,
     })
 
-    if (!isEditorialTheme(this.currentThemeRef)) {
-      buttons.push({
-        caption: this.formSubBlocksCaption,
-        type: 'callback',
-        callback: () => this.toggleFormSubBlocks(),
-        variant: defaultVariantAttribute,
-      })
-    }
-
-    if (this.formSubBlocksEnabled) {
-      buttons.push({
-        caption: this.formSubBlockMonochromeCaption,
-        type: 'callback',
-        callback: () => this.toggleFormSubBlockMonochrome(),
-        variant: defaultVariantAttribute,
-      })
-    }
+    buttons.push({
+      caption: this.formSubBlockMonochromeCaption,
+      type: 'callback',
+      callback: () => this.toggleFormSubBlockMonochrome(),
+      variant: defaultVariantAttribute,
+    })
 
     buttons.push({
       caption: this.$t('change_language').toString(),
