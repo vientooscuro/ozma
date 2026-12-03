@@ -55,7 +55,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator'
+import { toNative, Component, Prop, Vue } from 'vue-facing-decorator'
 
 interface ITimeValue {
   value: number
@@ -79,12 +79,12 @@ const scrollTo = (wrapper: HTMLElement, target: HTMLElement) => {
 }
 
 @Component
-export default class TimePicker extends Vue {
+export class TimePicker extends Vue {
   @Prop({ type: Number }) hour!: number | undefined
   @Prop({ type: Number }) min!: number | undefined
   @Prop({ type: Number, default: 15 }) minsStep!: number
 
-  private hours = getTimeRange(0, 24, 1)
+  hours = getTimeRange(0, 24, 1)
 
   get mins() {
     return getTimeRange(0, 60, this.minsStep)
@@ -108,6 +108,8 @@ export default class TimePicker extends Vue {
     this.scrollToValue()
   }
 }
+
+export default toNative(TimePicker)
 </script>
 
 <style scoped>

@@ -1,4 +1,4 @@
-import { RawLocation } from 'vue-router'
+import type { RawLocation } from '@/modules'
 import { Link, IAttrToLinkOpts, attrToLink } from '@/links'
 import { mapMaybe, isMobile } from '@/utils'
 import { i18n } from '@/modules'
@@ -178,9 +178,9 @@ export const attrToButton = (
   }
 
   return {
-    caption: `<${i18n.tc('error')}>`,
+    caption: `<${i18n.t('error')}>`,
     icon: 'error_outline',
-    tooltip: `${i18n.tc('computed_attributes')}: ${JSON.stringify(buttonObj)}`,
+    tooltip: `${i18n.t('computed_attributes')}: ${JSON.stringify(buttonObj)}`,
     variant: { type: 'existing', className: 'outline-danger' },
     display,
     confirm,

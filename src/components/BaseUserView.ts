@@ -1,6 +1,6 @@
-import { Component, Prop, Vue } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { Component, Prop, Vue } from 'vue-facing-decorator'
 import { RowId, IEntityRef, IFieldRef } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
 
 import { ErrorKey } from '@/state/errors'
 import type {
@@ -32,7 +32,7 @@ import { IAttrToQueryOpts } from '@/state/query'
 import { attrToLink } from '@/links'
 import { attrToButtons } from '@/components/buttons/buttons'
 import { emptyUserViewHandlerFunctions } from '@/user_views/trivial'
-import { eventBus } from '@/main'
+import { eventBus } from '@/eventBus'
 import { CurrentSettings } from '@/state/settings'
 import { CurrentAuth, INoAuth } from '@/state/auth'
 
@@ -432,7 +432,7 @@ export default class BaseUserView<
     }
   }
 
-  protected destroyed() {
+  protected unmounted() {
     this.resetErrors(this.uid)
   }
 

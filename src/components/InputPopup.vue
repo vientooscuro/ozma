@@ -1,164 +1,137 @@
 <template>
-  <fragment>
-    <template v-if="mode === 'modal'">
-      <fragment>
-        <portal to="input-popup-portal">
-          <TabbedModal :show="show" fullscreen @close="onClose">
-            <div class="modal-slots">
-              <div class="header">
-                <div class="label">
-                  {{ $ustOrEmpty(label) }}
-                </div>
-              </div>
-
-              <div class="modal-field-slot">
-                <slot :mode="mode" :isOpen="true" />
-              </div>
-              <div class="modal-inner-slot">
-                <slot name="inner" modal :autofocus="show" />
-              </div>
-            </div>
-          </TabbedModal>
-        </portal>
-
-        <div class="input-field-wrapper" @click="$emit('update:show', true)">
-          <slot :mode="mode" :isOpen="false" />
-        </div>
-      </fragment>
-    </template>
-
-    <template v-else-if="mode === 'popup'">
-      <!-- eslint-disable vue/v-on-event-hyphenation -->
-      <popper
-        ref="popup"
-        trigger="clickToToggle"
-        transition="ozma-popover"
-        enter-active-class="ozma-popover-enter-active"
-        leave-active-class="ozma-popover-leave-active"
-        :visible-arrow="false"
-        :options="popperOptions"
-        :disabled="!show"
-        :force-show="show"
-        @document-click="onDocumentClick"
-      >
-        <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-        <!-- TODO: Find or make not deprecated popper.js wrapper -->
-        <div
-          slot="reference"
-          class="input-field-wrapper"
-          @click="$emit('update:show', !show)"
-        >
-          <slot :mode="mode" :isOpen="show" />
-        </div>
-        <!-- eslint-enable vue/no-deprecated-slot-attribute -->
-        <div ref="popupEl" class="popper popup" :style="popupStyle">
-          <div class="popup-inner-slot">
-            <slot name="inner" />
+  <template v-if="mode === 'modal'">
+    <TabbedModal :show="show" fullscreen @close="close">
+      <div class="modal-slots">
+        <div class="header">
+          <div class="label">
+            {{ $ustOrEmpty(label) }}
           </div>
-          <div class="resize-handle" @mousedown.prevent.stop="onResizeStart" />
         </div>
-      </popper>
+        <div class="modal-field-slot">
+          <slot :mode="mode" :isOpen="true" />
+        </div>
+        <div class="modal-inner-slot">
+          <slot name="inner" modal :autofocus="show" />
+        </div>
+      </div>
+    </TabbedModal>
+
+    <div class="input-field-wrapper" @click="emit('update:show', true)">
+      <slot :mode="mode" :isOpen="false" />
+    </div>
+  </template>
+
+  <Popper
+    v-else
+    ref="popup"
+    trigger="clickToToggle"
+    transition="ozma-popover"
+    enter-active-class="ozma-popover-enter-active"
+    leave-active-class="ozma-popover-leave-active"
+    :visible-arrow="false"
+    :options="popperOptions"
+    :force-show="show"
+    @document-click="close"
+    @escape="close"
+  >
+    <template #reference>
+      <div class="input-field-wrapper" @click="emit('update:show', !show)">
+        <slot :mode="mode" :isOpen="show" />
+      </div>
     </template>
-  </fragment>
+    <div ref="popupEl" class="popper popup" :style="popupStyle">
+      <div class="popup-inner-slot">
+        <slot name="inner" />
+      </div>
+      <div class="resize-handle" @pointerdown.prevent.stop="onResizeStart" />
+    </div>
+  </Popper>
 </template>
 
-<script lang="ts">
-import { Portal } from 'portal-vue'
-import { Component, Vue, Prop, Watch } from 'vue-property-decorator'
-
+<script setup lang="ts">
+import {
+  computed,
+  getCurrentInstance,
+  onBeforeUnmount,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import Popper from '@/components/common/OzmaPopper.vue'
 import TabbedModal from '@/components/modal/TabbedModal.vue'
-import { nextRender } from '@/utils'
-import { UserString, isOptionalUserString } from '@/state/translations'
+import type { UserString } from '@/state/translations'
 
-type Mode = 'popup' | 'modal'
+const props = withDefaults(
+  defineProps<{
+    label?: UserString
+    show?: boolean
+    popperOptions?: InstanceType<typeof Popper>['$props']['options']
+    popupMinWidth?: string
+    popupMaxWidth?: string
+    popupHeight?: string
+  }>(),
+  {
+    popupMinWidth: '20rem',
+    popupMaxWidth: '40rem',
+    popupHeight: '19rem',
+  },
+)
 
-@Component({ components: { Popper, TabbedModal, Portal } })
-export default class InputPopup extends Vue {
-  @Prop({ validator: isOptionalUserString }) label!: UserString | undefined
-  @Prop({ type: Boolean, default: false }) show!: boolean
-  @Prop({ type: Object, default: () => {} }) popperOptions!: object
-  @Prop({ type: String, default: '20rem' }) popupMinWidth!: string
-  @Prop({ type: String, default: '40rem' }) popupMaxWidth!: string
-  @Prop({ type: String, default: '19rem' }) popupHeight!: string
+const emit = defineEmits<{ 'update:show': [visible: boolean] }>()
+const instance = getCurrentInstance()
+const mode = computed(() => (instance?.proxy?.$isMobile ? 'modal' : 'popup'))
+const popup = useTemplateRef<InstanceType<typeof Popper>>('popup')
+const popupEl = useTemplateRef<HTMLElement>('popupEl')
+const resizedWidth = ref<string>()
+const resizedHeight = ref<string>()
+const popupStyle = computed(() => ({
+  height: resizedHeight.value ?? props.popupHeight,
+  minWidth: props.popupMinWidth,
+  maxWidth: props.popupMaxWidth,
+  width: resizedWidth.value,
+}))
 
-  private resizedWidth: string | null = null
-  private resizedHeight: string | null = null
+let stopResize: (() => void) | undefined
+function onResizeStart(event: PointerEvent) {
+  const element = popupEl.value
+  if (!element || event.button !== 0) return
 
-  get popupStyle(): Record<string, string> {
-    const style: Record<string, string> = {
-      height: this.resizedHeight ?? this.popupHeight,
-      'min-width': this.popupMinWidth,
-      'max-width': this.popupMaxWidth,
-    }
-    if (this.resizedWidth) {
-      style.width = this.resizedWidth
-    }
-    return style
+  stopResize?.()
+  const handle = event.currentTarget as HTMLElement
+  handle.setPointerCapture(event.pointerId)
+  const initialWidth = element.offsetWidth
+  const initialHeight = element.offsetHeight
+  function move(next: PointerEvent) {
+    resizedWidth.value = `${Math.max(0, initialWidth + next.clientX - event.clientX)}px`
+    resizedHeight.value = `${Math.max(0, initialHeight + next.clientY - event.clientY)}px`
   }
-
-  onResizeStart(e: MouseEvent) {
-    const el = this.$refs.popupEl as HTMLElement | undefined
-    if (!el) return
-
-    const startX = e.clientX
-    const startY = e.clientY
-    const startW = el.offsetWidth
-    const startH = el.offsetHeight
-
-    const onMouseMove = (ev: MouseEvent) => {
-      this.resizedWidth = `${startW + (ev.clientX - startX)}px`
-      this.resizedHeight = `${startH + (ev.clientY - startY)}px`
-    }
-
-    const onMouseUp = () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      document.removeEventListener('mouseup', onMouseUp)
-    }
-
-    document.addEventListener('mousemove', onMouseMove)
-    document.addEventListener('mouseup', onMouseUp)
+  function stop() {
+    handle.removeEventListener('pointermove', move)
+    handle.removeEventListener('lostpointercapture', stop)
+    if (handle.hasPointerCapture(event.pointerId))
+      handle.releasePointerCapture(event.pointerId)
+    stopResize = undefined
   }
-
-  get mode(): Mode {
-    return this.$isMobile ? 'modal' : 'popup'
-  }
-
-  updatePopper() {
-    if (this.mode === 'popup') {
-      ;(this.$refs.popup as any).updatePopper()
-    }
-  }
-
-  // FIXME: ugly fix for Popper emitting a document click event at the same time `show` is set.
-  // Upgrade to Popper 2.x and drop this.
-  private isVisible = false
-
-  @Watch('show', { immediate: true })
-  async onShow(newValue: boolean) {
-    if (newValue === this.isVisible) {
-      return
-    }
-
-    if (!newValue) {
-      this.resizedWidth = null
-      this.resizedHeight = null
-    }
-
-    await nextRender()
-    this.isVisible = newValue
-  }
-
-  onDocumentClick() {
-    if (this.isVisible) {
-      this.$emit('update:show', false)
-    }
-  }
-
-  onClose() {
-    this.$emit('update:show', false)
-  }
+  handle.addEventListener('pointermove', move)
+  handle.addEventListener('lostpointercapture', stop)
+  stopResize = stop
 }
+
+function close() {
+  emit('update:show', false)
+}
+
+watch(
+  () => props.show,
+  (visible) => {
+    if (visible) return
+    stopResize?.()
+    resizedWidth.value = undefined
+    resizedHeight.value = undefined
+  },
+)
+onBeforeUnmount(() => stopResize?.())
+defineExpose({ updatePopper: () => popup.value?.updatePopper() })
 </script>
 
 <style lang="scss" scoped>
@@ -188,8 +161,8 @@ export default class InputPopup extends Vue {
 }
 
 .popup {
-  position: relative;
   display: flex;
+  position: relative;
   flex-direction: column;
   z-index: 1002;
   box-shadow: 0px 3px 12px 0px rgba(0, 0, 0, 0.08);
@@ -210,19 +183,20 @@ export default class InputPopup extends Vue {
     position: absolute;
     right: 0;
     bottom: 0;
+    cursor: nwse-resize;
     width: 16px;
     height: 16px;
-    cursor: nwse-resize;
+    touch-action: none;
 
     &::after {
-      content: '';
       position: absolute;
       right: 3px;
       bottom: 3px;
-      width: 8px;
-      height: 8px;
       border-right: 2px solid rgba(0, 0, 0, 0.2);
       border-bottom: 2px solid rgba(0, 0, 0, 0.2);
+      width: 8px;
+      height: 8px;
+      content: '';
     }
   }
 }

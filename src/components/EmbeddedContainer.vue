@@ -10,10 +10,10 @@
 </template>
 
 <script lang="ts">
-import { Vue, Prop, Watch, Component } from 'vue-property-decorator'
+import { toNative, Vue, Prop, Watch, Component } from 'vue-facing-decorator'
 import * as Embedded from '@ozma-io/ozma-embedded'
 
-import { namespace } from 'vuex-class'
+import { namespace } from '@/state/decorators'
 import { Link, HrefTargetType, attrToQueryLink, linkHandler } from '../links'
 import { CurrentAuth, INoAuth } from '@/state/auth'
 
@@ -61,7 +61,7 @@ const convertLink = (rawLink: Embedded.Link): Link | null => {
 const auth = namespace('auth')
 
 @Component
-export default class EmbeddedContainer extends Vue {
+export class EmbeddedContainer extends Vue {
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @Prop({ type: String }) src!: string | undefined
   @Prop({ type: String }) srcdoc!: string | undefined
@@ -209,7 +209,7 @@ export default class EmbeddedContainer extends Vue {
     /* eslint-enable @typescript-eslint/unbound-method */
   }
 
-  private destroyed() {
+  private unmounted() {
     /* eslint-disable @typescript-eslint/unbound-method */
     window.removeEventListener('message', this.iframeEventHandler)
     /* eslint-enable @typescript-eslint/unbound-method */
@@ -317,6 +317,8 @@ export default class EmbeddedContainer extends Vue {
     }
   }
 }
+
+export default toNative(EmbeddedContainer)
 </script>
 
 <style lang="scss" scoped>

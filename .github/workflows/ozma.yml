@@ -1,5 +1,6 @@
 name: ozma
 on:
+  pull_request:
   push:
   workflow_dispatch:
     inputs:
@@ -38,11 +39,12 @@ jobs:
           yarn install --immutable
           yarn link ./ozma-embedded
       - name: Check Formatting
-        run: |
-          yarn prettier -c
+        run: yarn exec prettier --check src index.html vite.config.ts tsconfig.json package.json
       - name: Lint
         run: |
           yarn lint --no-fix --max-warnings 0
+      - name: Type Check
+        run: yarn typecheck
       - name: Build
         run: |
           yarn build
@@ -62,8 +64,9 @@ jobs:
     name: Publish to Docker Hub
     if: >-
       github.repository == 'ozma-io/ozma' &&
-      (github.ref == 'refs/heads/master' ||
-       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')))
+      ((github.event_name == 'push' &&
+        (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
     needs: build
     permissions:
       contents: read

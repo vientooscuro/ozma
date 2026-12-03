@@ -1,59 +1,55 @@
 <template>
-  <fragment>
-    <b-input-group v-if="!isCellEdit">
-      <b-input
-        :id="inputId"
-        ref="control"
-        :class="[
-          'input-field',
-          {
-            readonly: disabled,
-          },
-        ]"
-        :style="{ textAlign }"
-        autocomplete="off"
-        :type="type"
-        :value="value"
-        :readonly="disabled"
-        @keydown.enter.prevent
-        @input="updateInput"
-        @focus="onFocus"
-        @blur="$emit('blur', $event)"
-      />
-      <b-input-group-append
-        v-if="qrcodeInput || textLink"
-        class="append-button"
-      >
-        <ButtonItem v-if="textLink" :button="textLinkButton" />
-        <ButtonItem v-if="qrcodeInput" :button="qrCodeButton" />
-      </b-input-group-append>
-    </b-input-group>
-    <!-- eslint-disable vue/no-deprecated-v-on-native-modifier -->
-    <div class="textarea-container">
-      <textarea-autosize
-        v-if="isCellEdit"
-        ref="controlTextarea"
-        :value="value"
-        :readonly="disabled"
-        rows="1"
-        class="input-textarea"
-        :style="{ textAlign }"
-        :min-height="40"
-        @input="updateInput"
-        @focus.native="onFocus"
-        @blur.native="$emit('blur', $event)"
-        @keydown.escape.native.prevent="$emit('blur', $event)"
-        @keydown.enter.native.prevent.stop="onPressEnter"
-        @keydown.tab.native.prevent.stop="onPressTab"
-      />
-      <ButtonItem v-if="isCellEdit && qrcodeInput" :button="qrCodeButton" />
-    </div>
-    <QRCodeScannerModal ref="scanner" raw @select="updateInput" />
-  </fragment>
+  <b-input-group v-if="!isCellEdit">
+    <b-input
+      :id="inputId"
+      ref="control"
+      :class="[
+        'input-field',
+        {
+          readonly: disabled,
+        },
+      ]"
+      :style="{ textAlign }"
+      autocomplete="off"
+      :type="type"
+      :value="value"
+      :readonly="disabled"
+      @keydown.enter.prevent
+      @input="updateInput"
+      @focus="onFocus"
+      @blur="$emit('blur', $event)"
+    />
+    <b-input-group-append v-if="qrcodeInput || textLink" class="append-button">
+      <ButtonItem v-if="textLink" :button="textLinkButton" />
+      <ButtonItem v-if="qrcodeInput" :button="qrCodeButton" />
+    </b-input-group-append>
+  </b-input-group>
+  <!-- eslint-disable vue/no-deprecated-v-on-native-modifier -->
+  <div class="textarea-container">
+    <textarea-autosize
+      v-if="isCellEdit"
+      ref="controlTextarea"
+      :value="value"
+      :readonly="disabled"
+      rows="1"
+      class="input-textarea"
+      :style="{ textAlign }"
+      :min-height="40"
+      @input="updateInput"
+      @focus="onFocus"
+      @blur="$emit('blur', $event)"
+      @keydown.escape.prevent="$emit('blur', $event)"
+      @keydown.enter.prevent.stop="onPressEnter"
+      @keydown.tab.prevent.stop="onPressTab"
+    />
+    <ButtonItem v-if="isCellEdit && qrcodeInput" :button="qrCodeButton" />
+  </div>
+  <QRCodeScannerModal ref="scanner" raw @select="updateInput" />
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop, Watch } from 'vue-property-decorator'
+import { nextTick } from 'vue'
+import { toNative, Vue, Component, Prop, Watch } from 'vue-facing-decorator'
 import { Debounce } from 'vue-debounce-decorator'
 import Textarea from '@/components/form/Textarea.vue'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
@@ -70,7 +66,7 @@ import { bootstrapVariantAttribute } from '@/utils_colors'
     ButtonItem,
   },
 })
-export default class Input extends Vue {
+export class Input extends Vue {
   @Prop() value!: unknown
   @Prop({ type: Boolean }) disabled!: boolean
   @Prop({ type: String, default: 'text' }) type!: string
@@ -82,26 +78,27 @@ export default class Input extends Vue {
   @Prop({ type: String }) backgroundColor!: string
   @Prop({ type: String, default: 'left' }) textAlign!: string
 
-  private textLink: TextLink | null = null
+  textLink: TextLink | null = null
 
-  private get qrCodeButton(): Button {
+  get qrCodeButton(): Button {
     return {
       type: 'callback',
       icon: 'qr_code_2',
       variant: bootstrapVariantAttribute('outline-info'),
-      callback: () => (this.$refs.scanner as QRCodeScannerModal).scan(),
+      callback: () =>
+        (this.$refs.scanner as InstanceType<typeof QRCodeScannerModal>).scan(),
     }
   }
 
-  private get inputId(): string {
+  get inputId(): string {
     return `${this.uid}-input`
   }
 
-  private onPressEnter(event: KeyboardEvent) {
+  onPressEnter(event: KeyboardEvent) {
     this.$emit('enter-pressed', event)
   }
 
-  private onPressTab(event: KeyboardEvent) {
+  onPressTab(event: KeyboardEvent) {
     this.$emit('tab-pressed', event)
   }
 
@@ -129,7 +126,7 @@ export default class Input extends Vue {
     /* eslint-enable */
   }
 
-  private get textLinkButton(): Button | null {
+  get textLinkButton(): Button | null {
     if (this.textLink === null) return null
 
     return {
@@ -146,10 +143,11 @@ export default class Input extends Vue {
 
   private mounted() {
     if (this.autofocus) {
-      void Vue.nextTick().then(() => {
+      void nextTick().then(() => {
         if (this.isCellEdit) {
-          const controlTextareaElement = (this.$refs.controlTextarea as Vue)
-            .$el as HTMLInputElement
+          const controlTextareaElement = (
+            this.$refs.controlTextarea as InstanceType<typeof Vue>
+          ).$el as HTMLInputElement
           controlTextareaElement.focus()
           this.setCursorPositionEnd(controlTextareaElement)
         } else {
@@ -173,7 +171,7 @@ export default class Input extends Vue {
     }
   }
 
-  private onFocus(evt: Event) {
+  onFocus(evt: Event) {
     this.$emit('focus', evt)
   }
 
@@ -190,12 +188,14 @@ export default class Input extends Vue {
     controlElement.selectionStart = selectionStart
   }
 
-  private updateInput(value: string) {
+  updateInput(value: string) {
     if (this.value !== value) {
       this.$emit('input', value)
     }
   }
 }
+
+export default toNative(Input)
 </script>
 
 <style lang="scss" scoped>

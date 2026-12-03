@@ -21,7 +21,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 
 import type {
   IElementField,
@@ -32,7 +32,7 @@ import type { ICombinedValue } from '@/user_views/combined'
 import FormValueControl from '@/components/FormValueControl'
 
 @Component({ components: { FormValueControl } })
-export default class FormField extends Vue {
+export class FormField extends Vue {
   @Prop({ type: Object, required: true }) uv!: IFormCombinedUserView
   @Prop({ type: Object, required: true }) row!: IFormExtendedRowCommon
   @Prop({ type: Object, required: true }) element!: IElementField
@@ -59,4 +59,6 @@ export default class FormField extends Vue {
     }
   }
 }
+
+export default toNative(FormField)
 </script>

@@ -22,13 +22,13 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { convertToWords } from '@/utils'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
 import type { ISortEditorProps } from './SortEditor.vue'
 
 @Component
-export default class NestedUserView extends Vue {
+export class NestedUserView extends Vue {
   @Prop({ type: Object, required: true }) args!: Record<string, unknown>
   @Prop({ type: String, default: 'no_scope' }) scope!: string
   @Prop({ type: Number, required: true }) level!: number
@@ -49,4 +49,6 @@ export default class NestedUserView extends Vue {
     return []
   }
 }
+
+export default toNative(NestedUserView)
 </script>

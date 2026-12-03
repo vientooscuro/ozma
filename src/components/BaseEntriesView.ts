@@ -1,7 +1,7 @@
-import { Component, Vue, Watch } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
-
+import { Component, Vue, Watch } from 'vue-facing-decorator'
 import { RowId } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
+
 import { ReferenceName, deepClone, deepEquals, waitTimeout } from '@/utils'
 import {
   CurrentEntries,
@@ -75,7 +75,7 @@ export default class BaseEntriesView extends Vue {
     return null
   }
 
-  protected destroyed() {
+  protected unmounted() {
     this.freeEntries()
   }
 

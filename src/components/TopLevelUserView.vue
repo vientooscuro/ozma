@@ -81,7 +81,7 @@
         :title="titleOrNewEntry ?? undefined"
         :buttons="buttons"
         :is-enable-filter="enableFilter"
-        :filter-string="query.root.search"
+        :filter-string="query?.root.search ?? ''"
         :argumentEditorProps="argumentEditorProps"
         :sort-editor-props="sortEditorProps"
         :is-loading="uvLoading"
@@ -104,8 +104,11 @@
 
       <AlertBanner />
 
-      <div :class="['userview-div', { 'userview-div--iframe-only': iframeOnly }]">
+      <div
+        :class="['userview-div', { 'userview-div--iframe-only': iframeOnly }]"
+      >
         <UserView
+          v-if="query"
           ref="userViewRef"
           is-root
           is-top-level
@@ -208,9 +211,10 @@
 </template>
 
 <script lang="ts">
-import { Route } from 'vue-router'
-import { Component, Vue, Watch } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import type { RouteLocationNormalizedLoaded as Route } from 'vue-router'
+import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
+import { eventBus } from '@/eventBus'
+import { namespace } from '@/state/decorators'
 
 import { setHeadTitle, setHeadMeta } from '@/elements'
 import { ErrorKey } from '@/state/errors'
@@ -257,37 +261,39 @@ const errors = namespace('errors')
     ProfileButton,
     AlertBanner,
   },
-  /* Two hooks below catches only browser navigation buttons,
-   * other ways of changing current page are handled in query module.
-   */
-  async beforeRouteUpdate(
-    this: TopLevelUserView,
-    to: Route,
-    from: Route,
-    next: any,
-  ) {
-    try {
-      await this.submitChanges({ errorOnIncomplete: true })
-      next()
-    } catch (_) {
-      next(false)
-    }
-  },
-  async beforeRouteLeave(
-    this: TopLevelUserView,
-    to: Route,
-    from: Route,
-    next: any,
-  ) {
-    try {
-      await this.submitChanges({ errorOnIncomplete: true })
-      next()
-    } catch (_) {
-      next(false)
-    }
+  options: {
+    /* Two hooks below catches only browser navigation buttons,
+     * other ways of changing current page are handled in query module.
+     */
+    async beforeRouteUpdate(
+      this: TopLevelUserView,
+      to: Route,
+      from: Route,
+      next: any,
+    ) {
+      try {
+        await this.submitChanges({ errorOnIncomplete: true })
+        next()
+      } catch (_) {
+        next(false)
+      }
+    },
+    async beforeRouteLeave(
+      this: TopLevelUserView,
+      to: Route,
+      from: Route,
+      next: any,
+    ) {
+      try {
+        await this.submitChanges({ errorOnIncomplete: true })
+        next()
+      } catch (_) {
+        next(false)
+      }
+    },
   },
 })
-export default class TopLevelUserView extends Vue {
+export class TopLevelUserView extends Vue {
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @auth.State('pending') authPending!: Promise<void> | null
   @auth.State('protectedCalls') protectedCalls!: number
@@ -340,27 +346,27 @@ export default class TopLevelUserView extends Vue {
     value: string
   }) => Promise<void>
 
-  private enableFilter = false
+  enableFilter = false
   private styleNode!: HTMLStyleElement
-  private userViewStyle: string | null = null
-  private iframeOnly = false
+  userViewStyle: string | null = null
+  iframeOnly = false
   private finalSettingsStyle: string | null = null
-  private title: UserString | null = null
-  private description: UserString | null = null
-  private url: UserString | null = null
-  private uvLoading = true
+  title: UserString | null = null
+  description: UserString | null = null
+  url: UserString | null = null
+  uvLoading = true
 
-  private buttons: Button[] = []
-  private argumentEditorProps: IArgumentEditorProps | null = null
-  private sortEditorProps: ISortEditorProps | null = null
+  buttons: Button[] = []
+  argumentEditorProps: IArgumentEditorProps | null = null
+  sortEditorProps: ISortEditorProps | null = null
 
-  private currentQRCodeLink: Link | null = null
+  currentQRCodeLink: Link | null = null
 
   private get isSaving(): boolean {
     return this.protectedCalls > 0
   }
 
-  private get navigationButtons(): Button[] {
+  get navigationButtons(): Button[] {
     return [
       {
         type: 'callback',
@@ -394,16 +400,16 @@ export default class TopLevelUserView extends Vue {
 
   mounted() {
     /* eslint-disable @typescript-eslint/unbound-method */
-    this.$root.$on('open-qrcode-scanner', this.openQRCodeScanner)
+    eventBus.on('open-qrcode-scanner', this.openQRCodeScanner)
     document.addEventListener('keydown', this.onKeydown)
     /* eslint-enable @typescript-eslint/unbound-method */
   }
 
-  destroyed() {
+  unmounted() {
     this.styleNode.remove()
 
     /* eslint-disable @typescript-eslint/unbound-method */
-    this.$root.$off('open-qrcode-scanner', this.openQRCodeScanner)
+    eventBus.off('open-qrcode-scanner', this.openQRCodeScanner)
     document.removeEventListener('keydown', this.onKeydown)
     /* eslint-enable @typescript-eslint/unbound-method */
   }
@@ -428,7 +434,7 @@ export default class TopLevelUserView extends Vue {
   private openQRCodeScanner(link: Link | null) {
     if (link !== null) {
       this.currentQRCodeLink = link
-      ;(this.$refs.scanner as QRCodeScannerModal).scan()
+      ;(this.$refs.scanner as InstanceType<typeof QRCodeScannerModal>).scan()
     }
   }
 
@@ -461,7 +467,7 @@ export default class TopLevelUserView extends Vue {
     return []
   }
 
-  private makeErrorToast() {
+  makeErrorToast() {
     this.$bvToast.hide()
     this.errors.forEach((error) => {
       this.$bvToast.toast(error.toString(), {
@@ -473,7 +479,7 @@ export default class TopLevelUserView extends Vue {
     })
   }
 
-  private get canClearUnsavedChanges() {
+  get canClearUnsavedChanges() {
     return this.errors.length !== 0 && !this.changes.isEmpty
   }
 
@@ -528,9 +534,9 @@ export default class TopLevelUserView extends Vue {
     document.head.appendChild(this.styleNode)
   }
 
-  private async resetChanges() {
+  async resetChanges() {
     try {
-      await this.$bvModal.msgBoxConfirm(
+      const confirmed = await this.$bvModal.msgBoxConfirm(
         this.$t('clear_changes_confirm').toString(),
         {
           okTitle: this.$t('clear_changes_ok').toString(),
@@ -545,6 +551,7 @@ export default class TopLevelUserView extends Vue {
           centered: true,
         },
       )
+      if (confirmed !== true) return
     } catch (e) {
       return
     }
@@ -572,8 +579,8 @@ export default class TopLevelUserView extends Vue {
     }
   }
 
-  private savingInProgress = false
-  private async saveView() {
+  savingInProgress = false
+  async saveView() {
     this.savingInProgress = true
     await this.saveChanges()
     this.savingInProgress = false
@@ -583,7 +590,7 @@ export default class TopLevelUserView extends Vue {
     }
   }
 
-  private get allowBusinessMode() {
+  get allowBusinessMode() {
     return this.currentSettings.getEntry('allow_business_mode', Boolean, false)
   }
 
@@ -642,6 +649,8 @@ export default class TopLevelUserView extends Vue {
     )
   }
 }
+
+export default toNative(TopLevelUserView)
 </script>
 
 <style lang="scss" scoped>
@@ -669,13 +678,13 @@ export default class TopLevelUserView extends Vue {
 }
 
 .userview-div {
-  width: 100%;
   flex: 1;
+  width: 100%;
   min-height: 0;
   overflow: auto;
   &--iframe-only {
-    overflow: hidden;
     height: 100%;
+    overflow: hidden;
   }
 }
 

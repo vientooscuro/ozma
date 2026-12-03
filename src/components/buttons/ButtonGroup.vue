@@ -20,6 +20,7 @@
     :disabled="!show"
     :force-show="show"
     @document-click="onDocumentClick"
+    @escape="onDocumentClick"
   >
     <div class="popper shadow">
       <ButtonList
@@ -28,18 +29,18 @@
         @goto="$emit('goto', $event)"
       />
     </div>
-    <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-    <ButtonView
-      slot="reference"
-      :list-item="listItem"
-      :button="button"
-      @click.capture="onReferenceClick"
-    />
+    <template #reference>
+      <ButtonView
+        :list-item="listItem"
+        :button="button"
+        @click.capture="onReferenceClick"
+      />
+    </template>
   </popper>
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import type { IButton, IButtonGroup } from '@/components/buttons/buttons'
@@ -53,11 +54,11 @@ import ButtonList from '@/components/buttons/ButtonList.vue'
     Popper,
   },
 })
-export default class ButtonsPanel extends Vue {
+export class ButtonsPanel extends Vue {
   @Prop({ type: Object, required: true }) button!: IButtonGroup
   @Prop({ type: Boolean, default: false }) listItem!: boolean
 
-  private show = false
+  show = false
 
   onReferenceClick() {
     this.show = !this.show
@@ -75,6 +76,8 @@ export default class ButtonsPanel extends Vue {
     }
   }
 }
+
+export default toNative(ButtonsPanel)
 </script>
 
 <style lang="scss" scoped>

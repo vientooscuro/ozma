@@ -3,10 +3,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator'
+import { toNative, Component, Vue } from 'vue-facing-decorator'
 
 @Component
-export default class FormInputPlaceholder extends Vue {}
+export class FormInputPlaceholder extends Vue {}
+
+export default toNative(FormInputPlaceholder)
 </script>
 
 <style lang="scss" scoped>

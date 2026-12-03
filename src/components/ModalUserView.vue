@@ -68,7 +68,7 @@
       </HeaderPanel>
     </template>
 
-    <section class="section-modal">
+    <section ref="modalSection" class="section-modal">
       <div class="view-container">
         <UserView
           ref="userViewRef"
@@ -96,8 +96,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 
 import type { IQuery } from '@/state/query'
 import { queryLocation } from '@/state/query'
@@ -123,7 +123,7 @@ const errors = namespace('errors')
 const auth = namespace('auth')
 
 @Component({ components: { ModalPortal, HeaderPanel, ButtonsPanel } })
-export default class ModalUserView extends Vue {
+export class ModalUserView extends Vue {
   @auth.State('protectedCalls') protectedCalls!: number
   @staging.State('current') changes!: CurrentChanges
   @staging.Action('submit') submitChanges!: (_: {
@@ -140,16 +140,16 @@ export default class ModalUserView extends Vue {
   @Prop({ type: Object, required: true }) view!: IQuery
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
 
-  private title: UserString | null = null
-  private buttons: Button[] = []
+  title: UserString | null = null
+  buttons: Button[] = []
 
-  private enableFilter = false
-  private filterString = ''
-  private isUserViewLoading = false
+  enableFilter = false
+  filterString = ''
+  isUserViewLoading = false
 
-  private argumentEditorProps: IArgumentEditorProps | null = null
-  private sortEditorProps: ISortEditorProps | null = null
-  private overlayBlurEnabled = true
+  argumentEditorProps: IArgumentEditorProps | null = null
+  sortEditorProps: ISortEditorProps | null = null
+  overlayBlurEnabled = true
 
   private savedRecently: { show: boolean; timeoutId: NodeJS.Timeout | null } = {
     show: false,
@@ -196,7 +196,7 @@ export default class ModalUserView extends Vue {
     return []
   }
 
-  private get mainButtons(): Button[] {
+  get mainButtons(): Button[] {
     return [
       {
         type: 'callback',
@@ -229,7 +229,7 @@ export default class ModalUserView extends Vue {
     ) as HTMLElement | null
     if (exact) return exact
 
-    const root = this.$el as HTMLElement | undefined
+    const root = this.$refs.modalSection as HTMLElement | undefined
     const container = root?.closest('.vm--container')
     if (!container) return null
 
@@ -251,17 +251,19 @@ export default class ModalUserView extends Vue {
   }
 
   private mounted() {
-    this.$nextTick(() => {
+    void this.$nextTick(() => {
       this.applyCurrentOverlayBlurState()
     })
   }
 
-  private destroyed() {
+  private unmounted() {
     this.overlayBlurEnabled = true
     this.applyCurrentOverlayBlurState()
     void this.clearAdded({ scope: this.uid })
   }
 }
+
+export default toNative(ModalUserView)
 </script>
 
 <style lang="scss" scoped>

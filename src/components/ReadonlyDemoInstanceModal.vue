@@ -74,8 +74,8 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Vue, Component } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 
 import { CurrentSettings } from '@/state/settings'
 import ModalWindow from '@/components/modal/ModalWindow.vue'
@@ -85,23 +85,23 @@ import { instanceName } from '@/api'
 const settings = namespace('settings')
 
 @Component({ components: { ModalWindow } })
-export default class ReadonlyDemoInstanceModal extends Vue {
+export class ReadonlyDemoInstanceModal extends Vue {
   @settings.State('current') settings!: CurrentSettings
 
-  private showOverlay = false
+  showOverlay = false
   private show() {
     this.$modal.show(this.uid)
   }
 
-  private hide() {
+  hide() {
     this.$modal.hide(this.uid)
   }
 
   private get locale() {
-    return this.$root.$i18n.locale
+    return this.$i18n.locale
   }
 
-  private get getStartedLink() {
+  get getStartedLink() {
     let urlPart = ''
     if (this.locale === 'ru') {
       urlPart = 'ru/'
@@ -117,7 +117,7 @@ export default class ReadonlyDemoInstanceModal extends Vue {
     )
   }
 
-  private get signUpLink() {
+  get signUpLink() {
     return this.settings.getEntry(
       'read_only_demo_instance_sign_up_link',
       String,
@@ -125,6 +125,8 @@ export default class ReadonlyDemoInstanceModal extends Vue {
     )
   }
 }
+
+export default toNative(ReadonlyDemoInstanceModal)
 </script>
 
 <style lang="scss" scoped>
@@ -148,14 +150,14 @@ export default class ReadonlyDemoInstanceModal extends Vue {
     transition: all 0.8s cubic-bezier(0.68, -0.55, 0.26, 1.55);
   }
 
-  .demo-modal-transition-enter,
+  .demo-modal-transition-enter-from,
   .demo-modal-transition-leave-to {
     transform: translateY(100%);
     opacity: 0;
   }
 
   .demo-modal-transition-enter-to,
-  .demo-modal-transition-leave {
+  .demo-modal-transition-leave-from {
     opacity: 1;
   }
 }

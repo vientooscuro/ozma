@@ -38,7 +38,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import type { Button } from '@/components/buttons/buttons'
 import ButtonContent from '@/components/buttons/ButtonContent.vue'
 import {
@@ -47,18 +47,19 @@ import {
 } from '@/utils_colors'
 
 @Component({
+  emits: ['click'],
   components: {
     ButtonContent,
   },
 })
-export default class ButtonView extends Vue {
+export class ButtonView extends Vue {
   @Prop({ type: Object, required: true }) button!: Button
   @Prop({ type: Boolean, default: false }) listItem!: boolean
   @Prop({ type: Boolean, default: false }) phantomIcon!: boolean
   @Prop({ type: Boolean, default: false }) alignRight!: boolean
   @Prop({ type: Number }) tabindex!: number
 
-  private get buttonClass() {
+  get buttonClass() {
     return !this.button.caption
       ? 'button-only-icon'
       : this.button.icon
@@ -66,21 +67,23 @@ export default class ButtonView extends Vue {
         : 'button-only-caption'
   }
 
-  private get variantClassName(): string | null {
+  get variantClassName(): string | null {
     return getColorVariantAttributeClassName(this.button.variant)
   }
 
   // TODO: support our variants for list item.
-  private get listItemVariant(): string {
+  get listItemVariant(): string {
     return this.button.variant.type === 'existing'
       ? this.button.variant.className
       : 'light'
   }
 
-  private get variantVariables(): Record<string, string> | null {
+  get variantVariables(): Record<string, string> | null {
     return getColorVariantAttributeVariables(this.button.variant)
   }
 }
+
+export default toNative(ButtonView)
 </script>
 
 <style lang="scss" scoped>

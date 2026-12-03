@@ -1,6 +1,5 @@
-import Vue from 'vue'
 import { Module, ActionContext } from 'vuex'
-import R from 'ramda'
+import * as R from 'ramda'
 import FunDBAPI, {
   ITransaction,
   ITransactionResult,
@@ -30,7 +29,7 @@ import {
 } from '@/values'
 import { findErrorUserData } from '@/api'
 import { i18n } from '@/modules'
-import { eventBus } from '@/main'
+import { eventBus } from '@/eventBus'
 import { attrToLink, linkHandler } from '@/links'
 
 export type ScopeName = string
@@ -149,13 +148,13 @@ export class CurrentChanges {
     let entities = this.changes[ref.schema]
     if (entities === undefined) {
       entities = {}
-      Vue.set(this.changes, ref.schema, entities)
+      this.changes[ref.schema] = entities
     }
 
     let entity = entities[ref.name]
     if (entity === undefined) {
       entity = deepClone(emptyUpdates)
-      Vue.set(entities, ref.name, entity)
+      entities[ref.name] = entity
     }
 
     return entity
@@ -163,7 +162,7 @@ export class CurrentChanges {
 
   resetUpdatedEntryValue(entityChanges: IEntityChanges, id: RowId) {
     const entry = entityChanges.updated[id]
-    Vue.delete(entityChanges.updated, id)
+    delete entityChanges.updated[id]
   }
 
   cleanupEntity(ref: IEntityRef, entityChanges: IEntityChanges) {
@@ -173,9 +172,9 @@ export class CurrentChanges {
       Object.keys(entityChanges.deleted).length === 0
     ) {
       const schemaChanges = this.changes[ref.schema]
-      Vue.delete(schemaChanges, ref.name)
+      delete schemaChanges[ref.name]
       if (Object.keys(schemaChanges).length === 0) {
-        Vue.delete(this.changes, ref.schema)
+        delete this.changes[ref.schema]
       }
     }
   }
@@ -242,7 +241,7 @@ export interface IStagingState {
 
 const askOnClose = (e: BeforeUnloadEvent) => {
   e.preventDefault()
-  const msg = i18n.tc('confirm_reset')
+  const msg = i18n.t('confirm_reset')
   e.returnValue = msg
   return msg
 }
@@ -481,11 +480,11 @@ const stagingModule: Module<IStagingState, {}> = {
       state.autoSaveTimeout = timeout
     },
     addAutoSaveLock: (state) => {
-      Vue.set(state.autoSaveLocks, state.lastAutoSaveLock, null)
+      state.autoSaveLocks[state.lastAutoSaveLock] = null
       state.lastAutoSaveLock++
     },
     removeAutoSaveLock: (state, lock: AutoSaveLock) => {
-      Vue.delete(state.autoSaveLocks, lock)
+      delete state.autoSaveLocks[lock]
     },
     startSubmit: (state, submit: Promise<ISubmitResult>) => {
       state.currentSubmit = submit
@@ -530,10 +529,10 @@ const stagingModule: Module<IStagingState, {}> = {
           throw new Error('Cannot update fields in deleted entry')
         }
         fields = {}
-        Vue.set(entityChanges.updated, String(id), fields)
+        entityChanges.updated[id] = fields
         state.current.updatedCount += 1
       }
-      Vue.set(fields, fieldRef.name, validateValue(fieldInfo, value))
+      fields[fieldRef.name] = validateValue(fieldInfo, value)
     },
     addEntry: (
       state,
@@ -549,7 +548,7 @@ const stagingModule: Module<IStagingState, {}> = {
 
       const id = state.nextAddedId
       state.nextAddedId = (state.nextAddedId + 1) % maxNextAddedId
-      Vue.set(entityChanges.added, id, newEntry)
+      entityChanges.added[id] = newEntry
 
       let scopeInfo = state.current.scopes[scope]
       if (scopeInfo === undefined) {
@@ -557,7 +556,7 @@ const stagingModule: Module<IStagingState, {}> = {
           addedCount: 0,
           locked: false,
         }
-        Vue.set(state.current.scopes, scope, scopeInfo)
+        state.current.scopes[scope] = scopeInfo
       }
       scopeInfo.addedCount += 1
     },
@@ -577,14 +576,14 @@ const stagingModule: Module<IStagingState, {}> = {
       if (added === undefined) {
         throw new Error(`New entity id ${id} is not found`)
       }
-      Vue.set(added.values, fieldRef.name, validateValue(fieldInfo, value))
+      added.values[fieldRef.name] = validateValue(fieldInfo, value)
     },
     deleteEntry: (state, params: { entityRef: IEntityRef; id: RowId }) => {
       const { entityRef, id } = params
       const entityChanges = state.current.getOrCreateChanges(entityRef)
       const deleted = entityChanges.deleted[id]
       if (deleted === undefined) {
-        Vue.set(entityChanges.deleted, String(id), null)
+        entityChanges.deleted[id] = null
         if (id in entityChanges.updated) {
           state.current.resetUpdatedEntryValue(entityChanges, id)
         }
@@ -605,7 +604,7 @@ const stagingModule: Module<IStagingState, {}> = {
       }
       const update = fieldUpdates[fieldRef.name]
       if (update !== undefined) {
-        Vue.delete(fieldUpdates, fieldRef.name)
+        delete fieldUpdates[fieldRef.name]
         if (Object.keys(fieldUpdates).length === 0) {
           state.current.resetUpdatedEntryValue(entityChanges, id)
           state.current.cleanupEntity(fieldRef.entity, entityChanges)
@@ -630,12 +629,12 @@ const stagingModule: Module<IStagingState, {}> = {
         state.current.cleanupEntity(entityRef, entityChanges)
         return
       }
-      Vue.delete(entityChanges.added, id)
+      delete entityChanges.added[id]
 
       const scope = state.current.scopes[entry.scope]
       scope.addedCount -= 1
       if (scope.addedCount === 0) {
-        Vue.delete(state.current.scopes, entry.scope)
+        delete state.current.scopes[entry.scope]
       }
       state.current.cleanupEntity(entityRef, entityChanges)
     },
@@ -649,7 +648,7 @@ const stagingModule: Module<IStagingState, {}> = {
 
       const entityChanges = state.current.getOrCreateChanges(entityRef)
       if (id in entityChanges.deleted) {
-        Vue.delete(entityChanges.deleted, id)
+        delete entityChanges.deleted[id]
         state.current.cleanupEntity(entityRef, entityChanges)
         state.current.deletedCount -= 1
       }
@@ -659,10 +658,10 @@ const stagingModule: Module<IStagingState, {}> = {
       state,
       { key, handler }: { key: StagingKey; handler: IStagingEventHandler },
     ) => {
-      Vue.set(state.handlers, key, handler)
+      state.handlers[key] = handler
     },
     removeHandler: (state, key: StagingKey) => {
-      Vue.delete(state.handlers, key)
+      delete state.handlers[key]
     },
   },
   actions: {
@@ -748,7 +747,7 @@ const stagingModule: Module<IStagingState, {}> = {
         return true
       }
 
-      const msg = i18n.tc('confirm_reset')
+      const msg = i18n.t('confirm_reset')
       // eslint-disable-next-line
       if (confirm(msg)) {
         await dispatch('reset')
@@ -1090,7 +1089,7 @@ const stagingModule: Module<IStagingState, {}> = {
         } else {
           const retLink = attrToLink(findErrorUserData(result), {
             defaultTarget: 'root',
-            defaultToastTitle: i18n.tc('exception_in_action'),
+            defaultToastTitle: i18n.t('exception_in_action'),
           })
           if (retLink !== null) {
             const handler = linkHandler(retLink, {

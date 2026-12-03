@@ -34,9 +34,9 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop, Watch } from 'vue-property-decorator'
-import { Action } from 'vuex-class'
+import { toNative, Vue, Component, Prop, Watch } from 'vue-facing-decorator'
 import { IViewExprResult } from '@ozma-io/ozmadb-js/client'
+import { Action } from '@/state/decorators'
 
 import { IIframeRef } from '@/api'
 import Errorbox from '@/components/Errorbox.vue'
@@ -44,7 +44,7 @@ import EmbeddedContainer from './EmbeddedContainer.vue'
 import type { ICallApi } from '@/state/auth'
 
 @Component({ components: { Errorbox, EmbeddedContainer } })
-export default class IframeControl extends Vue {
+export class IframeControl extends Vue {
   @Prop({ type: String }) src!: string | undefined
   @Prop({ type: String }) srcdoc!: string | undefined
   @Prop({ type: Object }) iframeRef!: IIframeRef | undefined
@@ -96,6 +96,8 @@ export default class IframeControl extends Vue {
     return undefined
   }
 }
+
+export default toNative(IframeControl)
 </script>
 
 <style lang="scss" scoped>

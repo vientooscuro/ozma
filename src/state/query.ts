@@ -1,5 +1,9 @@
 import { Module } from 'vuex'
-import { Location, Route } from 'vue-router'
+import type {
+  LocationQuery,
+  RouteLocationNamedRaw as Location,
+  RouteLocationNormalizedLoaded as Route,
+} from 'vue-router'
 import {
   UserViewSource,
   SchemaName,
@@ -335,7 +339,7 @@ const removeWindow = <T>(
 const rootToCurrentQuery = (
   source: UserViewSource,
   createNew: boolean,
-  search: Record<string, string | (string | null)[]>,
+  search: LocationQuery,
 ): ICurrentQueryHistory => {
   const args: Record<string, unknown> | null = createNew ? null : {}
   const defaultValues: Record<string, unknown> = {}
@@ -605,13 +609,12 @@ const queryModule: Module<IQueryState, {}> = {
           return
       }
 
-      const source: UserViewSource = {
-        type: 'named',
-        ref: {
-          schema: route.params.schema,
-          name: route.params.name,
-        },
+      const { schema, name } = route.params
+      if (typeof schema !== 'string' || typeof name !== 'string') {
+        state.current = null
+        return
       }
+      const source: UserViewSource = { type: 'named', ref: { schema, name } }
 
       const newCurrent = rootToCurrentQuery(source, createNew, route.query)
       updateCurrent(state, newCurrent)
