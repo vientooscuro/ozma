@@ -137,7 +137,7 @@
     <template #reference>
       <button
         type="button"
-        class="material-button rounded-circle clear-option-button"
+        class="material-button oz:rounded-[50%]! clear-option-button"
         :style="{ padding: 0 }"
         @click.capture="show = !show"
       >

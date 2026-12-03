@@ -1,23 +1,23 @@
 <template>
   <!-- Cathing `contextmenu` event there for context menu in tables, it doesn't work in other places, don't know why -->
-  <b-list-group-item
+  <UiListItem
     v-if="listItem"
-    class="list-group-item-action"
+    class="ui-list-item--action"
     :variant="listItemVariant"
     :disabled="button.disabled"
     @click="$emit('click')"
     @contextmenu.capture.stop.prevent
   >
     <ButtonContent :button="button" :phantom-icon="phantomIcon" list-item />
-  </b-list-group-item>
+  </UiListItem>
 
-  <b-button
+  <UiButton
     v-else
-    v-b-tooltip.hover.d1000.noninteractive.viewport
+    v-tooltip.hover.d1000.noninteractive.viewport
     :class="[
       variantClassName,
       'button-local-variant',
-      alignRight ? '' : 'd-flex justify-content-center',
+      alignRight ? '' : 'oz:flex! oz:justify-center!',
       buttonClass,
     ]"
     :style="variantVariables"
@@ -34,7 +34,7 @@
     @click="$emit('click')"
   >
     <ButtonContent :button="button" />
-  </b-button>
+  </UiButton>
 </template>
 
 <script lang="ts">
@@ -89,7 +89,7 @@ export default toNative(ButtonView)
 <style lang="scss" scoped>
 @include variant-to-local('button');
 
-.list-group-item {
+.ui-list-item {
   cursor: pointer;
   text-align: left;
 }

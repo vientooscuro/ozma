@@ -102,7 +102,7 @@
                 <input
                   v-if="showUnselectOption && !compactMode"
                   type="button"
-                  class="material-icons md-14 material-button remove-value rounded-circle"
+                  class="material-icons md-14 material-button remove-value oz:rounded-[50%]!"
                   value="close"
                   @click.stop="unselectOption(index)"
                 />
@@ -110,7 +110,7 @@
             </div>
           </div>
 
-          <b-input-group-append>
+          <UiInputAppend>
             <button
               v-if="showClearOptions"
               type="button"
@@ -122,7 +122,7 @@
             >
               <i class="material-icons">close</i>
             </button>
-            <b-input-group-text
+            <UiInputText
               v-if="!(mode === 'modal' && isOpen)"
               :class="[
                 'with-material-icon select-icon',
@@ -132,19 +132,19 @@
               <i class="material-icons">
                 {{ showPopup ? 'expand_less' : 'expand_more' }}
               </i>
-            </b-input-group-text>
-          </b-input-group-append>
+            </UiInputText>
+          </UiInputAppend>
         </div>
       </template>
 
       <template #inner>
         <div class="select-container__options_container">
-          <b-input-group
+          <UiInputGroup
             v-if="!disabled && showFilter"
             size="sm"
             class="filter-group"
           >
-            <b-input
+            <UiInput
               ref="filterInput"
               v-model="filterValue"
               size="sm"
@@ -162,7 +162,7 @@
               @click.stop
             />
             <slot name="qrcode-button" />
-          </b-input-group>
+          </UiInputGroup>
 
           <div class="all-options-wrapper">
             <div
@@ -194,7 +194,7 @@
               >
                 <button
                   v-if="showUnselectOption"
-                  class="material-button remove-value d-flex align-items-center"
+                  class="material-button remove-value oz:flex! oz:items-center!"
                 >
                   <span class="material-icons md-14 remove-value">close</span>
                 </button>
@@ -301,6 +301,7 @@
 
 <script lang="ts">
 import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
+import { toast } from '@/components/ui/overlays/services'
 import InfiniteLoading, {
   type StateChanger,
   type InfiniteLoader,
@@ -483,14 +484,11 @@ export class MultiSelect extends Vue {
       const values = this.value as number[]
       const options = values.map((i) => this.htmlOptions[i])
       if (options.some((option) => option === undefined)) {
-        this.$bvToast.toast(
-          this.$t('not_all_values_found_in_options').toString(),
-          {
-            title: this.$t('values_error').toString(),
-            variant: 'danger',
-            solid: true,
-          },
-        )
+        toast(this.$t('not_all_values_found_in_options').toString(), {
+          title: this.$t('values_error').toString(),
+          variant: 'danger',
+          solid: true,
+        })
         return options.filter((o) => o !== undefined)
       } else {
         return options
@@ -869,7 +867,6 @@ export default toNative(MultiSelect)
   &:focus {
     outline: none; /* Remove default outline */
     box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
-    /* Styles to match Bootstrap-inputs */
     border-color: #80bdff;
   }
 

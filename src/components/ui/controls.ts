@@ -1,4 +1,4 @@
-/* eslint-disable vue/one-component-per-file -- Small Bootstrap markup components share this registry. */
+/* eslint-disable vue/one-component-per-file -- Related UI controls share a registry and styles. */
 import {
   defineComponent,
   h,
@@ -9,8 +9,6 @@ import {
   type PropType,
 } from 'vue'
 
-const responsiveWidths = ['sm', 'md', 'lg', 'xl'] as const
-const columnWidth = [String, Number, Boolean]
 const controlValue = [String, Number]
 
 function element(tag: string, className: string) {
@@ -50,7 +48,7 @@ function textControl(tag: 'input' | 'textarea') {
       return () =>
         h(tag, {
           ref: node,
-          class: ['form-control', props.size && `form-control-${props.size}`],
+          class: ['ui-input', props.size && `ui-input--${props.size}`],
           value:
             props.modelValue !== undefined
               ? props.modelValue
@@ -75,9 +73,10 @@ function textControl(tag: 'input' | 'textarea') {
   })
 }
 
-export const BButton = defineComponent({
+export const UiButton = defineComponent({
   props: {
     block: Boolean,
+    disabled: Boolean,
     size: String,
     type: { type: String, default: 'button' },
     variant: { type: String, default: 'secondary' },
@@ -88,11 +87,12 @@ export const BButton = defineComponent({
         'button',
         {
           type: props.type,
+          disabled: props.disabled,
           class: [
-            'btn',
-            `btn-${props.variant}`,
-            props.size && `btn-${props.size}`,
-            { 'btn-block': props.block },
+            'ui-button',
+            `ui-button--${props.variant}`,
+            props.size && `ui-button--${props.size}`,
+            { 'ui-button--block': props.block, disabled: props.disabled },
           ],
         },
         slots.default?.(),
@@ -100,61 +100,23 @@ export const BButton = defineComponent({
   },
 })
 
-const BContainer = defineComponent({
-  props: { fluid: Boolean },
+const UiForm = defineComponent({
+  props: { inline: Boolean },
   setup(props, { slots }) {
     return () =>
       h(
-        'div',
-        { class: props.fluid ? 'container-fluid' : 'container' },
+        'form',
+        { class: { 'ui-form--inline': props.inline } },
         slots.default?.(),
       )
   },
 })
 
-const BCol = defineComponent({
-  props: {
-    cols: [String, Number],
-    size: [String, Number],
-    sm: columnWidth,
-    md: columnWidth,
-    lg: columnWidth,
-    xl: columnWidth,
-  },
-  setup(props, { slots }) {
-    return () => {
-      const width = props.cols ?? props.size
-      const classes = responsiveWidths.flatMap((breakpoint) => {
-        const value = props[breakpoint]
-        if (value === undefined || value === false) return []
-        return value === true || value === ''
-          ? [`col-${breakpoint}`]
-          : [`col-${breakpoint}-${value}`]
-      })
-      if (width !== undefined) {
-        classes.push(`col-${width}`)
-      } else if (classes.length === 0) {
-        classes.push('col')
-      }
-
-      return h('div', { class: classes }, slots.default?.())
-    }
-  },
-})
-
-const BForm = defineComponent({
-  props: { inline: Boolean },
-  setup(props, { slots }) {
-    return () =>
-      h('form', { class: { 'form-inline': props.inline } }, slots.default?.())
-  },
-})
-
-const BFormGroup = defineComponent({
+const UiFieldGroup = defineComponent({
   props: { label: String, labelFor: String },
   setup(props, { slots }) {
     return () =>
-      h('div', { class: 'form-group' }, [
+      h('div', { class: 'ui-field-group' }, [
         props.label &&
           h(
             props.labelFor ? 'label' : 'div',
@@ -166,7 +128,7 @@ const BFormGroup = defineComponent({
   },
 })
 
-const BFormCheckbox = defineComponent({
+const UiCheckbox = defineComponent({
   inheritAttrs: false,
   props: { id: String, modelValue: Boolean },
   emits: ['update:modelValue'],
@@ -175,11 +137,11 @@ const BFormCheckbox = defineComponent({
 
     return () => {
       const id = props.id ?? generatedId
-      return h('div', { class: 'custom-control custom-checkbox' }, [
+      return h('div', { class: 'ui-checkbox' }, [
         h('input', {
           ...attrs,
           id,
-          class: ['custom-control-input', attrs.class],
+          class: ['ui-checkbox-input', attrs.class],
           checked: props.modelValue,
           type: 'checkbox',
           onChange: (event: Event) =>
@@ -188,17 +150,13 @@ const BFormCheckbox = defineComponent({
               (event.target as HTMLInputElement).checked,
             ),
         }),
-        h(
-          'label',
-          { for: id, class: 'custom-control-label' },
-          slots.default?.(),
-        ),
+        h('label', { for: id, class: 'ui-checkbox-label' }, slots.default?.()),
       ])
     }
   },
 })
 
-const BFormFile = defineComponent({
+const UiFileInput = defineComponent({
   props: { modelValue: Object as PropType<File | null> },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -213,7 +171,7 @@ const BFormFile = defineComponent({
       h('input', {
         ref: input,
         type: 'file',
-        class: 'form-control-file',
+        class: 'ui-file-input',
         onChange: (event: Event) =>
           emit(
             'update:modelValue',
@@ -223,27 +181,32 @@ const BFormFile = defineComponent({
   },
 })
 
-const BInputGroup = defineComponent({
+const UiInputGroup = defineComponent({
   props: { size: String },
   setup(props, { slots }) {
     return () =>
       h(
         'div',
-        { class: ['input-group', props.size && `input-group-${props.size}`] },
+        {
+          class: [
+            'ui-input-group',
+            props.size && `ui-input-group--${props.size}`,
+          ],
+        },
         slots.default?.(),
       )
   },
 })
 
-const BInput = textControl('input')
-const BTextarea = textControl('textarea')
+const UiInput = textControl('input')
+const UiTextarea = textControl('textarea')
 
 interface SelectOption {
   value: string | number
   text: string
 }
 
-const BSelect = defineComponent({
+const UiSelect = defineComponent({
   props: {
     value: controlValue,
     modelValue: controlValue,
@@ -257,7 +220,7 @@ const BSelect = defineComponent({
       return h(
         'select',
         {
-          class: ['custom-select', props.size && `custom-select-${props.size}`],
+          class: ['ui-select', props.size && `ui-select--${props.size}`],
           onChange: (event: Event) => {
             const option =
               props.options[(event.target as HTMLSelectElement).selectedIndex]
@@ -302,8 +265,8 @@ function variantElement(
             type: tag === 'button' ? 'button' : undefined,
             class: [
               className,
-              props.variant && `${className}-${props.variant}`,
-              { 'badge-pill': props.pill },
+              props.variant && `${className}--${props.variant}`,
+              { 'ui-badge--pill': props.pill },
             ],
           },
           slots.default?.(),
@@ -312,7 +275,7 @@ function variantElement(
   })
 }
 
-const BAlert = defineComponent({
+const UiAlert = defineComponent({
   props: {
     show: Boolean,
     dismissible: Boolean,
@@ -334,9 +297,9 @@ const BAlert = defineComponent({
             {
               role: 'alert',
               class: [
-                'alert',
-                `alert-${props.variant}`,
-                { 'alert-dismissible': props.dismissible },
+                'ui-alert',
+                `ui-alert--${props.variant}`,
+                { 'ui-alert--dismissible': props.dismissible },
               ],
             },
             [
@@ -345,7 +308,7 @@ const BAlert = defineComponent({
                   'button',
                   {
                     type: 'button',
-                    class: 'close',
+                    class: 'ui-alert-close',
                     'aria-label': 'Close',
                     onClick: () => {
                       dismissed.value = true
@@ -361,14 +324,14 @@ const BAlert = defineComponent({
   },
 })
 
-const BSpinner = defineComponent({
+const UiSpinner = defineComponent({
   props: { label: String, small: Boolean },
   setup(props) {
     return () =>
       h(
         'span',
         {
-          class: ['spinner-border', { 'spinner-border-sm': props.small }],
+          class: ['ui-spinner', { 'ui-spinner--sm': props.small }],
           role: 'status',
         },
         props.label
@@ -378,22 +341,22 @@ const BSpinner = defineComponent({
   },
 })
 
-const BSkeleton = defineComponent({
+const UiSkeleton = defineComponent({
   props: { type: { type: String, default: 'text' } },
   setup(props) {
     return () =>
       h('div', {
         class: [
-          'b-skeleton',
-          `b-skeleton-${props.type}`,
-          'b-skeleton-animate-wave',
+          'ui-skeleton',
+          `ui-skeleton--${props.type}`,
+          'ui-skeleton--wave',
         ],
         'aria-hidden': 'true',
       })
   },
 })
 
-const BOverlay = defineComponent({
+const UiOverlay = defineComponent({
   props: {
     show: Boolean,
     variant: { type: String, default: 'light' },
@@ -421,21 +384,23 @@ const BOverlay = defineComponent({
     return () =>
       h(
         'div',
-        { class: 'b-overlay-wrap oz:relative', 'aria-busy': props.show },
+        { class: 'ui-overlay-wrap oz:relative', 'aria-busy': props.show },
         [
           slots.default?.(),
           props.show &&
             h(
               'div',
               {
-                class: 'b-overlay oz:absolute oz:inset-0',
+                class: 'ui-overlay oz:absolute oz:inset-0',
                 style: { zIndex: props.zIndex },
               },
               [
                 h('div', {
                   class: [
-                    `bg-${props.variant}`,
-                    props.rounded && `rounded-${props.rounded}`,
+                    'ui-overlay-backdrop',
+                    `ui-overlay-backdrop--${props.variant}`,
+                    props.rounded &&
+                      `ui-overlay-backdrop--rounded-${props.rounded}`,
                     'oz:absolute oz:inset-0',
                   ],
                   style: {
@@ -451,7 +416,7 @@ const BOverlay = defineComponent({
                     class:
                       'oz:absolute oz:inset-0 oz:flex oz:items-center oz:justify-center',
                   },
-                  slots.overlay?.() ?? h(BSpinner),
+                  slots.overlay?.() ?? h(UiSpinner),
                 ),
               ],
             ),
@@ -461,27 +426,22 @@ const BOverlay = defineComponent({
 })
 
 export const controls = {
-  BAlert,
-  BBadge: variantElement('span', 'badge', 'secondary'),
-  BButton,
-  BCol,
-  BContainer,
-  BForm,
-  BFormCheckbox,
-  BFormFile,
-  BFormGroup,
-  BFormInput: BInput,
-  BFormTextarea: BTextarea,
-  BInput,
-  BInputGroup,
-  BInputGroupAppend: element('div', 'input-group-append'),
-  BInputGroupText: element('div', 'input-group-text'),
-  BListGroup: element('div', 'list-group'),
-  BListGroupItem: variantElement('button', 'list-group-item'),
-  BOverlay,
-  BRow: element('div', 'row'),
-  BSelect,
-  BSkeleton,
-  BSpinner,
-  BTextarea,
+  UiAlert,
+  UiBadge: variantElement('span', 'ui-badge', 'secondary'),
+  UiButton,
+  UiForm,
+  UiCheckbox,
+  UiFileInput,
+  UiFieldGroup,
+  UiInput,
+  UiInputGroup,
+  UiInputAppend: element('div', 'ui-input-append'),
+  UiInputText: element('div', 'ui-input-text'),
+  UiList: element('div', 'ui-list'),
+  UiListItem: variantElement('button', 'ui-list-item'),
+  UiOverlay,
+  UiSelect,
+  UiSkeleton,
+  UiSpinner,
+  UiTextarea,
 }

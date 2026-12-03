@@ -2,7 +2,9 @@
   <!-- eslint-disable vue/multiline-html-element-content-newline -->
   <!-- eslint formatting messes with message formatting by `white-space: pre-wrap` -->
   <div class="errorbox-container">
-    <b-alert show class="errorbox mb-0" variant="danger">{{ message }}</b-alert>
+    <UiAlert show class="errorbox oz:mb-0!" variant="danger">{{
+      message
+    }}</UiAlert>
     <!-- eslint-enable vue/multiline-html-element-content-newline -->
   </div>
 </template>

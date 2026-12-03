@@ -50,7 +50,7 @@
         </span>
       </div>
       <div class="buttons-container">
-        <b-button
+        <UiButton
           class="button primary-button"
           block
           variant="primary"
@@ -58,16 +58,16 @@
           target="_blank"
         >
           {{ $t('sign_up') }}
-        </b-button>
+        </UiButton>
 
-        <b-button
+        <UiButton
           class="button secondary-button"
           variant="outline-primary"
           :href="getStartedLink"
           target="_blank"
         >
           {{ $t('get_started') }}
-        </b-button>
+        </UiButton>
       </div>
     </div>
   </ModalWindow>

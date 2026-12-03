@@ -63,14 +63,14 @@
             :link="select.option.value.link"
             @goto="$emit('goto', $event)"
           >
-            <i class="material-icons rounded-circle md-14 open-modal-button">
+            <i class="material-icons oz:rounded-[50%]! md-14 open-modal-button">
               {{ iconValue(select.option.value.link.target) }}
             </i>
           </OzmaLink>
 
           <!-- eslint-disable vue/no-v-html -->
           <span
-            v-b-tooltip.hover.d1000.right.noninteractive="{
+            v-tooltip.hover.d1000.right.noninteractive="{
               title: select.option.label,
               disabled: $isMobile,
             }"
@@ -94,21 +94,21 @@
         </button>
       </template>
       <template #qrcode-button>
-        <b-input-group-append v-if="qrcodeInput">
-          <b-button variant="outline-info" class="with-material-icon">
+        <UiInputAppend v-if="qrcodeInput">
+          <UiButton variant="outline-info" class="with-material-icon">
             <i class="material-icons qr_code" @click="openQRCodeScanner()">
               qr_code_2
             </i>
-          </b-button>
-        </b-input-group-append>
+          </UiButton>
+        </UiInputAppend>
       </template>
     </MultiSelect>
     <div
       v-else
-      class="loading-box border rounded p-1 d-flex justify-content-center align-items-center"
+      class="loading-box oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:p-1! oz:flex! oz:justify-center! oz:items-center!"
     >
       <div
-        class="spinner-border spinner-border-sm"
+        class="ui-spinner ui-spinner--sm"
         style="
           border-color: var(--cell-foregroundDarkerColor);
           border-right-color: transparent;
@@ -136,6 +136,7 @@ import type {
   ValueType,
 } from '@ozma-io/ozmadb-js/client'
 import { Debounce } from 'vue-debounce-decorator'
+import { toast } from '@/components/ui/overlays/services'
 import {
   ISelectOption,
   default as MultiSelect,
@@ -839,7 +840,7 @@ WHERE id = ANY($ids)
   }
 
   makeToast(message: string) {
-    this.$bvToast.toast(message, {
+    toast(message, {
       title: this.$t('error').toString(),
       variant: 'danger',
       solid: true,

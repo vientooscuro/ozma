@@ -15,40 +15,40 @@
 <template>
   <div class="search-wrapper">
     <transition name="resize-fade" @after-leave="showOpenButton = true">
-      <b-form v-if="showInput" inline @submit.prevent="updateInput">
-        <b-input-group size="sm" class="input-group focus-entire">
-          <b-input
+      <UiForm v-if="showInput" inline @submit.prevent="updateInput">
+        <UiInputGroup size="sm" class="ui-input-group focus-entire">
+          <UiInput
             ref="searchInput"
             :value="localFilterString"
-            class="search-input form-control with-clear-content-button"
+            class="search-input ui-input with-clear-content-button"
             :placeholder="$t('search_placeholder')"
             @update="onInput"
             @change="updateInput"
             @blur="updateInput"
             @focus="onFocus"
           />
-          <b-input-group-append>
-            <b-button
+          <UiInputAppend>
+            <UiButton
               class="button with-material-icon clear-content-button"
               :disabled="localFilterString.length === 0"
               variant="outline-secondary"
               @click.prevent="clearInput"
             >
               <i class="material-icons">clear</i>
-            </b-button>
-            <b-button
+            </UiButton>
+            <UiButton
               class="button with-material-icon"
               variant="secondary"
               @click.prevent="toggleShowInput"
             >
               <i class="material-icons">search_off</i>
-            </b-button>
-          </b-input-group-append>
-        </b-input-group>
-      </b-form>
+            </UiButton>
+          </UiInputAppend>
+        </UiInputGroup>
+      </UiForm>
     </transition>
 
-    <b-button
+    <UiButton
       v-if="showOpenButton"
       class="open-search-button button-only-icon"
       variant="light"
@@ -56,7 +56,7 @@
     >
       <span class="icon material-icons">search</span>
       <span>&#8203;</span>
-    </b-button>
+    </UiButton>
   </div>
 </template>
 
@@ -146,7 +146,7 @@ onBeforeUnmount(() => clearTimeout(updateTimer))
   --button-borderColor: transparent;
 }
 
-.input-group {
+.ui-input-group {
   border-radius: 0.5rem;
   background-color: var(--MainBackgroundColor);
 }
@@ -167,8 +167,6 @@ onBeforeUnmount(() => clearTimeout(updateTimer))
 
 .resize-fade-enter-to,
 .resize-fade-leave-from {
-  /* TODO: Currently input-group's width is 257px and it's inherits from some Bootstrap rules and it's not very good.
-             Would be cool to make it autiresizeable by text width or something like this. */
   width: 257px;
 }
 </style>

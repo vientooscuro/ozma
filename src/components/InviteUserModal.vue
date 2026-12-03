@@ -61,7 +61,7 @@
 
       <div class="form-container">
         <InputSlot
-          class="mb-3"
+          class="oz:mb-4!"
           :inline="false"
           :is-cell-edit="false"
           :label="$t('email_label').toString()"
@@ -77,7 +77,7 @@
         </InputSlot>
 
         <InputSlot
-          class="mb-3"
+          class="oz:mb-4!"
           :inline="false"
           :is-cell-edit="false"
           :label="$t('role_label').toString()"
@@ -93,10 +93,10 @@
           />
         </InputSlot>
 
-        <div class="d-flex flex-row-reverse">
-          <b-button variant="success" @click="sendInvite">
+        <div class="oz:flex! oz:flex-row-reverse!">
+          <UiButton variant="success" @click="sendInvite">
             {{ $t('send_invite') }}
-          </b-button>
+          </UiButton>
         </div>
       </div>
     </div>
@@ -106,6 +106,7 @@
 <script lang="ts">
 import { toNative, Vue, Component } from 'vue-facing-decorator'
 import { IEntityRef } from '@ozma-io/ozmadb-js/client'
+import { hideToast, toast } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 import { invitesServiceUrl, instanceName } from '@/api'
 
@@ -152,7 +153,7 @@ export class InviteUserModal extends Vue {
     }
 
     const id = randomId()
-    this.$bvToast.toast(this.$t('invite_start_description').toString(), {
+    toast(this.$t('invite_start_description').toString(), {
       title: this.$t('invite_start_title').toString(),
       noAutoHide: true,
       solid: true,
@@ -180,9 +181,9 @@ export class InviteUserModal extends Vue {
       })
 
       await waitTimeout(100)
-      this.$bvToast.hide(id)
+      hideToast(id)
       if (res.status === 200) {
-        this.$bvToast.toast(this.$t('invite_success_description').toString(), {
+        toast(this.$t('invite_success_description').toString(), {
           title: this.$t('invite_success_title').toString(),
           variant: 'success',
           solid: true,
@@ -192,8 +193,8 @@ export class InviteUserModal extends Vue {
         this.roleValue = null
       } else {
         await waitTimeout(100)
-        this.$bvToast.hide(id)
-        this.$bvToast.toast(this.$t('invite_fail_description').toString(), {
+        hideToast(id)
+        toast(this.$t('invite_fail_description').toString(), {
           title: this.$t('invite_fail_title').toString(),
           variant: 'danger',
           solid: true,
@@ -201,8 +202,8 @@ export class InviteUserModal extends Vue {
       }
     } catch (e) {
       await waitTimeout(100)
-      this.$bvToast.hide(id)
-      this.$bvToast.toast(String(e), {
+      hideToast(id)
+      toast(String(e), {
         title: this.$t('invite_fail_title').toString(),
         variant: 'danger',
         solid: true,

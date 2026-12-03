@@ -1,5 +1,5 @@
 <template>
-  <b-col :md="entry.size || 12" class="menu-item-column">
+  <UiCol :md="entry.size || 12" class="menu-item-column">
     <template v-if="'content' in entry">
       <div
         :class="[
@@ -21,10 +21,10 @@
             {{ $ustOrEmpty(entry.name) }}
           </span>
         </MenuHeading>
-        <b-row
+        <UiRow
           :class="[
             'menu_entries',
-            'no-gutters',
+            'layout-row--flush',
             { first_level_entries: level === 0 },
           ]"
         >
@@ -35,7 +35,7 @@
             :level="level + 1"
             @goto="$emit('goto', $event)"
           />
-        </b-row>
+        </UiRow>
       </div>
     </template>
     <template v-else>
@@ -59,22 +59,22 @@
         <span class="name" :title="$ustOrEmpty(entry.name)">
           {{ $ustOrEmpty(entry.name) }}
         </span>
-        <b-badge
+        <UiBadge
           v-if="entry.badge !== undefined && entry.badge.value !== undefined"
           :class="[
             badgeVariantClassName,
             'badge-local-variant',
-            $isMobile ? 'ml-auto' : 'ml-1',
+            $isMobile ? 'oz:ml-auto!' : 'oz:ml-1!',
           ]"
           :style="badgeVariantVariables"
           pill
           variant="light"
         >
           {{ entry.badge.value }}
-        </b-badge>
+        </UiBadge>
       </OzmaLink>
     </template>
-  </b-col>
+  </UiCol>
 </template>
 
 <script lang="ts">
@@ -303,7 +303,7 @@ export default toNative(MenuEntry)
 }
 
 ::v-deep {
-  .badge {
+  .ui-badge {
     background: var(--badge-backgroundColor) !important;
     color: var(--badge-foregroundColor) !important;
   }

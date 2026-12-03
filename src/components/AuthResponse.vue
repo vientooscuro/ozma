@@ -14,11 +14,11 @@
 
 <template>
   <div
-    class="loading-container h-100 p-3 d-flex flex-column justify-content-center align-items-center"
+    class="loading-container oz:h-full! oz:p-4! oz:flex! oz:flex-col! oz:justify-center! oz:items-center!"
     style="background-color: rgb(0 0 0 / 5%); cursor: wait"
   >
     <div
-      class="spinner-border"
+      class="ui-spinner"
       style="
         width: 3em;
         height: 3em;

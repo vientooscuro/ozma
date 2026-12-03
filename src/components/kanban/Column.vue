@@ -27,7 +27,7 @@
           {{ title ?? '. . .' }}
         </span>
         <span
-          v-b-tooltip.hover.d1000.noninteractive
+          v-tooltip.hover.d1000.noninteractive
           class="column_header__count"
           :title="$t('count_tooltip')"
         >

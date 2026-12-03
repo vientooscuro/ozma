@@ -1,5 +1,5 @@
 <template>
-  <b-skeleton class="placeholder" type="input" />
+  <UiSkeleton class="placeholder" type="input" />
 </template>
 
 <script lang="ts">

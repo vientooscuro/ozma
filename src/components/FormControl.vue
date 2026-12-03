@@ -278,7 +278,7 @@
         <div class="nested-menu">
           <!-- `tabindex` is required for closing tooltip on blur -->
           <label
-            v-b-tooltip.click.blur.bottom.noninteractive
+            v-tooltip.click.blur.bottom.noninteractive
             tabindex="0"
             class="input_label not-loaded"
             :title="$ustOrEmpty(usedCaption)"

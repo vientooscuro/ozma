@@ -1,5 +1,5 @@
 <template>
-  <b-col
+  <UiCol
     cols="12"
     :lg="blockContent.size"
     :class="[
@@ -25,7 +25,7 @@
         v-if="blockContent.type === 'element'"
         :element="blockContent.element"
       />
-      <b-row v-else-if="blockContent.type === 'section'">
+      <UiRow v-else-if="blockContent.type === 'section'">
         <FormGridBlock
           v-for="(subBlock, subBlockI) in blockContent.content"
           :key="subBlockI"
@@ -35,7 +35,7 @@
         >
           <slot :element="slotProps.element" />
         </FormGridBlock>
-      </b-row>
+      </UiRow>
       <template v-else-if="blockContent.type === 'section_with_sub_blocks'">
         <template v-for="(subBlock, subBlockI) in blockContent.subBlocks">
           <!-- Sub-block with card: rendered as a glass card -->
@@ -55,7 +55,7 @@
             <div v-if="subBlock.title" class="form_sub_block__title">
               {{ subBlock.title }}
             </div>
-            <b-row>
+            <UiRow>
               <FormGridBlock
                 v-for="(item, itemI) in subBlock.content"
                 :key="itemI"
@@ -65,11 +65,11 @@
               >
                 <slot :element="slotProps.element" />
               </FormGridBlock>
-            </b-row>
+            </UiRow>
           </div>
           <!-- Elements without sub-block: rendered with standard background -->
           <div v-else :key="'inline-' + subBlockI" class="form_inline_block">
-            <b-row>
+            <UiRow>
               <FormGridBlock
                 v-for="(item, itemI) in subBlock.content"
                 :key="itemI"
@@ -79,12 +79,12 @@
               >
                 <slot :element="slotProps.element" />
               </FormGridBlock>
-            </b-row>
+            </UiRow>
           </div>
         </template>
       </template>
     </div>
-  </b-col>
+  </UiCol>
 </template>
 
 <script lang="ts">
@@ -131,7 +131,7 @@ export default toNative(FormGridBlock)
     margin-bottom: 0.625rem;
   }
 
-  &.element-block.col-lg-12 ::v-deep .col-12 {
+  &.element-block.layout-col--lg-12 :deep(.layout-col--12) {
     padding: 0;
 
     .border-label {
@@ -232,7 +232,7 @@ export default toNative(FormGridBlock)
   padding: 0;
 }
 
-.row {
+.layout-row {
   margin: 0;
 }
 

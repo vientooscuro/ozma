@@ -14,7 +14,7 @@
       <ButtonItem
         v-else
         :class="[
-          'button-element text-decoration-none',
+          'button-element oz:no-underline!',
           {
             'flex-grow': button.caption,
           },

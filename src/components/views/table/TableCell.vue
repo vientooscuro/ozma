@@ -60,12 +60,12 @@
           :style="optionVariantVariables"
         >
           <OzmaLink
-            class="option-link rounded-circle"
+            class="option-link oz:rounded-[50%]!"
             :link="link"
             @goto="$emit('goto', $event)"
           >
             <span
-              class="material-icons md-14 reference-open-modal rounded-circle"
+              class="material-icons md-14 reference-open-modal oz:rounded-[50%]!"
             >
               open_in_new
             </span>

@@ -45,9 +45,9 @@
     />
 
     <div v-if="result.length > 0" class="decode-result">
-      <b-button block variant="success" @click="sendList">
+      <UiButton block variant="success" @click="sendList">
         {{ $t('paste_data') }}
-      </b-button>
+      </UiButton>
       <strong>{{ $t('scan_result') }}:</strong>
       <ol reversed>
         <li v-for="(value, i) in result.slice().reverse()" :key="i">
@@ -63,6 +63,7 @@ import { defineAsyncComponent } from 'vue'
 import { toNative, Component, Prop } from 'vue-facing-decorator'
 import type { IEntity, IEntityRef } from '@ozma-io/ozmadb-js/client'
 
+import { toast } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 import type { Link } from '@/links'
 import { linkHandler } from '@/links'
@@ -255,7 +256,7 @@ export class QRCodeScanner extends BaseEntriesView {
   }
 
   makeToast(message: string) {
-    this.$bvToast.toast(message, {
+    toast(message, {
       title: this.$t('error').toString(),
       variant: 'danger',
       solid: true,

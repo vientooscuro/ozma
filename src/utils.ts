@@ -945,7 +945,7 @@ export const getIconType = (str: string | null | undefined): IconType => {
   return isAscii(str) ? 'material' : 'emoji'
 }
 
-export const bootstrapVariants = [
+export const themeVariants = [
   'primary',
   'secondary',
   'success',
@@ -955,7 +955,7 @@ export const bootstrapVariants = [
   'light',
   'dark',
 ] as const
-export type BootstrapVariant = (typeof bootstrapVariants)[number]
+export type ThemeVariant = (typeof themeVariants)[number]
 
 export type ClipboardParseValue =
   | {

@@ -50,15 +50,15 @@
     @document-click="onPopupDocumentClick"
     @escape="visible = false"
   >
-    <div class="popper shadow">
+    <div class="popper oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!">
       <div
         class="arguments-editor"
         @keyup.enter="apply"
         @keyup.escape="updatedArguments = {}"
       >
-        <b-container fluid>
-          <b-row class="no-gutters">
-            <b-col v-for="argument in args" :key="argument.name" cols="12">
+        <UiContainer fluid>
+          <UiRow class="layout-row--flush">
+            <UiCol v-for="argument in args" :key="argument.name" cols="12">
               <FormControl
                 :value="currentArguments?.[argument.name] ?? null"
                 :is-nullable="argument.isOptional"
@@ -72,12 +72,12 @@
                 :level="0"
                 @update="updateArgument(argument, $event)"
               />
-            </b-col>
-          </b-row>
-        </b-container>
+            </UiCol>
+          </UiRow>
+        </UiContainer>
 
         <div v-if="!autoApply || canReset" class="footer">
-          <b-button
+          <UiButton
             v-if="canReset"
             block
             variant="outline-secondary"
@@ -85,8 +85,8 @@
             @click="resetToInitial"
           >
             {{ $t('reset') }}
-          </b-button>
-          <b-button
+          </UiButton>
+          <UiButton
             v-if="!autoApply"
             block
             variant="primary"
@@ -94,7 +94,7 @@
             @click="apply"
           >
             {{ $t('apply') }}
-          </b-button>
+          </UiButton>
         </div>
       </div>
     </div>
@@ -402,14 +402,12 @@ export default toNative(ArgumentEditor)
   max-height: 30rem;
   text-align: left;
 
-  .container-fluid {
+  .layout-container--fluid {
     padding: 1.25rem 0.5rem;
     overflow: auto;
 
-    ::v-deep .row > .col-12 {
-      &:not(:last-child) {
-        margin-bottom: 0.75rem;
-      }
+    :deep(.layout-row > .layout-col--12:not(:last-child)) {
+      margin-bottom: 0.75rem;
     }
   }
 }
