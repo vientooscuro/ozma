@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     # Without query statistics every "what is slow?" question is guesswork.
     # The library has to be preloaded at startup; the extension itself is created
     # per database.
