@@ -22,7 +22,7 @@
     @document-click="onDocumentClick"
     @escape="onDocumentClick"
   >
-    <div class="popper shadow">
+    <div class="popper oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!">
       <ButtonList
         :buttons="button.buttons"
         @button-click="onInnerButtonClick"
@@ -86,7 +86,7 @@ export default toNative(ButtonsPanel)
   border-radius: 0.5rem;
 }
 
-.list-group {
+.ui-list {
   max-height: 60vh;
   overflow-y: auto;
 }

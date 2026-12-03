@@ -1,5 +1,6 @@
 import { IActionRef } from '@ozma-io/ozmadb-js/client'
 import { z } from 'zod'
+import { hideToast, toast } from '@/components/ui/overlays/services'
 import { eventBus } from '@/eventBus'
 
 import { app } from '@/main'
@@ -458,7 +459,7 @@ export const linkHandler = (
     const { template, filename, args } = link
     handler = async () => {
       if (documentGeneratorUrl === undefined) {
-        app.$bvToast.toast(i18n.t('no_generator'), {
+        toast(i18n.t('no_generator'), {
           title: i18n.t('generation_start_title'),
           solid: true,
         })
@@ -475,7 +476,7 @@ export const linkHandler = (
       ).toString()
 
       const id = randomId()
-      app.$bvToast.toast(i18n.t('generation_start_description'), {
+      toast(i18n.t('generation_start_description'), {
         title: i18n.t('generation_start_title'),
         noAutoHide: true,
         solid: true,
@@ -503,7 +504,7 @@ export const linkHandler = (
             body && typeof body === 'object' && 'message' in body
               ? String(body.message)
               : res.statusText || 'Request failed'
-          app.$bvToast.toast(message, {
+          toast(message, {
             title: i18n.t('generation_fail'),
             variant: 'danger',
             solid: true,
@@ -511,7 +512,7 @@ export const linkHandler = (
           })
         }
       } catch (e) {
-        app.$bvToast.toast(String(e), {
+        toast(String(e), {
           title: i18n.t('generation_fail'),
           variant: 'danger',
           solid: true,
@@ -520,14 +521,14 @@ export const linkHandler = (
       } finally {
         // Don't know why it's needed there, but without it toast won't close.
         await waitTimeout(100)
-        app.$bvToast.hide(id)
+        hideToast(id)
       }
     }
   } else if (link.type === 'toast') {
     const { message, title, variant, noAutoHide } = link
     const nextHandler = link.next ? linkHandler(link.next, params) : null
     handler = async () => {
-      app.$bvToast.toast(app.$ustOrEmpty(message), {
+      toast(app.$ustOrEmpty(message), {
         title: app.$ustOrEmpty(title),
         variant,
         solid: true,

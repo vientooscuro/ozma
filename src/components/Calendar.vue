@@ -51,8 +51,8 @@
       <template #reference>
         <div class="calendar_container" @click="openPopup">
           <div class="main-input">
-            <b-input-group class="focus-entire">
-              <b-input
+            <UiInputGroup class="focus-entire">
+              <UiInput
                 ref="control"
                 type="text"
                 class="calendar-input"
@@ -65,20 +65,22 @@
                 @focus="onInputFocus"
                 @blur.prevent
               />
-              <b-input-group-append>
-                <b-input-group-text
+              <UiInputAppend>
+                <UiInputText
                   class="with-material-icon calendar-icon"
                   :style="{ backgroundColor }"
                 >
                   <i class="material-icons">event</i>
-                </b-input-group-text>
-              </b-input-group-append>
-            </b-input-group>
+                </UiInputText>
+              </UiInputAppend>
+            </UiInputGroup>
           </div>
         </div>
       </template>
 
-      <div class="popper calendar-popper border rounded overflow-hidden shadow">
+      <div
+        class="popper calendar-popper oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:overflow-hidden! oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!"
+      >
         <div class="popper-inner">
           <div class="days">
             <div v-if="!required" class="clear-button-wrapper">
@@ -91,14 +93,14 @@
                 ]"
                 @click="selectValue(null)"
               >
-                <span class="material-icons md-18 mr-1">clear</span>
+                <span class="material-icons md-18 oz:mr-1!">clear</span>
                 {{ $t('clear') }}
               </button>
             </div>
 
             <DatePicker :value="dateValue" @update:value="onDatePicked" />
             <button class="today material-button" @click="setDateToday($event)">
-              <span class="material-icons md-18 mr-1">today</span>
+              <span class="material-icons md-18 oz:mr-1!">today</span>
               {{ $t('today').toString() }}
             </button>
           </div>
@@ -407,11 +409,11 @@ export default toNative(Calendar)
   background-color: var(--cell-backgroundColor);
   color: var(--cell-foregroundColor);
 
-  :deep(.form-control) {
+  :deep(.ui-input) {
     border-radius: 0.5rem 0 0 0.5rem;
     background-color: var(--cell-backgroundColor);
   }
-  :deep(.input-group-text) {
+  :deep(.ui-input-text) {
     border-radius: 0 0.5rem 0.5rem 0;
     background-color: var(--cell-backgroundColor);
   }

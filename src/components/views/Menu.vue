@@ -25,13 +25,13 @@
       { menu_container__centered: isCentered, 'is-mobile': $isMobile },
     ]"
   >
-    <b-container class="menu-b-container">
-      <b-row :class="[{ 'justify-content-center': isCentered }]">
-        <b-col v-if="typeof entriesOrError === 'string'" cols="12">
+    <UiContainer class="menu-b-container">
+      <UiRow :class="[{ 'oz:justify-center!': isCentered }]">
+        <UiCol v-if="typeof entriesOrError === 'string'" cols="12">
           <span>
             {{ entriesOrError }}
           </span>
-        </b-col>
+        </UiCol>
         <MenuEntry
           v-for="(entry, index) in entriesOrError"
           v-else
@@ -39,8 +39,8 @@
           :entry="entry"
           @goto="$emit('goto', $event)"
         />
-      </b-row>
-    </b-container>
+      </UiRow>
+    </UiContainer>
   </div>
 </template>
 
@@ -51,7 +51,7 @@ import * as R from 'ramda'
 import { tryDicts, mapMaybe } from '@/utils'
 import {
   colorVariantFromAttribute,
-  bootstrapVariantAttribute,
+  themeVariantAttribute,
 } from '@/utils_colors'
 import { UserView } from '@/components'
 import BaseUserView, {
@@ -148,7 +148,7 @@ export class UserViewMenu extends BaseUserView<
           value: badgeRaw.value,
           variant: colorVariantFromAttribute(
             badgeRaw?.variant,
-            bootstrapVariantAttribute('danger'),
+            themeVariantAttribute('danger'),
           ),
         }
       }
@@ -267,7 +267,7 @@ export default toNative(UserViewMenu)
   &.is-mobile {
     padding: 2rem 1rem 0 1rem;
 
-    :deep(.row) {
+    :deep(.layout-row) {
       margin: 0;
     }
   }
@@ -281,17 +281,17 @@ export default toNative(UserViewMenu)
   width: 100%;
   height: 100%;
 
-  :deep(.container) {
+  :deep(.layout-container) {
     margin: auto 0;
   }
 }
 
 .menu-b-container {
   padding: 0%;
-  max-width: 100%; /* `container fluid` work bad */
+  max-width: 100%;
 }
 
-.row {
+.layout-row {
   display: flex;
   flex-wrap: wrap;
 }

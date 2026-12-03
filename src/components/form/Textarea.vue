@@ -31,7 +31,7 @@
       },
     ]"
   >
-    <b-form-textarea
+    <UiTextarea
       :id="inputName"
       ref="control"
       class="textarea-field"
@@ -166,7 +166,7 @@ export default toNative(Textarea)
 }
 
 .textarea-container {
-  &.custom-height > textarea.form-control {
+  &.custom-height > textarea.ui-input {
     max-height: 100%;
   }
 

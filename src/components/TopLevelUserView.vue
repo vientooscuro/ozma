@@ -144,7 +144,7 @@
       <transition name="fade-2">
         <button
           v-if="canClearUnsavedChanges"
-          v-b-tooltip.hover.d1000.right.noninteractive="{
+          v-tooltip.hover.d1000.right.noninteractive="{
             title: $t('clear_changes').toString(),
             disabled: $isMobile,
           }"
@@ -158,7 +158,7 @@
       <transition name="fade-2">
         <button
           v-if="errors.length > 0"
-          v-b-tooltip.hover.d1000.right.noninteractive="{
+          v-tooltip.hover.d1000.right.noninteractive="{
             title: $t('show_errors').toString(),
             disabled: $isMobile,
           }"
@@ -174,12 +174,12 @@
           v-if="(autoSaveInProgress || savingInProgress) && errors.length === 0"
           class="save-cluster-button saving-indicator"
         >
-          <div class="spinner-border saving-indicator-spinner" />
+          <div class="ui-spinner saving-indicator-spinner" />
         </div>
-        <div v-else-if="isLoading" class="spinner-border loading-spinner" />
+        <div v-else-if="isLoading" class="ui-spinner loading-spinner" />
         <div v-else-if="!changes.isEmpty">
           <button
-            v-b-tooltip.hover.d1000.right.noninteractive="{
+            v-tooltip.hover.d1000.right.noninteractive="{
               title: $t('save').toString(),
               disabled: $isMobile,
             }"
@@ -193,7 +193,7 @@
 
       <div
         v-if="allowBusinessMode && !settingsPending && developmentModeEnabled"
-        v-b-tooltip.hover.d1000.right.noninteractive="{
+        v-tooltip.hover.d1000.right.noninteractive="{
           title: $t('development_mode_indicator').toString(),
         }"
         class="development-mode-indicator"
@@ -213,6 +213,7 @@
 <script lang="ts">
 import type { RouteLocationNormalizedLoaded as Route } from 'vue-router'
 import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
+import { confirm, hideToast, toast } from '@/components/ui/overlays/services'
 import { eventBus } from '@/eventBus'
 import { namespace } from '@/state/decorators'
 
@@ -468,9 +469,9 @@ export class TopLevelUserView extends Vue {
   }
 
   makeErrorToast() {
-    this.$bvToast.hide()
+    hideToast()
     this.errors.forEach((error) => {
-      this.$bvToast.toast(error.toString(), {
+      toast(error.toString(), {
         title: this.$t('error').toString(),
         variant: 'danger',
         solid: true,
@@ -493,7 +494,7 @@ export class TopLevelUserView extends Vue {
        screen, so only an actual path change clears them. */
     const { path } = this.$route
     if (this.lastRoutePath !== null && this.lastRoutePath !== path) {
-      this.$bvToast.hide()
+      hideToast()
     }
     this.lastRoutePath = path
 
@@ -536,15 +537,15 @@ export class TopLevelUserView extends Vue {
 
   async resetChanges() {
     try {
-      const confirmed = await this.$bvModal.msgBoxConfirm(
+      const confirmed = await confirm(
         this.$t('clear_changes_confirm').toString(),
         {
           okTitle: this.$t('clear_changes_ok').toString(),
           cancelTitle: this.$t('cancel').toString(),
           okVariant: 'danger',
           cancelVariant: 'outline-secondary',
-          modalClass: 'glass-confirm-modal',
-          dialogClass: 'glass-confirm-dialog',
+          frameClass: 'glass-confirm-modal',
+          shellClass: 'glass-confirm-dialog',
           contentClass: 'glass-confirm-content',
           bodyClass: 'glass-confirm-body',
           footerClass: 'glass-confirm-footer',
@@ -557,7 +558,7 @@ export class TopLevelUserView extends Vue {
     }
     await this.clearChanges()
     this.resetErrors()
-    this.$bvToast.hide()
+    hideToast()
   }
 
   private async saveChanges(): Promise<CombinedTransactionResult[]> {
@@ -586,7 +587,7 @@ export class TopLevelUserView extends Vue {
     this.savingInProgress = false
 
     if (this.errors.length === 0) {
-      this.$bvToast.hide()
+      hideToast()
     }
   }
 

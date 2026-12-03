@@ -174,7 +174,9 @@
           @document-click="closeCellContextMenu"
           @escape="closeCellContextMenu"
         >
-          <div class="popper border rounded overflow-hidden shadow">
+          <div
+            class="popper oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:overflow-hidden! oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!"
+          >
             <div class="context-menu-wrapper">
               <ButtonList
                 :buttons="cellContextMenu.buttons"
@@ -202,7 +204,9 @@
           @document-click="closeColumnContextMenu"
           @escape="closeColumnContextMenu"
         >
-          <div class="popper border rounded overflow-hidden shadow">
+          <div
+            class="popper oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:overflow-hidden! oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!"
+          >
             <div class="context-menu-wrapper">
               <ButtonList
                 :buttons="columnContextMenu.buttons"
@@ -473,9 +477,9 @@
             class="pagination-wrapper"
           >
             <div class="pagination">
-              <b-spinner
+              <UiSpinner
                 v-if="uv.extra.lazyLoad.pagination.loading"
-                class="mr-1"
+                class="oz:mr-1!"
                 small
                 label="Next page is loading"
               />
@@ -486,7 +490,7 @@
                 <div class="select-label">
                   {{ $t('pagination_select').toString() }}:
                 </div>
-                <b-select
+                <UiSelect
                   class="page-select"
                   :value="uv.extra.lazyLoad.pagination.perPage"
                   :options="pageSizes"
@@ -558,6 +562,7 @@ import {
   IEntityRef,
   AttributeName,
 } from '@ozma-io/ozmadb-js/client'
+import { alert, toast } from '@/components/ui/overlays/services'
 import InfiniteLoading, {
   type StateChanger,
   type InfiniteLoader,
@@ -2934,7 +2939,7 @@ export class UserViewTable extends BaseUserView<
       const serialized = this.cellVisualPositionsToSerializedTable(positions2D)
       event.clipboardData?.setData('text/html', serialized)
     } else {
-      this.$bvToast.toast(this.$t('non_rectangular_copy').toString(), {
+      toast(this.$t('non_rectangular_copy').toString(), {
         title: this.$t('copy_error').toString(),
         variant: 'warning',
         solid: true,
@@ -2961,7 +2966,7 @@ export class UserViewTable extends BaseUserView<
       this.uv.attributes[name]
     if (!value.value.info?.field || getCellAttr('soft_disabled')) {
       if (throwToastOnReadOnly) {
-        this.$bvToast.toast(this.$t('read_only_cell').toString(), {
+        toast(this.$t('read_only_cell').toString(), {
           title: this.$t('edit_error').toString(),
           variant: 'danger',
           solid: true,
@@ -3011,7 +3016,7 @@ export class UserViewTable extends BaseUserView<
       // FIXME TODO: If `fieldType` is `reference`, how to pass pun? Otherwise it's asks backend for every pasting, which sucks.
       await this.updateValue(ref, punOrValue)
     } else if (fieldType === 'reference') {
-      this.$bvToast.toast(this.$t('paste_no_referencefield_data').toString(), {
+      toast(this.$t('paste_no_referencefield_data').toString(), {
         title: this.$t('paste_error').toString(),
         variant: 'danger',
         solid: true,
@@ -3042,14 +3047,11 @@ export class UserViewTable extends BaseUserView<
         if (cellIndex < row.length - 1) {
           const edgeReached = !this.moveCursor('right')
           if (edgeReached) {
-            this.$bvToast.toast(
-              this.$t('paste_error_too_many_columns').toString(),
-              {
-                title: this.$t('paste_error').toString(),
-                variant: 'danger',
-                solid: true,
-              },
-            )
+            toast(this.$t('paste_error_too_many_columns').toString(), {
+              title: this.$t('paste_error').toString(),
+              variant: 'danger',
+              solid: true,
+            })
             return
           }
           counter++
@@ -3861,13 +3863,10 @@ export class UserViewTable extends BaseUserView<
         caption: this.$t('cut').toString() + ' (Ctrl+X)',
         variant: defaultVariantAttribute,
         callback: () => {
-          void this.$bvModal.msgBoxOk(
-            this.$t('contextmenu_cut_tooltip').toString(),
-            {
-              okTitle: this.$t('ok').toString(),
-              centered: true,
-            },
-          )
+          void alert(this.$t('contextmenu_cut_tooltip').toString(), {
+            okTitle: this.$t('ok').toString(),
+            centered: true,
+          })
         },
       },
       {
@@ -3876,13 +3875,10 @@ export class UserViewTable extends BaseUserView<
         caption: this.$t('copy').toString() + ' (Ctrl+C)',
         variant: defaultVariantAttribute,
         callback: () => {
-          void this.$bvModal.msgBoxOk(
-            this.$t('contextmenu_copy_tooltip').toString(),
-            {
-              okTitle: this.$t('ok').toString(),
-              centered: true,
-            },
-          )
+          void alert(this.$t('contextmenu_copy_tooltip').toString(), {
+            okTitle: this.$t('ok').toString(),
+            centered: true,
+          })
         },
       },
       {
@@ -3891,13 +3887,10 @@ export class UserViewTable extends BaseUserView<
         caption: this.$t('paste').toString() + ' (Ctrl+V)',
         variant: defaultVariantAttribute,
         callback: () => {
-          void this.$bvModal.msgBoxOk(
-            this.$t('contextmenu_paste_tooltip').toString(),
-            {
-              okTitle: this.$t('ok').toString(),
-              centered: true,
-            },
-          )
+          void alert(this.$t('contextmenu_paste_tooltip').toString(), {
+            okTitle: this.$t('ok').toString(),
+            centered: true,
+          })
         },
       },
     ]

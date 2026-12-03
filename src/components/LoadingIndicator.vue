@@ -91,7 +91,7 @@ export default toNative(LoadingIndicator)
       padding: 0 15px !important; /* Mimic `.col` paddings */
     }
 
-    .spinner-border {
+    .ui-spinner {
       opacity: 0;
       transition: opacity 0.05s;
     }

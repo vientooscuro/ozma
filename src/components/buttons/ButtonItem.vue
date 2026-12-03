@@ -25,7 +25,7 @@
     class="ozmalink-wrapper"
     @click.capture="onClickLocationCapture"
   >
-    <router-link class="text-decoration-none" :to="button.location">
+    <router-link class="oz:no-underline!" :to="button.location">
       <ButtonView
         :button="button"
         :list-item="listItem"
@@ -67,7 +67,7 @@
 
   <label
     v-else-if="button.type === 'upload-file'"
-    class="m-0"
+    class="oz:m-0!"
     @click.capture="onClickUploadLabel"
   >
     <ButtonView
@@ -79,7 +79,7 @@
     <input
       ref="fileInput"
       v-visible="false"
-      class="position-fixed"
+      class="oz:fixed!"
       type="file"
       @change="
         uploadFile($event.currentTarget as HTMLInputElement, button.uploadFile)
@@ -98,8 +98,11 @@
 
 <script lang="ts">
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
-import type { BvMsgBoxOptions } from '@/components/ui/bootstrap'
 
+import {
+  confirm as requestConfirmation,
+  type DialogOptions,
+} from '@/components/ui/overlays/services'
 import ButtonView from '@/components/buttons/ButtonView.vue'
 import type { Button, IButtonConfirm } from '@/components/buttons/buttons'
 import type { UserString } from '@/state/translations'
@@ -138,15 +141,15 @@ export class ButtonItem extends Vue {
       ust(confirm.message) ||
       ust(confirm.title) ||
       this.$t('confirm_default_title').toString()
-    const opts: BvMsgBoxOptions = {
+    const opts: DialogOptions = {
       title: ust(confirm.title) || this.$t('confirm_default_title').toString(),
       okTitle: ust(confirm.okTitle) || this.$t('confirm_default_ok').toString(),
       cancelTitle:
         ust(confirm.cancelTitle) ||
         this.$t('confirm_default_cancel').toString(),
       centered: true,
-      modalClass: 'glass-confirm-modal',
-      dialogClass: 'glass-confirm-dialog',
+      frameClass: 'glass-confirm-modal',
+      shellClass: 'glass-confirm-dialog',
       contentClass: 'glass-confirm-content',
       bodyClass: 'glass-confirm-body',
       footerClass: 'glass-confirm-footer',
@@ -158,7 +161,7 @@ export class ButtonItem extends Vue {
       opts.cancelVariant = confirm.cancelVariant.className
     }
     try {
-      const ok = await this.$bvModal.msgBoxConfirm(message, opts)
+      const ok = await requestConfirmation(message, opts)
       return ok === true
     } catch {
       return false

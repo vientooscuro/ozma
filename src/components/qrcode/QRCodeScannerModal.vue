@@ -12,7 +12,7 @@
   }
 </i18n>
 <template>
-  <b-modal ref="modal" hide-footer :title="$t('qrcode_scanner')">
+  <UiDialog ref="modal" hide-footer :title="$t('qrcode_scanner')">
     <QRCodeScanner
       :multi-scan="multiScan"
       :text-input="textInput"
@@ -23,7 +23,7 @@
       @select="onSelect"
       @before-handler="onBeforeHandler"
     />
-  </b-modal>
+  </UiDialog>
 </template>
 
 <script lang="ts">

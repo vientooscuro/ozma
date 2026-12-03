@@ -33,7 +33,7 @@
       <ModalPortalTarget name="tabbed-modal" multiple />
 
       <div id="ozma-modal-container" />
-      <BootstrapOverlays />
+      <AppOverlays />
 
       <ReadonlyDemoInstanceModal
         v-if="isReadonlyDemoInstance"
@@ -67,8 +67,9 @@ import { defineAsyncComponent } from 'vue'
 import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
 import { IViewExprResult } from '@ozma-io/ozmadb-js/client'
 import moment from 'moment'
+import { hideToast } from '@/components/ui/overlays/services'
 import { namespace, Action } from '@/state/decorators'
-import { BootstrapOverlays } from '@/components/ui/bootstrap'
+import { AppOverlays } from '@/components/ui/overlays'
 
 // TODO: import all languages from instance settings
 import 'moment/locale/es'
@@ -83,7 +84,7 @@ import ModalPortalTarget from '@/components/modal/ModalPortalTarget'
 import { ErrorKey } from '@/state/errors'
 import {
   colorVariantsToCssRules,
-  bootstrapColorVariants,
+  themeColorVariants,
   colorVariantFromRaw,
   transparentVariant,
   IThemeRef,
@@ -111,7 +112,7 @@ import { setHeadMeta, setHeadLink } from '@/elements'
 @Component({
   components: {
     ModalPortalTarget,
-    BootstrapOverlays,
+    AppOverlays,
     InviteUserModal,
     ButtonsPanel,
     ReadonlyDemoInstanceModal: defineAsyncComponent(
@@ -285,7 +286,7 @@ export class App extends Vue {
   }
 
   private closeAllToasts() {
-    this.$bvToast.hide()
+    hideToast()
   }
 
   private showSelectionPanel(args: ISelectionPanelArgs) {
@@ -390,7 +391,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
    *    Static ones are defined in system table ozma.color_variants, custom ones are defined right in attributes.
    * 3. Variants are bound to specific color theme.
    *    We have two "magic" themes, "ligth" and "dark", and custom ones can be created.
-   * 4. We have hard-coded variants with colors from Bootstrap-variants and some others not so hard-coded, like "interfaceButton".
+   * 4. We have hard-coded variants with colors from built-in theme variants and some others not so hard-coded, like "interfaceButton".
    *    For example, variant "default" is used for almost everything if not otherwise specified.
    * 5. After loading tables with themes and variants we generate text of CSS-stylesheet (yep) with class for each variant for current theme.
    *    Each class (with names like `.default-variant`) contains CSS-variable definition for each color in variant with format `--{color name}Color`, like `--backgroundColor`.
@@ -463,7 +464,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       ctaButton,
     }
     const colorVariants = {
-      ...bootstrapColorVariants,
+      ...themeColorVariants,
       ...defaultColorVariants,
       ...currentTheme?.colorVariants,
     }

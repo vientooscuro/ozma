@@ -23,22 +23,22 @@
     <Errorbox v-if="errors" :message="errors" />
     <template v-else>
       <div v-if="messageIndex" class="input-container">
-        <b-input-group>
-          <b-textarea
+        <UiInputGroup>
+          <UiTextarea
             v-model="message"
             class="cell-variant cell-local-variant textarea"
             @keypress.ctrl.enter.stop="sendMessage"
           />
-          <b-input-group-append>
-            <b-button
+          <UiInputAppend>
+            <UiButton
               variant="primary"
               :disabled="message.length === 0"
               @click="sendMessage"
             >
               {{ $t('send') }}
-            </b-button>
-          </b-input-group-append>
-        </b-input-group>
+            </UiButton>
+          </UiInputAppend>
+        </UiInputGroup>
       </div>
 
       <transition-group tag="ul" class="timeline" name="fade-1">

@@ -12,7 +12,7 @@ import FunDBAPI, {
 } from '@ozma-io/ozmadb-js/client'
 import * as R from 'ramda'
 
-import { app } from '@/main'
+import { toast } from '@/components/ui/overlays/services'
 import {
   IRef,
   NeverError,
@@ -711,7 +711,7 @@ const fetchEntriesByOptionsViewByIds = async (
 
 const showNotFoundIdsError = (notFoundIds: number[]) => {
   const message = `${i18n.t('not_found')}: ${notFoundIds}`
-  app.$bvToast.toast(message, {
+  toast(message, {
     title: i18n.t('not_all_values_found_in_options'),
     variant: 'danger',
     solid: true,

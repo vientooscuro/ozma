@@ -53,14 +53,14 @@
     @document-click="visible = false"
     @escape="visible = false"
   >
-    <div class="popper shadow">
+    <div class="popper oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!">
       <div class="sort-editor">
         <div class="sort-editor-body">
           <div class="sort-field">
             <label class="sort-label">{{ $t('column') }}</label>
             <select
               v-model="selectedColumn"
-              class="sort-select form-control form-control-sm"
+              class="sort-select ui-input ui-input--sm"
               @change="onColumnChange"
             >
               <option :value="null">{{ $t('no_sort') }}</option>
@@ -77,7 +77,7 @@
             <label class="sort-label">{{ $t('direction') }}</label>
             <select
               v-model="selectedAsc"
-              class="sort-select form-control form-control-sm"
+              class="sort-select ui-input ui-input--sm"
               @change="onAscChange"
             >
               <option :value="true">{{ $t('asc') }}</option>
@@ -86,9 +86,9 @@
           </div>
         </div>
         <div class="footer">
-          <b-button variant="outline-secondary" size="sm" @click="reset">
+          <UiButton variant="outline-secondary" size="sm" @click="reset">
             {{ $t('reset') }}
-          </b-button>
+          </UiButton>
         </div>
       </div>
     </div>

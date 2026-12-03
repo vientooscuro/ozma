@@ -1,7 +1,12 @@
 <template>
   <div
     ref="cellEdit"
-    :class="['cell-variant', 'cell-local-variant', 'table-cell-edit', 'border']"
+    :class="[
+      'cell-variant',
+      'cell-local-variant',
+      'table-cell-edit',
+      'oz:[border:1px_solid_var(--MainBorderColor)]!',
+    ]"
     :style="{
       top: `${renderedCellCoords.y}px`,
       left: `${renderedCellCoords.x}px`,

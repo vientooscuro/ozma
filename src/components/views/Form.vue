@@ -44,9 +44,8 @@
       :message="$t('item_not_found')"
     />
     <template v-else>
-      <b-modal
+      <UiDialog
         :id="$id('confirmDelete')"
-        lazy
         centered
         ok-variant="danger"
         :ok-title="$t('ok')"
@@ -55,16 +54,16 @@
         @hidden="toBeDeletedRef = null"
       >
         {{ $t('delete_confirmation') }}
-      </b-modal>
+      </UiDialog>
 
       <div v-if="showPagination" class="pagination-wrapper">
         <div class="pagination">
-          <b-spinner
+          <UiSpinner
             v-if="
               uv.extra.lazyLoad.type === 'pagination' &&
               uv.extra.lazyLoad.pagination.loading
             "
-            class="mr-1"
+            class="oz:mr-1!"
             small
             label="Next page is loading"
           />
@@ -121,7 +120,11 @@
         <FormEntry
           v-for="rowI in shownRowPositions"
           :key="rowI"
-          :class="shownRowPositions.length > 1 ? 'border-bottom p-3' : ''"
+          :class="
+            shownRowPositions.length > 1
+              ? 'oz:[border-bottom:1px_solid_var(--MainBorderColor)]! oz:p-4!'
+              : ''
+          "
           :uv="uv"
           :blocks="gridBlocks"
           :row="uv.rows[rowI]"
@@ -163,16 +166,14 @@
 <script lang="ts">
 import { toNative, Component, Watch } from 'vue-facing-decorator'
 import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
+import { showDialog } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 import InfiniteLoading, {
   type StateChanger,
 } from '@/components/common/InfiniteLoading.vue'
 
 import { tryDicts, mapMaybe } from '@/utils'
-import {
-  interfaceButtonVariant,
-  bootstrapVariantAttribute,
-} from '@/utils_colors'
+import { interfaceButtonVariant, themeVariantAttribute } from '@/utils_colors'
 import { UserView } from '@/components'
 import Errorbox from '@/components/Errorbox.vue'
 import BaseUserView, {
@@ -996,7 +997,7 @@ export class UserViewForm extends BaseUserView<
         icon: 'delete_outline',
         caption: this.$t('delete').toString(),
         callback: () => this.confirmDelete(deleteRef.ref),
-        variant: bootstrapVariantAttribute('danger'),
+        variant: themeVariantAttribute('danger'),
         type: 'callback',
       })
     }
@@ -1005,7 +1006,7 @@ export class UserViewForm extends BaseUserView<
 
   confirmDelete(ref: RowRef) {
     this.toBeDeletedRef = ref
-    this.$bvModal.show(this.$id('confirmDelete'))
+    showDialog(this.$id('confirmDelete'))
   }
 
   deleteRowAndSignal() {
@@ -1174,13 +1175,12 @@ export default toNative(UserViewForm)
     overflow: hidden;
 
     :deep(.first_level_grid_block),
-    :deep(.first_level_grid_block > .row),
-    :deep(.first_level_grid_block > .row > .col),
-    :deep(.first_level_grid_block > .row > [class*='col-']),
+    :deep(.first_level_grid_block > .layout-row),
+    :deep(.first_level_grid_block > .layout-row > .layout-col),
     :deep(.element-block),
-    :deep(.element-block > div),
-    :deep(.element-block > div > span),
-    :deep(.element-block > div > span > div),
+    :deep(.element-block) > div,
+    :deep(.element-block) > div > span,
+    :deep(.element-block) > div > span > div,
     :deep(.row-override),
     :deep(.input_container),
     :deep(.input-slot),
@@ -1193,13 +1193,13 @@ export default toNative(UserViewForm)
       display: none;
     }
 
-    :deep(.container-fluid),
+    :deep(.layout-container--fluid),
     :deep(.form_container),
     :deep(.form-entry),
-    :deep(.no-gutters),
-    :deep(.no-gutters > .col),
-    :deep(.form_container > .row),
-    :deep(.form_container > .row > [class*='col-']) {
+    :deep(.layout-row--flush),
+    :deep(.layout-row--flush > .layout-col--grow),
+    :deep(.form_container > .layout-row),
+    :deep(.form_container > .layout-row > .layout-col) {
       height: 100%;
     }
   }

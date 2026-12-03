@@ -43,68 +43,64 @@
 </i18n>
 
 <template>
-  <b-container class="mt-5">
-    <b-row>
-      <b-col cols="12" md="6">
+  <UiContainer class="oz:mt-12!">
+    <UiRow>
+      <UiCol cols="12" md="6">
         <h4>{{ $t('save_schema') }}</h4>
 
-        <b-form-group
+        <UiFieldGroup
           id="schema-name-group"
           :label="$t('schema_name').toString()"
           label-for="schema-name"
         >
-          <b-input id="schema-name" v-model="schema" />
-        </b-form-group>
+          <UiInput id="schema-name" v-model="schema" />
+        </UiFieldGroup>
 
-        <b-form-checkbox
+        <UiCheckbox
           id="skip-preloaded"
           v-model="skipPreloaded"
           name="skip-preloaded"
         >
           {{ $t('skip_preloaded') }}
-        </b-form-checkbox>
+        </UiCheckbox>
 
-        <div class="d-flex flex-row-reverse mb-3">
-          <b-button variant="success" @click="saveSchema">
+        <div class="oz:flex! oz:flex-row-reverse! oz:mb-4!">
+          <UiButton variant="success" @click="saveSchema">
             {{ $t('save') }}
-          </b-button>
+          </UiButton>
         </div>
-      </b-col>
+      </UiCol>
 
-      <b-col cols="12" md="6">
+      <UiCol cols="12" md="6">
         <h4>{{ $t('restore_schema') }}</h4>
 
-        <b-form-group
+        <UiFieldGroup
           :label="$t('from_file').toString()"
           label-for="schema-file"
         >
-          <b-form-file id="schema-file" v-model="fileForRestore" />
-        </b-form-group>
+          <UiFileInput id="schema-file" v-model="fileForRestore" />
+        </UiFieldGroup>
 
-        <b-form-checkbox
-          id="drop-others"
-          v-model="dropOthers"
-          name="drop-others"
-        >
+        <UiCheckbox id="drop-others" v-model="dropOthers" name="drop-others">
           {{ $t('drop_others') }}
-        </b-form-checkbox>
+        </UiCheckbox>
 
-        <b-form-checkbox
+        <UiCheckbox
           id="force-allow-broken"
           v-model="forceAllowBroken"
           name="force-allow-broken"
         >
           {{ $t('force_allow_broken') }}
-        </b-form-checkbox>
+        </UiCheckbox>
 
-        <div class="d-flex flex-row-reverse mb-3">
-          <b-button variant="success" @click="restoreSchemas">
+        <div class="oz:flex! oz:flex-row-reverse! oz:mb-4!">
+          <UiButton variant="success" @click="restoreSchemas">
             {{ $t('restore') }}
-          </b-button>
+          </UiButton>
         </div>
-      </b-col>
-    </b-row>
-  </b-container>
+      </UiCol>
+    </UiRow>
+  </UiContainer>
 </template>
 
 <script lang="ts">
@@ -113,6 +109,7 @@ import type {
   IRestoreSchemasOptions,
   ISaveSchemasOptions,
 } from '@ozma-io/ozmadb-js/client'
+import { toast } from '@/components/ui/overlays/services'
 import { Action } from '@/state/decorators'
 import type { ICallApi } from '@/state/auth'
 
@@ -154,13 +151,13 @@ export class SaveRestoreSchema extends Vue {
         URL.revokeObjectURL(url)
       }
 
-      this.$bvToast.toast(this.$t('success').toString(), {
+      toast(this.$t('success').toString(), {
         variant: 'success',
         solid: true,
         autoHideDelay: 2500,
       })
     } catch (e) {
-      this.$bvToast.toast(String(e), {
+      toast(String(e), {
         title: this.$t('error').toString(),
         variant: 'danger',
         solid: true,
@@ -182,13 +179,13 @@ export class SaveRestoreSchema extends Vue {
         func: (api) => api.restoreSchemas(this.fileForRestore!, opts),
       })
 
-      this.$bvToast.toast(this.$t('success').toString(), {
+      toast(this.$t('success').toString(), {
         variant: 'success',
         solid: true,
         autoHideDelay: 2500,
       })
     } catch (e) {
-      this.$bvToast.toast(String(e), {
+      toast(String(e), {
         title: this.$t('error').toString(),
         variant: 'danger',
         solid: true,

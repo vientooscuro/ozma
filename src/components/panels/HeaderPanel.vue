@@ -10,7 +10,7 @@
     ]"
   >
     <div class="first-row">
-      <div class="left-part d-flex align-items-center">
+      <div class="left-part oz:flex! oz:items-center!">
         <div v-if="$slots['left-slot']" class="left-slot">
           <slot name="left-slot" />
         </div>
@@ -19,7 +19,7 @@
           <!-- `tabindex` is required for closing tooltip on blur -->
           <h1
             v-else
-            v-b-tooltip.click.blur.bottom.noninteractive.viewport
+            v-tooltip.click.blur.bottom.noninteractive.viewport
             tabindex="0"
             class="userview-title"
           >
@@ -30,7 +30,7 @@
           <div v-if="isLoading" class="title-placeholder" />
           <h2
             v-else
-            v-b-tooltip.click.blur.bottom.noninteractive.viewport
+            v-tooltip.click.blur.bottom.noninteractive.viewport
             tabindex="0"
             :title="$ustOrEmpty(title)"
             class="userview-title"

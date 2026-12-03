@@ -18,7 +18,7 @@
   }
 </i18n>
 <template>
-  <b-row
+  <UiRow
     :class="[
       'row-override',
       variantClassName,
@@ -35,7 +35,7 @@
       @opened="onModalOpen"
       @close="onModalClose"
     >
-      <div class="modal-content">
+      <div class="input-modal-content">
         <div class="header">
           <div v-if="label" class="label">
             {{ $ustOrEmpty(label) }}
@@ -52,15 +52,15 @@
             />
           </div>
           <div class="ok-button-wrapper">
-            <b-button block variant="outline-primary" @click="closeModal">
+            <UiButton block variant="outline-primary" @click="closeModal">
               {{ $t('ok') }}
-            </b-button>
+            </UiButton>
           </div>
         </div>
       </div>
     </TabbedModal>
     <template v-if="!(modalOnly && modal)">
-      <b-col
+      <UiCol
         :cols="12"
         :class="[
           'input_container',
@@ -126,9 +126,9 @@
 
           <slot :onFocus="onNonmodalFocus" :onBlur="onBlur" />
         </div>
-      </b-col>
+      </UiCol>
     </template>
-  </b-row>
+  </UiRow>
 </template>
 
 <script lang="ts">
@@ -235,8 +235,15 @@ export default toNative(InputSlot)
   }
 }
 
-.modal-content {
+.input-modal-content {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  border: 1px solid rgb(0 0 0 / 20%);
+  border-radius: 0.3rem;
+  background-clip: padding-box;
   background-color: var(--default-backgroundDarker1Color);
+  width: 100%;
   height: 100%;
 }
 
