@@ -698,25 +698,25 @@ export default toNative(TableCell)
   overflow: hidden;
   text-overflow: ellipsis;
 
-  ::v-deep .checkbox {
+  :deep(.checkbox) {
     padding: 0;
     .material-icons {
       position: relative;
     }
   }
 
-  ::v-deep button {
+  :deep(button) {
     cursor: pointer;
     pointer-events: all;
   }
 
-  ::v-deep ul.actions {
+  :deep(ul.actions) {
     > span {
       cursor: pointer;
     }
   }
 
-  ::v-deep a {
+  :deep(a) {
     cursor: pointer;
 
     &:link {

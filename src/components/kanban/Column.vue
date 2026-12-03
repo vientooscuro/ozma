@@ -296,7 +296,7 @@ export default toNative(KanbanColumn)
   color: var(--kanban-foregroundDarkerColor);
 }
 
-::v-deep .card_dragging_ghost {
+:deep(.card_dragging_ghost) {
   border-width: 0;
   border-radius: 0.25rem;
   background-color: var(--kanban-backgroundDarker2Color, #ddd) !important;

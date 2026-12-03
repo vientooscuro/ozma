@@ -131,7 +131,7 @@ export default toNative(FormGridBlock)
     margin-bottom: 0.625rem;
   }
 
-  &.element-block.col-lg-12 ::v-deep .col-12 {
+  &.element-block.col-lg-12 :deep(.col-12) {
     padding: 0;
 
     .border-label {
@@ -157,7 +157,7 @@ export default toNative(FormGridBlock)
   }
 
   &:not(.only-nested-userview) {
-    ::v-deep .nested-userview {
+    :deep(.nested-userview) {
       margin-top: 0.5rem;
       margin-bottom: 0.25rem;
       border: 1px solid var(--default-borderColor);
@@ -239,7 +239,7 @@ export default toNative(FormGridBlock)
 /* A nested user view stretched across the whole form width keeps its header
    (title, search, buttons) pinned while its content scrolls away. */
 .form_grid_block__column.full-width-element {
-  ::v-deep .nested-userview {
+  :deep(.nested-userview) {
     /* `clip` instead of `hidden`: it still cuts the rounded corners, but
        doesn't become a scroll container, which would kill the sticky header.
        `hidden` stays as a fallback for browsers without `clip`. */
@@ -247,7 +247,7 @@ export default toNative(FormGridBlock)
     overflow: clip;
   }
 
-  ::v-deep .nested-userview > .header-panel {
+  :deep(.nested-userview > .header-panel) {
     position: sticky;
     top: 0;
     /* Above the table's own sticky cells and dropdowns (up to 31). */
@@ -263,7 +263,7 @@ export default toNative(FormGridBlock)
      transform would cut their backdrop blur off from the rows). Views with
      `control_height` whose content overflows the box scroll inside it and
      are left alone. */
-  ::v-deep .nested-userview:not(.fixed-height) {
+  :deep(.nested-userview:not(.fixed-height)) {
     .userview-wrapper,
     .userview-overlay,
     .table-wrapper:not(.horizontal-overflow) {

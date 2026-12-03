@@ -1173,33 +1173,33 @@ export default toNative(UserViewForm)
     min-height: 0;
     overflow: hidden;
 
-    ::v-deep .first_level_grid_block,
-    ::v-deep .first_level_grid_block > .row,
-    ::v-deep .first_level_grid_block > .row > .col,
-    ::v-deep .first_level_grid_block > .row > [class*='col-'],
-    ::v-deep .element-block,
-    ::v-deep .element-block > div,
-    ::v-deep .element-block > div > span,
-    ::v-deep .element-block > div > span > div,
-    ::v-deep .row-override,
-    ::v-deep .input_container,
-    ::v-deep .input-slot,
-    ::v-deep .iframe-container {
+    :deep(.first_level_grid_block),
+    :deep(.first_level_grid_block > .row),
+    :deep(.first_level_grid_block > .row > .col),
+    :deep(.first_level_grid_block > .row > [class*='col-']),
+    :deep(.element-block),
+    :deep(.element-block > div),
+    :deep(.element-block > div > span),
+    :deep(.element-block > div > span > div),
+    :deep(.row-override),
+    :deep(.input_container),
+    :deep(.input-slot),
+    :deep(.iframe-container) {
       margin-bottom: 0 !important;
       height: 100%;
     }
 
-    ::v-deep .border-label {
+    :deep(.border-label) {
       display: none;
     }
 
-    ::v-deep .container-fluid,
-    ::v-deep .form_container,
-    ::v-deep .form-entry,
-    ::v-deep .no-gutters,
-    ::v-deep .no-gutters > .col,
-    ::v-deep .form_container > .row,
-    ::v-deep .form_container > .row > [class*='col-'] {
+    :deep(.container-fluid),
+    :deep(.form_container),
+    :deep(.form-entry),
+    :deep(.no-gutters),
+    :deep(.no-gutters > .col),
+    :deep(.form_container > .row),
+    :deep(.form_container > .row > [class*='col-']) {
       height: 100%;
     }
   }

@@ -183,14 +183,12 @@ export default toNative(TableCellEdit)
   width: min-content;
   font-size: 0.875rem;
 
-  ::v-deep .input-textarea {
+  :deep(.input-textarea) {
     padding: 0;
   }
 
-  ::v-deep {
-    .select-container {
-      border: none;
-    }
+  :deep(.select-container) {
+    border: none;
   }
 }
 </style>

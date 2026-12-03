@@ -267,7 +267,7 @@ export default toNative(UserViewMenu)
   &.is-mobile {
     padding: 2rem 1rem 0 1rem;
 
-    ::v-deep .row {
+    :deep(.row) {
       margin: 0;
     }
   }
@@ -281,7 +281,7 @@ export default toNative(UserViewMenu)
   width: 100%;
   height: 100%;
 
-  ::v-deep .container {
+  :deep(.container) {
     margin: auto 0;
   }
 }
