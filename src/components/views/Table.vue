@@ -4432,19 +4432,19 @@ export default toNative(UserViewTable)
 }
 
 th,
-::v-deep td {
+:deep(td) {
   border-bottom: 1px solid
     var(--table-horizontal-borderColor, var(--table-borderColor));
 }
 
 .show-vertical-borders {
   th,
-  ::v-deep td {
+  :deep(td) {
     border-right: 0.5px solid var(--table-borderColor);
   }
 
   th:last-child,
-  ::v-deep td:last-child {
+  :deep(td:last-child) {
     border-right: none;
   }
 }
@@ -4645,7 +4645,7 @@ th.column-drop-target {
       width: 3.5rem; /* To fit any option text */
       font-size: 0.75rem;
 
-      ::v-deep select {
+      :deep(select) {
         padding-right: 1rem;
       }
     }
@@ -4712,28 +4712,28 @@ th {
     padding: 0 0.5rem;
   }
 
-  &.select-row-cell ::v-deep {
-    .checkbox {
+  &.select-row-cell {
+    :deep(.checkbox) {
       justify-content: center;
       padding: 0;
     }
   }
-  &.add-entry-cell ::v-deep {
-    a {
+  &.add-entry-cell {
+    :deep(a) {
       width: 100%;
       height: 100%;
     }
-    .table-th > span {
+    :deep(.table-th > span) {
       display: block;
       width: 100%;
       height: 100%;
     }
-    button {
+    :deep(button) {
       border-radius: 0;
       width: 100%;
       height: 100%;
     }
-    .material-icons {
+    :deep(.material-icons) {
       color: var(--icon-color);
     }
   }
@@ -4830,11 +4830,11 @@ th.wrapped-caption {
   }
 }
 
-.show-fixed-column-border ::v-deep .last-fixed-cell {
+.show-fixed-column-border :deep(.last-fixed-cell) {
   border-right: 1px solid var(--table-borderColor);
 }
 
-::v-deep td > p {
+:deep(td > p) {
   margin-bottom: 0;
 }
 
@@ -4842,27 +4842,29 @@ tr {
   height: 4rem;
 }
 
-.stick-fixed-columns ::v-deep {
-  .fixed-cell {
+.stick-fixed-columns {
+  :deep(.fixed-cell) {
     position: sticky;
     &.add-entry-cell,
     &.select-row-cell {
       left: 0;
     }
   }
-  &.selection-column-enabled .fixed-cell.add-entry-cell {
-    left: var(--technical-column-width);
-  }
-  th.fixed-cell {
+  :deep(th.fixed-cell) {
     z-index: 31; // Should be bigger than footer's z-index for dropdown overlap
   }
-  td.fixed-cell {
+  :deep(td.fixed-cell) {
     z-index: 24;
   }
 }
 
-.table-wrapper:not(.stick-fixed-columns) ::v-deep {
-  td.fixed-cell {
+.stick-fixed-columns.selection-column-enabled
+  :deep(.fixed-cell.add-entry-cell) {
+  left: var(--technical-column-width);
+}
+
+.table-wrapper:not(.stick-fixed-columns) {
+  :deep(td.fixed-cell) {
     position: static;
     left: 0 !important;
   }
@@ -4885,25 +4887,25 @@ tr {
     border-spacing: 0;
   }
 
-  td ::v-deep a {
+  td :deep(a) {
     text-decoration: none !important;
   }
 }
 
 /* Second selctor is for system columns */
-::v-deep .table-tr.last-top-new td,
+:deep(.table-tr.last-top-new td),
 .table-tr.last-top-new td ~ td {
   border-bottom: 2px solid var(--table-backgroundDarker2Color);
 }
 
 /* stylelint-disable no-descending-specificity */
-::v-deep .table-tr.first-bottom-new td,
+:deep(.table-tr.first-bottom-new td),
 .table-tr.first-bottom-new td ~ td {
   border-top: 2px solid var(--table-backgroundDarker2Color);
 }
 /* stylelint-enable no-descending-specificity */
 
-::v-deep .button-element > button {
+:deep(.button-element > button) {
   width: 100%;
 }
 
@@ -4912,14 +4914,14 @@ tr {
   width: var(--technical-column-width);
 }
 
-.table-wrapper:not(.multiple-cells-selected) ::v-deep {
-  .table-td.selected {
+.table-wrapper:not(.multiple-cells-selected) {
+  :deep(.table-td.selected) {
     box-shadow:
       inset 2px 2px 0 var(--FocusBorderColor),
       inset -2px -2px 0 var(--FocusBorderColor);
   }
 
-  .selection-overlay {
+  :deep(.selection-overlay) {
     display: none;
   }
 }

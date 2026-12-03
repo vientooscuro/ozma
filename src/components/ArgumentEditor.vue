@@ -420,7 +420,7 @@ export default toNative(ArgumentEditor)
   border-radius: 1rem;
 }
 
-.filters-modal ::v-deep > .vm--modal {
+.filters-modal > :deep(.vm--modal) {
   border-radius: 1.25rem;
 }
 </style>

@@ -302,10 +302,8 @@ export default toNative(MenuEntry)
   color: var(--menuHeader-foregroundColor);
 }
 
-::v-deep {
-  .ui-badge {
-    background: var(--badge-backgroundColor) !important;
-    color: var(--badge-foregroundColor) !important;
-  }
+:deep(.ui-badge) {
+  background: var(--badge-backgroundColor) !important;
+  color: var(--badge-foregroundColor) !important;
 }
 </style>

@@ -244,14 +244,12 @@ export default toNative(HeaderPanel)
     overflow-x: auto;
     overflow-y: hidden;
 
-    ::v-deep {
-      .button-element {
-        flex-grow: 0;
-        flex-shrink: 0;
+    :deep(.button-element) {
+      flex-grow: 0;
+      flex-shrink: 0;
 
-        &:first-child {
-          margin-left: auto;
-        }
+      &:first-child {
+        margin-left: auto;
       }
     }
   }
@@ -302,7 +300,7 @@ export default toNative(HeaderPanel)
     overflow-x: hidden;
   }
 
-  ::v-deep .button-element {
+  :deep(.button-element) {
     flex-shrink: 0;
   }
 
@@ -311,12 +309,12 @@ export default toNative(HeaderPanel)
   }
 
   /* ArgumentEditor's selector */
-  ::v-deep > span {
+  > :deep(span) {
     flex-shrink: 0;
   }
 }
 
-::v-deep .buttons-panel {
+:deep(.buttons-panel) {
   flex-shrink: 0;
 }
 

@@ -199,7 +199,7 @@ export default toNative(Input)
 </script>
 
 <style lang="scss" scoped>
-::v-deep .ui-input {
+:deep(.ui-input) {
   border-radius: 0.5rem;
   background-color: transparent;
   padding: 0.5rem 0.75rem;
@@ -234,7 +234,7 @@ export default toNative(Input)
   outline: none;
 }
 
-.append-button ::v-deep .ui-button {
+.append-button :deep(.ui-button) {
   border-radius: 0 0.5rem 0.5rem 0;
   padding: 0.4rem 0.3rem;
 }

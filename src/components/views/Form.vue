@@ -1174,28 +1174,28 @@ export default toNative(UserViewForm)
     min-height: 0;
     overflow: hidden;
 
-    ::v-deep .first_level_grid_block,
+    :deep(.first_level_grid_block),
     :deep(.first_level_grid_block > .layout-row),
     :deep(.first_level_grid_block > .layout-row > .layout-col),
-    ::v-deep .element-block,
-    ::v-deep .element-block > div,
-    ::v-deep .element-block > div > span,
-    ::v-deep .element-block > div > span > div,
-    ::v-deep .row-override,
-    ::v-deep .input_container,
-    ::v-deep .input-slot,
-    ::v-deep .iframe-container {
+    :deep(.element-block),
+    :deep(.element-block) > div,
+    :deep(.element-block) > div > span,
+    :deep(.element-block) > div > span > div,
+    :deep(.row-override),
+    :deep(.input_container),
+    :deep(.input-slot),
+    :deep(.iframe-container) {
       margin-bottom: 0 !important;
       height: 100%;
     }
 
-    ::v-deep .border-label {
+    :deep(.border-label) {
       display: none;
     }
 
     :deep(.layout-container--fluid),
-    ::v-deep .form_container,
-    ::v-deep .form-entry,
+    :deep(.form_container),
+    :deep(.form-entry),
     :deep(.layout-row--flush),
     :deep(.layout-row--flush > .layout-col--grow),
     :deep(.form_container > .layout-row),

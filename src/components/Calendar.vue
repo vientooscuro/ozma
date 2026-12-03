@@ -409,11 +409,11 @@ export default toNative(Calendar)
   background-color: var(--cell-backgroundColor);
   color: var(--cell-foregroundColor);
 
-  ::v-deep .ui-input {
+  :deep(.ui-input) {
     border-radius: 0.5rem 0 0 0.5rem;
     background-color: var(--cell-backgroundColor);
   }
-  ::v-deep .ui-input-text {
+  :deep(.ui-input-text) {
     border-radius: 0 0.5rem 0.5rem 0;
     background-color: var(--cell-backgroundColor);
   }

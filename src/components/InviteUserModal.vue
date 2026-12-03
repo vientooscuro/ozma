@@ -220,25 +220,23 @@ export default toNative(InviteUserModal)
   width: 99%;
 }
 
-.invite-modal ::v-deep > .vm--overlay {
+.invite-modal > :deep(.vm--overlay) {
   background: rgba(0, 0, 0, 0.8) !important;
 }
 
-.invite-modal ::v-deep > .vm--modal {
+.invite-modal > :deep(.vm--modal) {
   max-height: 80% !important;
 }
 
-::v-deep {
-  .invite-modal-transition-enter-active,
-  .invite-modal-transition-leave-active {
-    transition: all 1s ease-out;
-  }
+:deep(.invite-modal-transition-enter-active),
+:deep(.invite-modal-transition-leave-active) {
+  transition: all 1s ease-out;
+}
 
-  .invite-modal-transition-enter-from,
-  .invite-modal-transition-leave-to {
-    transform: translateY(100%);
-    opacity: 0;
-  }
+:deep(.invite-modal-transition-enter-from),
+:deep(.invite-modal-transition-leave-to) {
+  transform: translateY(100%);
+  opacity: 0;
 }
 
 .message-container {

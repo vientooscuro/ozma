@@ -229,7 +229,7 @@ export default toNative(InputSlot)
   margin: 0px !important;
 
   &:hover {
-    ::v-deep .disabled-indicator {
+    :deep(.disabled-indicator) {
       display: block !important;
     }
   }

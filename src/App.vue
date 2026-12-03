@@ -710,7 +710,7 @@ export default toNative(App)
     text-align: center;
   }
 
-  ::v-deep .buttons-panel {
+  :deep(.buttons-panel) {
     gap: 0.5rem;
   }
 }
