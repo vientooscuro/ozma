@@ -231,7 +231,7 @@ td {
     align-items: center;
     height: 100%;
   }
-  ::v-deep .checkbox {
+  :deep(.checkbox) {
     justify-content: center;
     padding-top: 0;
     height: auto;
@@ -247,12 +247,12 @@ td {
   border-right: none;
 }
 
-td ::v-deep p {
+td :deep(p) {
   max-height: var(--max-height, 10rem);
   overflow-y: auto;
 }
 
-td ::v-deep p {
+td :deep(p) {
   margin: 0;
   width: 100%;
   overflow: hidden;
@@ -261,7 +261,7 @@ td ::v-deep p {
   white-space: initial;
 }
 
-td ::v-deep p:hover {
+td :deep(p:hover) {
   overflow-x: hidden;
   overflow-y: auto;
 }

@@ -1441,19 +1441,15 @@ export default toNative(FormControl)
      a scroll container too, so the sticky column headers would pin to it and
      scroll away; the overlay scrolls sideways instead. */
   &.fixed-height
-    ::v-deep
-    > div
-    > .userview-wrapper
-    > .userview-overlay
-    > .table-wrapper {
+    > :deep(div > .userview-wrapper > .userview-overlay > .table-wrapper) {
     overflow: visible;
   }
 
-  &:not(.mobile):not(:hover) ::v-deep {
-    .header-panel .button-element,
-    .button-container,
-    .filters-button,
-    .search-wrapper {
+  &:not(.mobile):not(:hover) {
+    :deep(.header-panel .button-element),
+    :deep(.button-container),
+    :deep(.filters-button),
+    :deep(.search-wrapper) {
       opacity: 0.1;
     }
   }
@@ -1529,7 +1525,7 @@ export default toNative(FormControl)
   border: 0 !important;
 }
 
-::v-deep .button-element > button {
+:deep(.button-element > button) {
   width: 100%;
 }
 </style>

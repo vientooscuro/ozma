@@ -406,7 +406,7 @@ export default toNative(ArgumentEditor)
     padding: 1.25rem 0.5rem;
     overflow: auto;
 
-    ::v-deep .row > .col-12 {
+    :deep(.row > .col-12) {
       &:not(:last-child) {
         margin-bottom: 0.75rem;
       }
@@ -422,7 +422,7 @@ export default toNative(ArgumentEditor)
   border-radius: 1rem;
 }
 
-.filters-modal ::v-deep > .vm--modal {
+.filters-modal > :deep(.vm--modal) {
   border-radius: 1.25rem;
 }
 </style>

@@ -202,14 +202,12 @@ export default toNative(AlertBanner)
     padding-right: 3rem;
   }
 
-  ::v-deep {
-    .close {
-      opacity: 1;
-      padding: 1rem 3rem;
+  :deep(.close) {
+    opacity: 1;
+    padding: 1rem 3rem;
 
-      @include mobile {
-        padding: 0.75rem;
-      }
+    @include mobile {
+      padding: 0.75rem;
     }
   }
 }
@@ -253,11 +251,9 @@ export default toNative(AlertBanner)
     text-decoration: none;
   }
 
-  ::v-deep {
-    .btn {
-      padding: 0.5rem 1rem;
-      font-size: 0.75rem;
-    }
+  :deep(.btn) {
+    padding: 0.5rem 1rem;
+    font-size: 0.75rem;
   }
 }
 </style>

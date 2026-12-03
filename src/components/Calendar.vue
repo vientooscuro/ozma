@@ -407,11 +407,11 @@ export default toNative(Calendar)
   background-color: var(--cell-backgroundColor);
   color: var(--cell-foregroundColor);
 
-  ::v-deep .form-control {
+  :deep(.form-control) {
     border-radius: 0.5rem 0 0 0.5rem;
     background-color: var(--cell-backgroundColor);
   }
-  ::v-deep .input-group-text {
+  :deep(.input-group-text) {
     border-radius: 0 0.5rem 0.5rem 0;
     background-color: var(--cell-backgroundColor);
   }
