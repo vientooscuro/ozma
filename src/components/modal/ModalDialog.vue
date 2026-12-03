@@ -34,7 +34,7 @@
             @escape-key-down="onEscape"
             @pointerdown="onSurfacePointerDown"
           >
-            <DialogTitle class="oz:sr-only">{{ label }}</DialogTitle>
+            <DialogTitle class="oz:sr-only!">{{ label }}</DialogTitle>
             <slot />
             <div
               v-if="$slots['top-right']"

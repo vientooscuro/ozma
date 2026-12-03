@@ -47,7 +47,7 @@
           :name="editorial ? 'open_in_new' : 'edit'"
           aria-hidden="true"
         />
-        <span class="sr-only">{{ $t('open_record') }}</span>
+        <span class="oz:sr-only!">{{ $t('open_record') }}</span>
       </OzmaLink>
     </td>
     <TableCell

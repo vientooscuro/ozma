@@ -82,7 +82,7 @@
           :class="['inline-field-dot', 'inline-field-dot--' + status]"
           aria-hidden="true"
         />
-        <span class="sr-only" aria-live="polite">{{ $t(status) }}</span>
+        <span class="oz:sr-only!" aria-live="polite">{{ $t(status) }}</span>
       </span>
     </div>
 
@@ -173,7 +173,9 @@
         <span class="inline-field-value-text" :title="valueTitle">
           {{ valueText }}
         </span>
-        <span v-if="empty && !required" class="sr-only">{{ valueLabel }}</span>
+        <span v-if="empty && !required" class="oz:sr-only!">{{
+          valueLabel
+        }}</span>
       </OzmaLink>
 
       <div

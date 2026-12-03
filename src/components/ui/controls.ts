@@ -335,7 +335,7 @@ const UiSpinner = defineComponent({
           role: 'status',
         },
         props.label
-          ? [h('span', { class: 'oz:sr-only' }, props.label)]
+          ? [h('span', { class: 'oz:sr-only!' }, props.label)]
           : undefined,
       )
   },
