@@ -4,14 +4,14 @@
       <div
         v-show="present"
         ref="container"
-        class="vm--container oz:fixed oz:inset-0"
+        class="vm--container"
         :style="{ zIndex }"
         v-bind="{ ...attrs, ...scopeAttribute }"
       >
         <Transition :name="overlayTransition" appear>
           <div
             v-if="open"
-            class="vm--overlay oz:absolute oz:inset-0"
+            class="vm--overlay"
             :class="{ 'vm--overlay-no-blur': !overlayBlurEnabled }"
             :data-modal="name"
             @click.self="onBackdropClick"
@@ -36,10 +36,7 @@
           >
             <DialogTitle class="oz:sr-only!">{{ label }}</DialogTitle>
             <slot />
-            <div
-              v-if="$slots['top-right']"
-              class="vm--top-right oz:absolute oz:top-0 oz:right-0"
-            >
+            <div v-if="$slots['top-right']" class="vm--top-right">
               <slot name="top-right" />
             </div>
             <div
@@ -308,7 +305,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss">
+.vm--container {
+  position: fixed;
+  inset: 0;
+}
+
 .vm--overlay {
+  position: absolute;
+  inset: 0;
   background: rgba(0, 0, 0, 0.2);
 }
 
@@ -325,6 +329,12 @@ onBeforeUnmount(() => {
   background: var(--default-backgroundColor, white);
   overflow: hidden;
   color: var(--default-foregroundColor, #222);
+}
+
+.vm--top-right {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 
 .vm--resize-handle {
