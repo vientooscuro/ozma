@@ -16,9 +16,9 @@
 </i18n>
 
 <template>
-  <b-container :style="style" fluid class="p-0">
-    <b-row class="no-gutters">
-      <b-col size="12">
+  <UiContainer :style="style" fluid class="oz:p-0!">
+    <UiRow class="layout-row--flush">
+      <UiCol size="12">
         <form class="form-entry">
           <FormGrid v-slot="{ element }" :grid-content="blocks">
             <!-- We pass `value` here and not calculate it in `FormField`; otherwise,
@@ -38,46 +38,46 @@
               @goto="$emit('goto', $event)"
               @update="$emit('update', element.index, $event)"
             />
-            <b-row v-else-if="element.type === 'buttons'">
-              <b-col>
+            <UiRow v-else-if="element.type === 'buttons'">
+              <UiCol>
                 <OzmaLink
                   v-for="(subBlock, subBlockI) in element.actions"
                   :key="subBlockI"
                   :link="subBlock.link"
                   @goto="$emit('goto', $event)"
                 >
-                  <b-button :key="subBlockI" block :variant="subBlock.variant">
+                  <UiButton :key="subBlockI" block :variant="subBlock.variant">
                     {{ subBlock.name }}
-                  </b-button>
+                  </UiButton>
                 </OzmaLink>
-              </b-col>
-            </b-row>
+              </UiCol>
+            </UiRow>
           </FormGrid>
           <!-- FIXME FIXME FIXME look at permissions! -->
           <div
             v-if="showDelete && 'mainId' in row && row.mainId !== undefined"
             class="delete-block"
           >
-            <b-button variant="outline-danger" @click="$emit('delete')">
+            <UiButton variant="outline-danger" @click="$emit('delete')">
               {{ $t('delete') }}
-            </b-button>
+            </UiButton>
           </div>
 
           <div
             v-if="selectionMode && row.extra.selectionEntry !== undefined"
             class="delete-block"
           >
-            <b-button
+            <UiButton
               variant="secondary"
               @click="$emit('select', row.extra.selectionEntry)"
             >
               {{ $t('select') }}
-            </b-button>
+            </UiButton>
           </div>
         </form>
-      </b-col>
-    </b-row>
-  </b-container>
+      </UiCol>
+    </UiRow>
+  </UiContainer>
 </template>
 
 <script lang="ts">

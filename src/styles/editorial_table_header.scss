@@ -143,8 +143,8 @@
 
   :is(
       :is(.editorial-table-actions, .editorial-table-navigation)
-        :is(.button-element.btn, .button-element .btn),
-      .editorial-table-toolbar .filters-button.btn,
+        :is(.button-element.ui-button, .button-element .ui-button),
+      .editorial-table-toolbar .filters-button.ui-button,
       .editorial-table-columns .dropdown-toggle
     ) {
     display: inline-flex !important;
@@ -202,7 +202,7 @@
     }
   }
 
-  .editorial-table-actions .btn > .dropdown-icon {
+  .editorial-table-actions .ui-button > .dropdown-icon {
     display: none;
   }
 
@@ -212,11 +212,11 @@
     max-width: 420px;
 
     .form-inline,
-    .input-group {
+    .ui-input-group {
       width: 100%;
     }
 
-    .input-group {
+    .ui-input-group {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -238,7 +238,7 @@
       font-size: 14px;
     }
 
-    .input-group .search-input {
+    .ui-input-group .search-input {
       flex: 1 1 0;
       box-shadow: none !important;
       border: 0 !important;
@@ -257,7 +257,7 @@
       }
     }
 
-    .input-group-append {
+    .ui-input-append {
       align-items: center;
       margin: 0;
     }
@@ -274,7 +274,7 @@
         sans-serif;
     }
 
-    .input-group .clear-content-button {
+    .ui-input-group .clear-content-button {
       display: inline-grid;
       place-items: center;
       border: 0 !important;
@@ -371,7 +371,9 @@
   }
 }
 
-#app .modal__tab_header:not(.selected) .editorial-table-header--modal {
+#app
+  .ui-dialog-frame__tab_header:not(.selected)
+  .editorial-table-header--modal {
   :is(
       .editorial-table-navigation,
       .editorial-table-breadcrumb,

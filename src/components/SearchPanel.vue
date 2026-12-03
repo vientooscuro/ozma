@@ -21,17 +21,17 @@
 <template>
   <div class="search-wrapper">
     <transition name="resize-fade" @after-leave="showOpenButton = true">
-      <b-form v-if="showInput" inline @submit.prevent="updateInput">
-        <b-input-group size="sm" class="input-group focus-entire">
+      <UiForm v-if="showInput" inline @submit.prevent="updateInput">
+        <UiInputGroup size="sm" class="ui-input-group focus-entire">
           <AppIcon
             v-if="editorial"
             class="editorial-search-icon"
             name="search"
           />
-          <b-input
+          <UiInput
             ref="searchInput"
             :value="localFilterString"
-            class="search-input form-control with-clear-content-button"
+            class="search-input ui-input with-clear-content-button"
             :placeholder="placeholder ?? $t('search_placeholder')"
             :aria-label="editorial ? $t('search_placeholder') : undefined"
             :aria-keyshortcuts="
@@ -42,8 +42,8 @@
             @blur="updateInput"
             @focus="onFocus"
           />
-          <b-input-group-append>
-            <b-button
+          <UiInputAppend>
+            <UiButton
               v-if="!editorial || localFilterString.length > 0"
               class="button with-material-icon clear-content-button"
               :disabled="localFilterString.length === 0"
@@ -52,26 +52,26 @@
               @click.prevent="clearInput"
             >
               <AppIcon name="clear" />
-            </b-button>
+            </UiButton>
             <kbd
               v-else-if="keyboardShortcut && !$isMobile"
               class="editorial-search-shortcut"
               >/</kbd
             >
-            <b-button
+            <UiButton
               v-if="!expanded"
               class="button with-material-icon"
               variant="secondary"
               @click.prevent="toggleShowInput"
             >
               <AppIcon name="search_off" />
-            </b-button>
-          </b-input-group-append>
-        </b-input-group>
-      </b-form>
+            </UiButton>
+          </UiInputAppend>
+        </UiInputGroup>
+      </UiForm>
     </transition>
 
-    <b-button
+    <UiButton
       v-if="showOpenButton"
       class="open-search-button button-only-icon"
       variant="light"
@@ -79,7 +79,7 @@
     >
       <AppIcon class="icon" name="search" />
       <span>&#8203;</span>
-    </b-button>
+    </UiButton>
   </div>
 </template>
 
@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
   --button-borderColor: transparent;
 }
 
-.input-group {
+.ui-input-group {
   border-radius: 0.5rem;
   background-color: var(--MainBackgroundColor);
 }
@@ -231,8 +231,6 @@ onBeforeUnmount(() => {
 
 .resize-fade-enter-to,
 .resize-fade-leave-from {
-  /* TODO: Currently input-group's width is 257px and it's inherits from some Bootstrap rules and it's not very good.
-             Would be cool to make it autiresizeable by text width or something like this. */
   width: 257px;
 }
 </style>

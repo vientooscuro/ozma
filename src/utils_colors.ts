@@ -119,7 +119,7 @@ export const colorVariantFromRaw = (raw: RawColorVariant): ColorVariant => {
   }
 }
 
-type SimpleBootstrapVariantName =
+type SimpleThemeVariantName =
   | 'success'
   | 'primary'
   | 'secondary'
@@ -129,14 +129,12 @@ type SimpleBootstrapVariantName =
   | 'light'
   | 'dark'
 
-type OutlineBootstrapVariantName = `outline-${SimpleBootstrapVariantName}`
+type OutlineThemeVariantName = `outline-${SimpleThemeVariantName}`
 
-export type BootstrapVariantName =
-  | SimpleBootstrapVariantName
-  | OutlineBootstrapVariantName
+export type ThemeVariantName = SimpleThemeVariantName | OutlineThemeVariantName
 
-const rawSimpleBootstrapColorVariants: Record<
-  SimpleBootstrapVariantName,
+const rawSimpleThemeColorVariants: Record<
+  SimpleThemeVariantName,
   RawColorVariant
 > = {
   primary: { foreground: '#e8e6e3', background: '#007bff' },
@@ -155,28 +153,23 @@ const simpleToOutline = (simple: RawColorVariant): RawColorVariant => ({
   border: simple.background,
 })
 
-const rawOutlineBootstrapColorVariants: Record<
-  OutlineBootstrapVariantName,
+const rawOutlineThemeColorVariants: Record<
+  OutlineThemeVariantName,
   RawColorVariant
 > = Object.fromEntries(
-  Object.entries(rawSimpleBootstrapColorVariants).map(([key, value]) => [
+  Object.entries(rawSimpleThemeColorVariants).map(([key, value]) => [
     `outline-${key}`,
     simpleToOutline(value),
   ]),
-) as Record<OutlineBootstrapVariantName, RawColorVariant>
+) as Record<OutlineThemeVariantName, RawColorVariant>
 
-const rawBootstrapColorVariants = {
-  ...rawSimpleBootstrapColorVariants,
-  ...rawOutlineBootstrapColorVariants,
+const rawThemeColorVariants = {
+  ...rawSimpleThemeColorVariants,
+  ...rawOutlineThemeColorVariants,
 }
 
-export const bootstrapColorVariants: Record<
-  BootstrapVariantName,
-  ColorVariant
-> = objectMap(
-  (value) => colorVariantFromRaw({ ...value }),
-  rawBootstrapColorVariants,
-)
+export const themeColorVariants: Record<ThemeVariantName, ColorVariant> =
+  objectMap((value) => colorVariantFromRaw({ ...value }), rawThemeColorVariants)
 
 export const transparentVariant = Object.fromEntries(
   variantKeys.map((key) => [key, 'transparent']),
@@ -195,7 +188,7 @@ export const outlinedInterfaceButtonVariant: ColorVariantAttribute = {
   className: 'outlinedInterfaceButton',
 } as const
 
-export const bootstrapVariantAttribute = (name: BootstrapVariantName) =>
+export const themeVariantAttribute = (name: ThemeVariantName) =>
   ({ type: 'existing', className: name }) as const
 
 const loadColorThemeHeaders = async (): Promise<

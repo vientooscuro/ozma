@@ -340,7 +340,7 @@ html[data-theme-style='dark-glass-editorial'] {
       height: 16px;
     }
 
-    .cell-buttons-panel .btn {
+    .cell-buttons-panel .ui-button {
       padding: 0 5px;
       min-height: 24px;
       font-size: 12px;
@@ -366,7 +366,7 @@ html[data-theme-style='dark-glass-editorial'] {
       height: auto;
     }
 
-    .add-entry-cell .table-th .btn,
+    .add-entry-cell .table-th .ui-button,
     td.add-entry-cell .icon-link,
     td.select-row-cell .checkbox,
     th.select-row-cell .checkbox {
@@ -381,8 +381,8 @@ html[data-theme-style='dark-glass-editorial'] {
       color: var(--text-muted);
     }
 
-    .add-entry-cell .table-th .btn:hover,
-    .add-entry-cell .table-th .btn:focus-visible,
+    .add-entry-cell .table-th .ui-button:hover,
+    .add-entry-cell .table-th .ui-button:focus-visible,
     td.add-entry-cell .icon-link:focus-visible,
     th.select-row-cell .checkbox:hover {
       transform: none;

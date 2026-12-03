@@ -1,8 +1,8 @@
 import { Store } from 'vuex'
 import FunDBAPI, { IActionRef, IActionResult } from '@ozma-io/ozmadb-js/client'
 
+import { toast } from '@/components/ui/overlays/services'
 import { findErrorUserData } from '@/api'
-import { app } from '@/main'
 import { eventBus } from '@/eventBus'
 import { i18n } from '@/modules'
 import { ISubmitResult } from '@/state/staging_changes'
@@ -51,7 +51,7 @@ export const saveAndRunAction = async (
               /* Only errors are worth pinning: a warning that never hides
                  outlives the screen it was raised on and later reads as a
                  problem of whatever screen the user has moved to. */
-              app.$bvToast.toast(toastBody, {
+              toast(toastBody, {
                 title: i18n.t(`action_finish_${status}`),
                 toastClass: `finish-toast finish-toast--${status}`,
                 solid: true,
@@ -73,7 +73,7 @@ export const saveAndRunAction = async (
             ) {
               eventBus.emit('show-readonly-demo-modal')
             } else {
-              app.$bvToast.toast(dirtyHackGetErrorMessage(e), {
+              toast(dirtyHackGetErrorMessage(e), {
                 title: i18n.t('exception_in_action'),
                 variant: 'danger',
                 solid: true,

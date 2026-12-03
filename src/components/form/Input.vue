@@ -1,6 +1,6 @@
 <template>
-  <b-input-group v-if="!isCellEdit || editorialCell">
-    <b-input
+  <UiInputGroup v-if="!isCellEdit || editorialCell">
+    <UiInput
       :id="inputId"
       ref="control"
       :class="[
@@ -19,11 +19,11 @@
       @focus="onFocus"
       @blur="$emit('blur', $event)"
     />
-    <b-input-group-append v-if="qrcodeInput || textLink" class="append-button">
+    <UiInputAppend v-if="qrcodeInput || textLink" class="append-button">
       <ButtonItem v-if="textLink" :button="textLinkButton" />
       <ButtonItem v-if="qrcodeInput" :button="qrCodeButton" />
-    </b-input-group-append>
-  </b-input-group>
+    </UiInputAppend>
+  </UiInputGroup>
   <div v-if="!editorialCell" class="textarea-container">
     <textarea-autosize
       v-if="isCellEdit"
@@ -56,7 +56,7 @@ import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import { Button } from '@/components/buttons/buttons'
 import { findLink } from '@/utils'
 import type { TextLink } from '@/utils'
-import { bootstrapVariantAttribute } from '@/utils_colors'
+import { themeVariantAttribute } from '@/utils_colors'
 
 @Component({
   components: {
@@ -84,7 +84,7 @@ export class Input extends Vue {
     return {
       type: 'callback',
       icon: 'qr_code_2',
-      variant: bootstrapVariantAttribute('outline-info'),
+      variant: themeVariantAttribute('outline-info'),
       callback: () =>
         (this.$refs.scanner as InstanceType<typeof QRCodeScannerModal>).scan(),
     }
@@ -163,7 +163,7 @@ export class Input extends Vue {
         href: this.textLink.href,
         target: 'blank',
       },
-      variant: bootstrapVariantAttribute('outline-primary'),
+      variant: themeVariantAttribute('outline-primary'),
     }
   }
 
@@ -229,7 +229,7 @@ export default toNative(Input)
 </script>
 
 <style lang="scss" scoped>
-::v-deep .form-control {
+:deep(.ui-input) {
   border-radius: 0.5rem;
   background-color: transparent;
   padding: 0.5rem 0.75rem;
@@ -264,7 +264,7 @@ export default toNative(Input)
   outline: none;
 }
 
-.append-button ::v-deep .btn {
+.append-button :deep(.ui-button) {
   border-radius: 0 0.5rem 0.5rem 0;
   padding: 0.4rem 0.3rem;
 }

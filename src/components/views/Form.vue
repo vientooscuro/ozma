@@ -85,9 +85,8 @@
       :message="$t('item_not_found')"
     />
     <template v-else>
-      <b-modal
+      <UiDialog
         :id="$id('confirmDelete')"
-        lazy
         centered
         ok-variant="danger"
         :ok-title="$t('ok')"
@@ -96,7 +95,7 @@
         @hidden="toBeDeletedRef = null"
       >
         {{ $t('delete_confirmation') }}
-      </b-modal>
+      </UiDialog>
 
       <Teleport
         v-if="showSaveStatus"
@@ -120,12 +119,12 @@
 
       <div v-if="showPagination" class="pagination-wrapper">
         <div class="pagination">
-          <b-spinner
+          <UiSpinner
             v-if="
               uv.extra.lazyLoad.type === 'pagination' &&
               uv.extra.lazyLoad.pagination.loading
             "
-            class="mr-1"
+            class="oz:mr-1!"
             small
             label="Next page is loading"
           />
@@ -186,7 +185,11 @@
         <FormEntry
           v-for="rowI in shownRowPositions"
           :key="rowI"
-          :class="shownRowPositions.length > 1 ? 'border-bottom p-3' : ''"
+          :class="
+            shownRowPositions.length > 1
+              ? 'oz:[border-bottom:1px_solid_var(--MainBorderColor)]! oz:p-4!'
+              : ''
+          "
           :uv="uv"
           :blocks="gridBlocks"
           :row="uv.rows[rowI]"
@@ -230,16 +233,14 @@
 <script lang="ts">
 import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
+import { showDialog, toast } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 import InfiniteLoading, {
   type StateChanger,
 } from '@/components/common/InfiniteLoading.vue'
 
 import { deepEquals, tryDicts, mapMaybe, safeJsonParse } from '@/utils'
-import {
-  interfaceButtonVariant,
-  bootstrapVariantAttribute,
-} from '@/utils_colors'
+import { interfaceButtonVariant, themeVariantAttribute } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
 import type { CurrentChanges } from '@/state/staging_changes'
@@ -447,7 +448,7 @@ export class UserViewForm extends BaseUserView<
         if (Object.keys(viewWidths).length) widths[viewKey] = viewWidths
         else delete widths[viewKey]
         void this.writeEditorialCardWidths(JSON.stringify(widths)).catch(() => {
-          this.$bvToast.toast(String(this.$t('resize_form_error')), {
+          toast(String(this.$t('resize_form_error')), {
             variant: 'danger',
           })
         })
@@ -528,7 +529,7 @@ export class UserViewForm extends BaseUserView<
   private saveRecordWidth(width: number) {
     this.draftRecordWidth = null
     void this.writeEditorialRecordWidth(String(width)).catch(() => {
-      this.$bvToast.toast(String(this.$t('resize_form_error')), {
+      toast(String(this.$t('resize_form_error')), {
         variant: 'danger',
       })
     })
@@ -537,7 +538,7 @@ export class UserViewForm extends BaseUserView<
   private resetRecordWidth() {
     this.draftRecordWidth = null
     void this.writeEditorialRecordWidth('').catch(() => {
-      this.$bvToast.toast(String(this.$t('resize_form_error')), {
+      toast(String(this.$t('resize_form_error')), {
         variant: 'danger',
       })
     })
@@ -1507,7 +1508,7 @@ export class UserViewForm extends BaseUserView<
         icon: 'delete_outline',
         caption: this.$t('delete').toString(),
         callback: () => this.confirmDelete(deleteRef.ref),
-        variant: bootstrapVariantAttribute('danger'),
+        variant: themeVariantAttribute('danger'),
         type: 'callback',
       })
     }
@@ -1516,7 +1517,7 @@ export class UserViewForm extends BaseUserView<
 
   confirmDelete(ref: RowRef) {
     this.toBeDeletedRef = ref
-    this.$bvModal.show(this.$id('confirmDelete'))
+    showDialog(this.$id('confirmDelete'))
   }
 
   deleteRowAndSignal() {
@@ -1679,33 +1680,32 @@ export default toNative(UserViewForm)
     min-height: 0;
     overflow: hidden;
 
-    ::v-deep .first_level_grid_block,
-    ::v-deep .first_level_grid_block > .row,
-    ::v-deep .first_level_grid_block > .row > .col,
-    ::v-deep .first_level_grid_block > .row > [class*='col-'],
-    ::v-deep .element-block,
-    ::v-deep .element-block > div,
-    ::v-deep .element-block > div > span,
-    ::v-deep .element-block > div > span > div,
-    ::v-deep .row-override,
-    ::v-deep .input_container,
-    ::v-deep .input-slot,
-    ::v-deep .iframe-container {
+    :deep(.first_level_grid_block),
+    :deep(.first_level_grid_block > .layout-row),
+    :deep(.first_level_grid_block > .layout-row > .layout-col),
+    :deep(.element-block),
+    :deep(.element-block) > div,
+    :deep(.element-block) > div > span,
+    :deep(.element-block) > div > span > div,
+    :deep(.row-override),
+    :deep(.input_container),
+    :deep(.input-slot),
+    :deep(.iframe-container) {
       margin-bottom: 0 !important;
       height: 100%;
     }
 
-    ::v-deep .border-label {
+    :deep(.border-label) {
       display: none;
     }
 
-    ::v-deep .container-fluid,
-    ::v-deep .form_container,
-    ::v-deep .form-entry,
-    ::v-deep .no-gutters,
-    ::v-deep .no-gutters > .col,
-    ::v-deep .form_container > .row,
-    ::v-deep .form_container > .row > [class*='col-'] {
+    :deep(.layout-container--fluid),
+    :deep(.form_container),
+    :deep(.form-entry),
+    :deep(.layout-row--flush),
+    :deep(.layout-row--flush > .layout-col--grow),
+    :deep(.form_container > .layout-row),
+    :deep(.form_container > .layout-row > .layout-col) {
       height: 100%;
     }
   }

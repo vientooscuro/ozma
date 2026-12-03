@@ -1,7 +1,9 @@
 import { createApp } from 'vue'
 import { createStore, type Store } from 'vuex'
 import { installInteractionDirectives } from '@/components/compat/directives'
-import { installBootstrapComponents } from '@/components/ui/bootstrap'
+import { controls } from '@/components/ui/controls'
+import { layoutComponents } from '@/components/ui/grid'
+import { DialogWindow, tooltip } from '@/components/ui/overlays'
 import { installModal } from '@/components/modal/modalService'
 
 import * as Modules from '@/modules'
@@ -220,7 +222,14 @@ application.use(Modules.router)
 application.use(Modules.i18nPlugin)
 application.use(VueIsMobile)
 installInteractionDirectives(application)
-installBootstrapComponents(application)
+for (const [name, component] of Object.entries({
+  ...controls,
+  ...layoutComponents,
+})) {
+  application.component(name, component)
+}
+application.component('UiDialog', DialogWindow)
+application.directive('tooltip', tooltip)
 installModal(application)
 installUserString(application)
 

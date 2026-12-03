@@ -50,7 +50,7 @@
         </span>
       </div>
       <div class="buttons-container">
-        <b-button
+        <UiButton
           class="button primary-button"
           block
           variant="primary"
@@ -58,16 +58,16 @@
           target="_blank"
         >
           {{ $t('sign_up') }}
-        </b-button>
+        </UiButton>
 
-        <b-button
+        <UiButton
           class="button secondary-button"
           variant="outline-primary"
           :href="getStartedLink"
           target="_blank"
         >
           {{ $t('get_started') }}
-        </b-button>
+        </UiButton>
       </div>
     </div>
   </ModalWindow>
@@ -130,12 +130,12 @@ export default toNative(ReadonlyDemoInstanceModal)
 </script>
 
 <style lang="scss" scoped>
-.demo-modal ::v-deep > .vm--overlay {
+.demo-modal > :deep(.vm--overlay) {
   opacity: 0.4;
   background: #1e1e1e !important;
 }
 
-.demo-modal ::v-deep > .vm--modal {
+.demo-modal > :deep(.vm--modal) {
   margin: 0 5%;
   box-shadow: none;
 
@@ -144,22 +144,20 @@ export default toNative(ReadonlyDemoInstanceModal)
   max-height: 80%;
 }
 
-::v-deep {
-  .demo-modal-transition-enter-active,
-  .demo-modal-transition-leave-active {
-    transition: all 0.8s cubic-bezier(0.68, -0.55, 0.26, 1.55);
-  }
+:deep(.demo-modal-transition-enter-active),
+:deep(.demo-modal-transition-leave-active) {
+  transition: all 0.8s cubic-bezier(0.68, -0.55, 0.26, 1.55);
+}
 
-  .demo-modal-transition-enter-from,
-  .demo-modal-transition-leave-to {
-    transform: translateY(100%);
-    opacity: 0;
-  }
+:deep(.demo-modal-transition-enter-from),
+:deep(.demo-modal-transition-leave-to) {
+  transform: translateY(100%);
+  opacity: 0;
+}
 
-  .demo-modal-transition-enter-to,
-  .demo-modal-transition-leave-from {
-    opacity: 1;
-  }
+:deep(.demo-modal-transition-enter-to),
+:deep(.demo-modal-transition-leave-from) {
+  opacity: 1;
 }
 
 .demo-message-container {

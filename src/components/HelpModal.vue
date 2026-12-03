@@ -31,8 +31,8 @@
     <div class="help-container">
       <EmbeddedContainer :srcdoc="markup" @goto="$emit('goto', $event)" />
       <div class="buttons-container">
-        <b-button
-          v-b-tooltip.hover.d1000.bottom.noninteractive="{
+        <UiButton
+          v-tooltip.hover.d1000.bottom.noninteractive="{
             title: $t('dismiss_tooltip').toString(),
             disabled: $isMobile,
           }"
@@ -41,10 +41,10 @@
           @click="dismissAll"
         >
           {{ $t('dismiss_all') }}
-        </b-button>
+        </UiButton>
 
-        <b-button
-          v-b-tooltip.hover.d1000.bottom.noninteractive="{
+        <UiButton
+          v-tooltip.hover.d1000.bottom.noninteractive="{
             title: $t('dismiss_tooltip').toString(),
             disabled: $isMobile,
           }"
@@ -53,7 +53,7 @@
           @click="dismiss"
         >
           {{ $t('dismiss') }}
-        </b-button>
+        </UiButton>
       </div>
     </div>
   </ModalWindow>
@@ -105,30 +105,28 @@ export default toNative(HelpModal)
 </script>
 
 <style lang="scss" scoped>
-.help-modal ::v-deep > .vm--overlay {
+.help-modal > :deep(.vm--overlay) {
   background: rgba(0, 0, 0, 0.8) !important;
 }
 
-.help-modal ::v-deep > .vm--modal {
+.help-modal > :deep(.vm--modal) {
   max-height: 95% !important;
 }
 
-::v-deep {
-  .help-modal-transition-enter-active,
-  .help-modal-transition-leave-active {
-    transition: all 1s ease-out;
-  }
+:deep(.help-modal-transition-enter-active),
+:deep(.help-modal-transition-leave-active) {
+  transition: all 1s ease-out;
+}
 
-  .help-modal-transition-enter-from,
-  .help-modal-transition-leave-to {
-    transform: translateY(100%);
-    opacity: 0;
-  }
+:deep(.help-modal-transition-enter-from),
+:deep(.help-modal-transition-leave-to) {
+  transform: translateY(100%);
+  opacity: 0;
+}
 
-  .help-modal-transition-enter-to,
-  .help-modal-transition-leave-from {
-    opacity: 1;
-  }
+:deep(.help-modal-transition-enter-to),
+:deep(.help-modal-transition-leave-from) {
+  opacity: 1;
 }
 
 .help-container {

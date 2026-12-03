@@ -194,7 +194,7 @@ export default toNative(UserViewMultiSelect)
 .view-wrapper {
   padding: 0.25rem;
 
-  ::v-deep .select-container {
+  :deep(.select-container) {
     border-radius: 0.4rem;
     background-color: var(--cell-backgroundColor);
   }

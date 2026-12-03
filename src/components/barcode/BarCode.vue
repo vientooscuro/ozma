@@ -13,7 +13,7 @@
 </i18n>
 
 <template>
-  <b-form-input
+  <UiInput
     :value="currentCode"
     :placeholder="$t('scan')"
     @input="currentCode = $event"

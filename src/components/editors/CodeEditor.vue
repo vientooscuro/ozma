@@ -1014,7 +1014,7 @@ export default toNative(CodeEditor)
   border-radius: 4px;
   overflow: hidden;
 
-  ::v-deep textarea {
+  :deep(textarea) {
     white-space: pre; // `reset.css` broke spaces in Chrome/Safari.
   }
 }
@@ -1023,229 +1023,227 @@ export default toNative(CodeEditor)
   height: 350px;
 }
 
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-identifier {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-identifier) {
   color: #343a40 !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-keyword {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-keyword) {
   color: #0b6e6a !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-type {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-type) {
   color: #7a3fc2 !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-attribute {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-attribute) {
   color: #3f6fd3 !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-variable {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-variable) {
   color: #9a2a6c !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-property {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-property) {
   color: #2b6f66 !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-function {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-function) {
   color: #8a4f1f !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-number {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-number) {
   color: #b65300 !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-relation-target {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-relation-target) {
   color: #343a40 !important;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-namespace {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-namespace) {
   color: #7a3fc2 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light ::v-deep .ozma-token-dotted-tail {
+.code-editor.ozma-theme-ozma-light :deep(.ozma-token-dotted-tail) {
   color: #343a40 !important;
 }
 
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-identifier {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-identifier) {
   color: #3a4046 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-keyword {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-keyword) {
   color: #0f766e !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-type {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-type) {
   color: #7b4db1 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-attribute {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-attribute) {
   color: #3f6fd3 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-variable {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-variable) {
   color: #8e2d62 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-property {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-property) {
   color: #2a6f66 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-function {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-function) {
   color: #905522 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-number {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-number) {
   color: #b45309 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-relation-target {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-relation-target) {
   color: #3a4046 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-namespace {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-namespace) {
   color: #7b4db1 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-dotted-tail {
+.code-editor.ozma-theme-ozma-light-glass :deep(.ozma-token-dotted-tail) {
   color: #3a4046 !important;
 }
 
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-identifier {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-identifier) {
   color: #d4cd8b !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-keyword {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-keyword) {
   color: #7adbd6 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-type {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-type) {
   color: #c6a0f6 !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-attribute {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-attribute) {
   color: #f2b896 !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-variable {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-variable) {
   color: #ff7ab2 !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-property {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-property) {
   color: #69c4bc !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-function {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-function) {
   color: #93d29c !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-number {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-number) {
   color: #f5a97f !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-relation-target {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-relation-target) {
   color: #d4cd8b !important;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-namespace {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-namespace) {
   color: #c6a0f6 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-dark ::v-deep .ozma-token-dotted-tail {
+.code-editor.ozma-theme-ozma-dark :deep(.ozma-token-dotted-tail) {
   color: #d4cd8b !important;
 }
 
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-identifier {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-identifier) {
   color: #f1f7f7 !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-keyword {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-keyword) {
   color: #4fc9e8 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-type {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-type) {
   color: #2dd4bf !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-attribute {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-attribute) {
   color: #ffba53 !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-variable {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-variable) {
   color: #b18cff !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-property {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-property) {
   color: #8cf0e3 !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-function {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-function) {
   color: #45e3cf !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-number {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-number) {
   color: #ffba53 !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-relation-target {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-relation-target) {
   color: #f1f7f7 !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-namespace {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-namespace) {
   color: #4fc9e8 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-dotted-tail {
+.code-editor.ozma-theme-ozma-dark-glass :deep(.ozma-token-dotted-tail) {
   color: #f1f7f7 !important;
 }
 
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-identifier {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-identifier) {
   color: #0b1b1e !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-keyword {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-keyword) {
   color: #0b8577 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-type {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-type) {
   color: #8b5cf6 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-attribute {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-attribute) {
   color: #0e7fa8 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-variable {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-variable) {
   color: #c2410c !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-property {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-property) {
   color: #0e8f96 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-function {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-function) {
   color: #0b8577 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-number {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-number) {
   color: #b45309 !important;
 }
 .code-editor.ozma-theme-ozma-light-glass-cool
-  ::v-deep
-  .ozma-token-relation-target {
+  :deep(.ozma-token-relation-target) {
   color: #0b1b1e !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-namespace {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-namespace) {
   color: #8b5cf6 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass-cool ::v-deep .ozma-token-dotted-tail {
+.code-editor.ozma-theme-ozma-light-glass-cool :deep(.ozma-token-dotted-tail) {
   color: #0b1b1e !important;
 }
 
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-identifier {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-identifier) {
   color: #241f18 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-keyword {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-keyword) {
   color: #1a5f7a !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-type {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-type) {
   color: #8b5cf6 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-attribute {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-attribute) {
   color: #16708f !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-variable {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-variable) {
   color: #c2410c !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-property {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-property) {
   color: #178a91 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-function {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-function) {
   color: #1a5f7a !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-number {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-number) {
   color: #b45309 !important;
 }
 .code-editor.ozma-theme-ozma-light-glass-warm
-  ::v-deep
-  .ozma-token-relation-target {
+  :deep(.ozma-token-relation-target) {
   color: #241f18 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-namespace {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-namespace) {
   color: #8b5cf6 !important;
   font-weight: 600;
 }
-.code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-dotted-tail {
+.code-editor.ozma-theme-ozma-light-glass-warm :deep(.ozma-token-dotted-tail) {
   color: #241f18 !important;
 }
 </style>

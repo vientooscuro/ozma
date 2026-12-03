@@ -1,5 +1,5 @@
 <template>
-  <b-overlay
+  <UiOverlay
     ref="overlayRef"
     class="userview-overlay"
     :show="show"
@@ -15,7 +15,7 @@
       <slot name="overlay" />
     </template>
     <slot />
-  </b-overlay>
+  </UiOverlay>
 </template>
 
 <script lang="ts">
@@ -31,7 +31,9 @@ export class OzmaOverlay extends Vue {
     const left = overlayElement?.scrollLeft ?? 0
     const top = overlayElement?.scrollTop ?? 0
     // `z-index: 30` to work well with popups from ArgumentEditor.
-    ;(overlayElement.querySelector('.b-overlay') as HTMLElement).style.cssText =
+    ;(
+      overlayElement.querySelector('.ui-overlay') as HTMLElement
+    ).style.cssText =
       `width: 100%; height: 100%; left: ${left}px; top: ${top}px; z-index: 30;`
   }
 

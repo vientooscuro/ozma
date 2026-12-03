@@ -11,13 +11,13 @@
 
   <span
     v-if="button.caption || listItem"
-    :class="[listItem ? 'mx-2' : 'button-caption']"
+    :class="[listItem ? 'oz:mx-2!' : 'button-caption']"
     >{{ button.caption ? $ustOrEmpty(button.caption) : undefined }}</span
   >
 
   <AppIcon
     v-if="button.caption && button.type == 'button-group'"
-    class="ml-auto dropdown-icon"
+    class="oz:ml-auto! dropdown-icon"
     name="arrow_right"
   />
 

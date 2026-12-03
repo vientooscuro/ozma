@@ -3,23 +3,23 @@
     <DialogPortal>
       <div
         v-if="open"
-        class="oz:fixed oz:inset-0 oz:pointer-events-none"
+        class="ui-dialog-layer oz:fixed oz:inset-0 oz:pointer-events-none"
         :style="{ zIndex }"
       >
-        <DialogOverlay class="modal-backdrop show oz:pointer-events-auto" />
+        <DialogOverlay class="ui-dialog-backdrop oz:pointer-events-auto" />
         <div
           v-bind="$attrs"
           :id="id"
-          class="modal show ozma-bootstrap-modal oz:pointer-events-none"
-          :class="modalClass"
+          class="ui-dialog-frame oz:pointer-events-none"
+          :class="frameClass"
         >
           <div
             ref="dialog"
-            class="modal-dialog"
-            :class="[dialogClass, { 'modal-dialog-centered': centered }]"
+            class="ui-dialog-shell"
+            :class="[shellClass, { 'ui-dialog-shell--centered': centered }]"
           >
             <DialogContent
-              class="modal-content oz:pointer-events-auto"
+              class="ui-dialog-content oz:pointer-events-auto"
               :class="contentClass"
               @close-auto-focus="restoreFocus"
               @pointer-down-outside="canDismiss"
@@ -27,13 +27,13 @@
                 !isTopOverlayLayer(layer) && $event.preventDefault()
               "
             >
-              <div v-if="title" class="modal-header">
-                <DialogTitle class="modal-title" as="h5">{{
+              <div v-if="title" class="ui-dialog-header">
+                <DialogTitle class="ui-dialog-title" as="h5">{{
                   title
                 }}</DialogTitle>
                 <button
                   type="button"
-                  class="close"
+                  class="ui-dialog-close"
                   :aria-label="cancelTitle"
                   @click="hide"
                 >
@@ -42,26 +42,29 @@
               </div>
               <DialogTitle v-else class="oz:sr-only">{{ okTitle }}</DialogTitle>
 
-              <DialogDescription as="div" class="modal-body" :class="bodyClass">
+              <DialogDescription
+                as="div"
+                class="ui-dialog-body"
+                :class="bodyClass"
+              >
                 <slot />
               </DialogDescription>
-              <div v-if="!hideFooter" class="modal-footer" :class="footerClass">
-                <slot
-                  name="modal-footer"
-                  :cancel="cancel"
-                  :ok="ok"
-                  :hide="hide"
-                >
-                  <BButton
+              <div
+                v-if="!hideFooter"
+                class="ui-dialog-footer"
+                :class="footerClass"
+              >
+                <slot name="footer" :cancel="cancel" :ok="ok" :hide="hide">
+                  <UiButton
                     v-if="!okOnly"
                     :variant="cancelVariant"
                     @click="cancel"
                   >
                     {{ cancelTitle }}
-                  </BButton>
-                  <BButton :variant="okVariant" @click="ok">{{
+                  </UiButton>
+                  <UiButton :variant="okVariant" @click="ok">{{
                     okTitle
-                  }}</BButton>
+                  }}</UiButton>
                 </slot>
               </div>
             </DialogContent>
@@ -90,14 +93,13 @@ import {
   openOverlayLayer,
   overlayParent,
 } from '../../modal/overlayLayers'
-import { BButton } from './controls'
-import { registerModal, type BvMsgBoxOptions } from './services'
+import { UiButton } from '@/components/ui/controls'
+import { registerDialog, type DialogOptions } from './services'
 
 defineOptions({ inheritAttrs: false })
 
-interface Props extends BvMsgBoxOptions {
+interface Props extends DialogOptions {
   id?: string
-  lazy?: boolean
   hideFooter?: boolean
   okOnly?: boolean
   initiallyOpen?: boolean
@@ -191,7 +193,7 @@ onBeforeUnmount(() => closeOverlayLayer(layer))
 watch(
   () => props.id,
   (id, _previous, onCleanup) => {
-    if (id) onCleanup(registerModal(id, { show, hide }))
+    if (id) onCleanup(registerDialog(id, { show, hide }))
   },
   { immediate: true },
 )

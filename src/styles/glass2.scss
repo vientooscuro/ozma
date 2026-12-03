@@ -25,7 +25,7 @@ html[data-theme-style='dark-glass'] {
   --text-muted: #64808a;
   --text-disabled: #3e525b;
 
-  /* Dropdown caret for `.custom-select`: baked into a data URI, so the
+  /* Dropdown caret for `.ui-select`: baked into a data URI, so the
      colour has to live in a per-theme token. */
   --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3e%3cpath fill='none' stroke='%23a3b8be' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3e%3c/svg%3e");
   --text-on-accent: #04211d;
@@ -90,7 +90,7 @@ html[data-theme-style='light-glass-cool'] {
   --text-muted: #74898f;
   --text-disabled: #b3c2c6;
 
-  /* Dropdown caret for `.custom-select`: baked into a data URI, so the
+  /* Dropdown caret for `.ui-select`: baked into a data URI, so the
      colour has to live in a per-theme token. */
   --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3e%3cpath fill='none' stroke='%2340585f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3e%3c/svg%3e");
   --text-on-accent: #04211d;
@@ -155,7 +155,7 @@ html[data-theme-style='light-glass-warm'] {
   --text-muted: #8a8172;
   --text-disabled: #c3bbac;
 
-  /* Dropdown caret for `.custom-select`: baked into a data URI, so the
+  /* Dropdown caret for `.ui-select`: baked into a data URI, so the
      colour has to live in a per-theme token. */
   --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3e%3cpath fill='none' stroke='%235b544a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3e%3c/svg%3e");
   --text-on-accent: #06272e;
@@ -476,7 +476,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   /* Full-width grid pinned to the top (no vertical centering, no 1140px
-     Bootstrap cap). */
+     container width limit). */
   .menu-b-container {
     margin-top: 0 !important;
     max-width: none;
@@ -558,7 +558,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   /* Count badges: small muted pills. */
-  .menu_category_block .badge {
+  .menu_category_block .ui-badge {
     border: 1px solid var(--border-subtle);
     border-radius: 999px;
     background: var(--surface-inset);
@@ -577,7 +577,7 @@ html[data-theme-style='dark-glass-editorial'] {
 
 /* ── Buttons (§6.2, §6.5) ── */
 @mixin glass2-buttons {
-  .btn,
+  .ui-button,
   .save-cluster-button {
     transition:
       transform var(--dur-base) var(--ease-spring),
@@ -590,7 +590,7 @@ html[data-theme-style='dark-glass-editorial'] {
     color: var(--text-primary);
   }
 
-  .btn:hover:not(:disabled),
+  .ui-button:hover:not(:disabled),
   .save-cluster-button:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: none;
@@ -598,13 +598,13 @@ html[data-theme-style='dark-glass-editorial'] {
     background: var(--surface-hover);
   }
 
-  .btn:active:not(:disabled),
+  .ui-button:active:not(:disabled),
   .save-cluster-button:active:not(:disabled) {
     transform: scale(0.98);
     transition-duration: var(--dur-fast);
   }
 
-  .btn:focus-visible:not(:disabled),
+  .ui-button:focus-visible:not(:disabled),
   .save-cluster-button:focus-visible:not(:disabled) {
     outline: none;
     box-shadow: var(--focus-ring);
@@ -629,7 +629,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   /* Primary action: gradient pill with glow. */
-  .btn-primary,
+  .ui-button--primary,
   .save-button,
   .saving-indicator {
     box-shadow: var(--shadow-accent-glow) !important;
@@ -640,24 +640,24 @@ html[data-theme-style='dark-glass-editorial'] {
     font-weight: 600;
   }
 
-  .btn-primary:hover:not(:disabled),
+  .ui-button--primary:hover:not(:disabled),
   .save-button:hover:not(:disabled) {
     transform: translateY(-1px);
     box-shadow: var(--shadow-accent-glow-hover) !important;
   }
 
   /* Secondary: glass chips. */
-  .btn-secondary,
-  .btn-outline-secondary,
-  .btn-light {
+  .ui-button--secondary,
+  .ui-button--outline-secondary,
+  .ui-button--light {
     border: 1px solid var(--border-default) !important;
     background: transparent !important;
     color: var(--text-primary) !important;
   }
 
   /* Danger: tinted. */
-  .btn-outline-danger,
-  .btn-danger {
+  .ui-button--outline-danger,
+  .ui-button--danger {
     border: 1px solid var(--danger-tint-border) !important;
     border-radius: var(--radius-button) !important;
     background: var(--danger-tint) !important;
@@ -675,20 +675,20 @@ html[data-theme-style='dark-glass-editorial'] {
 
 /* ── Inputs (§6.5) ── */
 @mixin glass2-inputs {
-  .form-control,
-  .custom-select {
+  .ui-input,
+  .ui-select {
     box-shadow: none !important;
     border: 1px solid var(--border-default) !important;
     border-radius: var(--radius-input) !important;
 
     /* `background-color`, not the shorthand: the shorthand would drop the
-       caret image `.custom-select` carries. */
+       caret image `.ui-select` carries. */
     background-color: var(--surface-inset) !important;
     color: var(--text-primary) !important;
     font-size: 15px;
   }
 
-  .custom-select {
+  .ui-select {
     background-image: var(--select-caret) !important;
     background-position: right 0.75rem center !important;
     background-size: 10px 6px !important;
@@ -696,24 +696,24 @@ html[data-theme-style='dark-glass-editorial'] {
     padding-right: 1.75rem !important;
   }
 
-  .form-control::placeholder {
+  .ui-input::placeholder {
     color: var(--text-disabled) !important;
   }
 
-  .form-control:focus,
-  .custom-select:focus {
+  .ui-input:focus,
+  .ui-select:focus {
     box-shadow: var(--focus-ring) !important;
     border-color: var(--border-focus) !important;
   }
 
-  .form-control:disabled,
-  .custom-select:disabled {
+  .ui-input:disabled,
+  .ui-select:disabled {
     opacity: 0.6;
     color: var(--text-disabled) !important;
   }
 
-  .list-group-item,
-  .input-group-text {
+  .ui-list-item,
+  .ui-input-text {
     border-color: var(--border-default) !important;
     background: var(--surface-inset) !important;
     color: var(--text-primary) !important;
@@ -722,22 +722,22 @@ html[data-theme-style='dark-glass-editorial'] {
   /* Input groups (date pickers etc.) render as ONE well: the group carries
      the border/radius/background, inner controls go naked — fixes the
      broken corner radii between the field and its appended button. */
-  .input-group:not(.select-container) {
+  .ui-input-group:not(.select-container) {
     border: 1px solid var(--border-default);
     border-radius: var(--radius-input);
     background: var(--surface-inset);
     overflow: hidden;
   }
 
-  .input-group:not(.select-container) > .form-control {
+  .ui-input-group:not(.select-container) > .ui-input {
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
     background: transparent !important;
   }
 
-  .input-group:not(.select-container) .input-group-append .btn,
-  .input-group:not(.select-container) .input-group-append .input-group-text {
+  .ui-input-group:not(.select-container) .ui-input-append .ui-button,
+  .ui-input-group:not(.select-container) .ui-input-append .ui-input-text {
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
@@ -745,7 +745,7 @@ html[data-theme-style='dark-glass-editorial'] {
     color: var(--text-muted) !important;
   }
 
-  .input-group:not(.select-container):focus-within {
+  .ui-input-group:not(.select-container):focus-within {
     box-shadow: var(--focus-ring);
     border-color: var(--border-focus);
   }
@@ -763,7 +763,7 @@ html[data-theme-style='dark-glass-editorial'] {
     border-color: var(--border-focus);
   }
 
-  .select-container .input-group-append {
+  .select-container .ui-input-append {
     margin-left: 0;
   }
 
@@ -793,8 +793,8 @@ html[data-theme-style='dark-glass-editorial'] {
      его оставляем нейтральным. */
   .input-slot.has-cell-variant:not(.light-variant) {
     .select-container,
-    .input-group:not(.select-container),
-    .form-control:not(.input-group .form-control) {
+    .ui-input-group:not(.select-container),
+    .ui-input:not(.ui-input-group .ui-input) {
       border-color: var(--cell-borderColor) !important;
       background: var(--cell-backgroundColor) !important;
       color: var(--cell-foregroundColor) !important;
@@ -804,8 +804,8 @@ html[data-theme-style='dark-glass-editorial'] {
   /* Вариант только с цветом текста (без фона): фон колодца остаётся от темы. */
   .input-slot.has-cell-foreground {
     .select-container,
-    .input-group:not(.select-container),
-    .form-control:not(.input-group .form-control) {
+    .ui-input-group:not(.select-container),
+    .ui-input:not(.ui-input-group .ui-input) {
       color: var(--cell-foregroundColor) !important;
     }
   }
@@ -821,10 +821,10 @@ html[data-theme-style='dark-glass-editorial'] {
   /* Wells: 40px with roomier text, scoped to form contexts only so table
      filter inputs / toolbar controls (e.g. SearchPanel) keep their compact
      sizing (§6.5). */
-  .form_sub_block .form-control:not(.form-control-sm),
-  .form_sub_block .custom-select:not(.form-control-sm),
-  .first_level_grid_block .form-control:not(.form-control-sm),
-  .first_level_grid_block .custom-select:not(.form-control-sm) {
+  .form_sub_block .ui-input:not(.ui-input--sm),
+  .form_sub_block .ui-select:not(.ui-select--sm),
+  .first_level_grid_block .ui-input:not(.ui-input--sm),
+  .first_level_grid_block .ui-select:not(.ui-select--sm) {
     padding: 8px 12px;
     min-height: 40px;
     font-size: 15px;
@@ -946,9 +946,8 @@ html[data-theme-style='dark-glass-editorial'] {
     border-radius: 0 !important;
   }
 
-  /* Forms use the full page width (Bootstrap caps .container-fluid at
-     1140px with auto margins, squeezing multi-panel forms like Схема). */
-  .view-form .container-fluid {
+  /* Keep multi-panel forms at the full available width. */
+  .view-form .layout-container--fluid {
     max-width: none !important;
   }
 
@@ -1739,29 +1738,29 @@ html[data-theme-style='dark-glass-editorial'] {
     color: var(--text-primary);
   }
 
-  .popper .list-group-item {
+  .popper .ui-list-item {
     border-radius: 10px;
     background: transparent !important;
     color: var(--text-primary) !important;
   }
 
   /* Approved: subtle hover returns on menu/dropdown items in the new themes.
-     Overrides the global no-hover rule (style.scss .list-group-item-action). */
-  .popper .list-group-item-action:hover,
-  .popper .list-group-item-action:focus {
+     Overrides the global no-hover rule (style.scss .ui-list-item--action). */
+  .popper .ui-list-item--action:hover,
+  .popper .ui-list-item--action:focus {
     background-color: var(--surface-hover) !important;
   }
 
   /* Menu rows highlight the FULL row width. ButtonList wraps each entry in
      a d-flex row wrapper whose inner link shrink-wraps to its text, so the
      hover background only covered the caption — stretch the whole chain. */
-  .popper .list-group > * {
+  .popper .ui-list > * {
     width: 100%;
   }
 
-  .popper .list-group .ozmalink-wrapper > a,
-  .popper .list-group .ozmalink,
-  .popper .list-group-item {
+  .popper .ui-list .ozmalink-wrapper > a,
+  .popper .ui-list .ozmalink,
+  .popper .ui-list-item {
     flex: 1 1 auto;
     width: 100%;
   }
@@ -1769,7 +1768,8 @@ html[data-theme-style='dark-glass-editorial'] {
   /* Modal per mockup: opaque shell surface with ambient glows inside,
      28px radius, strong border; the dimmed backdrop carries the blur. */
   .vm--modal,
-  .modal-content {
+  .input-modal-content,
+  .ui-dialog-content {
     box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5);
     border: 1px solid var(--border-strong);
     border-radius: 28px;
@@ -1793,21 +1793,21 @@ html[data-theme-style='dark-glass-editorial'] {
     min-height: 0;
   }
 
-  .modal-content .modal-title,
-  .modal-content .modal-body,
-  .modal-content .modal-header,
-  .modal-content .modal-footer {
+  .ui-dialog-content .ui-dialog-title,
+  .ui-dialog-content .ui-dialog-body,
+  .ui-dialog-content .ui-dialog-header,
+  .ui-dialog-content .ui-dialog-footer {
     color: var(--text-primary);
   }
 
-  .modal-content .close {
+  .ui-dialog-content .ui-dialog-close {
     opacity: 0.7;
     color: var(--text-primary) !important;
     text-shadow: none;
   }
 
-  .modal-content .close:hover,
-  .modal-content .close:focus {
+  .ui-dialog-content .ui-dialog-close:hover,
+  .ui-dialog-content .ui-dialog-close:focus {
     opacity: 1;
   }
 
@@ -1834,7 +1834,7 @@ html[data-theme-style='dark-glass-editorial'] {
     overflow: visible !important;
   }
 
-  .modal__tab_header.only_tab {
+  .ui-dialog-frame__tab_header.only_tab {
     border-bottom: 1px solid var(--border-subtle);
     background-color: var(--surface-card) !important;
   }
@@ -1849,19 +1849,19 @@ html[data-theme-style='dark-glass-editorial'] {
     color: var(--text-primary);
   }
 
-  .glass-confirm-content .modal-title,
-  .glass-confirm-content .modal-body {
+  .glass-confirm-content .ui-dialog-title,
+  .glass-confirm-content .ui-dialog-body {
     color: var(--text-primary);
   }
 
-  .glass-confirm-content .close {
+  .glass-confirm-content .ui-dialog-close {
     opacity: 0.8;
     color: var(--text-primary);
     text-shadow: none;
   }
 
-  .glass-confirm-content .close:hover,
-  .glass-confirm-content .close:focus {
+  .glass-confirm-content .ui-dialog-close:hover,
+  .glass-confirm-content .ui-dialog-close:focus {
     opacity: 1;
   }
 
@@ -1879,7 +1879,7 @@ html[data-theme-style='dark-glass-editorial'] {
     padding: 1rem 1.75rem 1.35rem;
   }
 
-  .glass-confirm-footer .btn-outline-secondary {
+  .glass-confirm-footer .ui-button--outline-secondary {
     border-color: var(--border-default);
     background: transparent;
     color: var(--text-primary);
@@ -2165,7 +2165,7 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   /* Primary CTA: gradient pill with glow (§4 row 1 right). */
-  .glass2-cta-panel .btn {
+  .glass2-cta-panel .ui-button {
     box-shadow: var(--shadow-accent-glow);
     border: none !important;
     border-radius: 999px !important;
@@ -2176,13 +2176,13 @@ html[data-theme-style='dark-glass-editorial'] {
     font-weight: 600;
   }
 
-  .glass2-cta-panel .btn:hover {
+  .glass2-cta-panel .ui-button:hover {
     transform: translateY(-1px);
     box-shadow: var(--shadow-accent-glow-hover);
   }
 
   /* Search expands from the icon into a compact inset well inline. */
-  .glass2-page-header .search-panel .input-group {
+  .glass2-page-header .search-panel .ui-input-group {
     width: 240px;
     max-width: 100%;
   }

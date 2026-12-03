@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test')
+import { expect, test } from '@playwright/test'
 
 // Checks the `save_confirm` column attribute: editing such a field must ask
 // before the changes are submitted, and declining must not save anything.
@@ -44,7 +44,7 @@ test.describe('save_confirm attribute', () => {
   const markField = (page) =>
     page.locator('input[type="text"], textarea').nth(1)
   const saveButton = (page) => page.locator('.save-button').first()
-  const dialog = (page) => page.locator('.modal-content')
+  const dialog = (page) => page.getByRole('dialog')
 
   test('asks before saving and keeps changes when declined', async ({
     page,
@@ -60,7 +60,10 @@ test.describe('save_confirm attribute', () => {
     await expect(dialog(page)).toBeVisible()
     await expect(dialog(page)).toContainText('фискальный чек')
 
-    await page.getByRole('button', { name: 'Отмена' }).click()
+    await dialog(page)
+      .locator('.ui-dialog-footer')
+      .getByRole('button', { name: 'Отмена' })
+      .click()
     await expect(dialog(page)).toBeHidden()
 
     // Declining leaves the typed value in the form, unsaved.
@@ -79,7 +82,7 @@ test.describe('save_confirm attribute', () => {
     await saveButton(page).click()
 
     await expect(dialog(page)).toBeVisible()
-    await page.getByRole('button', { name: 'Пробить чек' }).click()
+    await dialog(page).getByRole('button', { name: 'Пробить чек' }).click()
     await expect(dialog(page)).toBeHidden()
 
     await page.reload()

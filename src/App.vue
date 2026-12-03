@@ -49,7 +49,7 @@
       <ModalPortalTarget name="tabbed-modal" multiple />
 
       <div id="ozma-modal-container" />
-      <BootstrapOverlays />
+      <AppOverlays />
 
       <ReadonlyDemoInstanceModal
         v-if="isReadonlyDemoInstance"
@@ -83,11 +83,13 @@ import { defineAsyncComponent } from 'vue'
 import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
 import { IViewExprResult } from '@ozma-io/ozmadb-js/client'
 import moment from 'moment'
-import { namespace, Action } from '@/state/decorators'
 import {
-  BootstrapOverlays,
-  type BvMsgBoxOptions,
-} from '@/components/ui/bootstrap'
+  confirm as requestConfirmation,
+  hideToast,
+  type DialogOptions,
+} from '@/components/ui/overlays/services'
+import { namespace, Action } from '@/state/decorators'
+import { AppOverlays } from '@/components/ui/overlays'
 
 // TODO: import all languages from instance settings
 import 'moment/locale/es'
@@ -102,7 +104,7 @@ import ModalPortalTarget from '@/components/modal/ModalPortalTarget'
 import { ErrorKey } from '@/state/errors'
 import {
   colorVariantsToCssRules,
-  bootstrapColorVariants,
+  themeColorVariants,
   colorVariantFromRaw,
   transparentVariant,
   IThemeRef,
@@ -134,7 +136,7 @@ const translations = namespace('translations')
 @Component({
   components: {
     ModalPortalTarget,
-    BootstrapOverlays,
+    AppOverlays,
     InviteUserModal,
     ButtonsPanel,
     ReadonlyDemoInstanceModal: defineAsyncComponent(
@@ -261,7 +263,7 @@ export class App extends Vue {
         : this.$t('save_confirm_default_message').toString()
 
     const first = args.confirms[0]
-    const opts: BvMsgBoxOptions = {
+    const opts: DialogOptions = {
       title:
         ust(first?.title) || this.$t('save_confirm_default_title').toString(),
       okTitle:
@@ -270,8 +272,8 @@ export class App extends Vue {
         ust(first?.cancelTitle) ||
         this.$t('save_confirm_default_cancel').toString(),
       centered: true,
-      modalClass: 'glass-confirm-modal',
-      dialogClass: 'glass-confirm-dialog',
+      frameClass: 'glass-confirm-modal',
+      shellClass: 'glass-confirm-dialog',
       contentClass: 'glass-confirm-content',
       bodyClass: 'glass-confirm-body',
       footerClass: 'glass-confirm-footer',
@@ -284,7 +286,7 @@ export class App extends Vue {
     }
 
     try {
-      args.resolve((await this.$bvModal.msgBoxConfirm(message, opts)) === true)
+      args.resolve((await requestConfirmation(message, opts)) === true)
     } catch {
       args.resolve(false)
     }
@@ -358,7 +360,7 @@ export class App extends Vue {
   }
 
   private closeAllToasts() {
-    this.$bvToast.hide()
+    hideToast()
   }
 
   private showSelectionPanel(args: ISelectionPanelArgs) {
@@ -480,7 +482,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
    *    Static ones are defined in system table ozma.color_variants, custom ones are defined right in attributes.
    * 3. Variants are bound to specific color theme.
    *    We have two "magic" themes, "ligth" and "dark", and custom ones can be created.
-   * 4. We have hard-coded variants with colors from Bootstrap-variants and some others not so hard-coded, like "interfaceButton".
+   * 4. We have hard-coded variants with colors from built-in theme variants and some others not so hard-coded, like "interfaceButton".
    *    For example, variant "default" is used for almost everything if not otherwise specified.
    * 5. After loading tables with themes and variants we generate text of CSS-stylesheet (yep) with class for each variant for current theme.
    *    Each class (with names like `.default-variant`) contains CSS-variable definition for each color in variant with format `--{color name}Color`, like `--backgroundColor`.
@@ -553,7 +555,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       ctaButton,
     }
     const colorVariants = {
-      ...bootstrapColorVariants,
+      ...themeColorVariants,
       ...defaultColorVariants,
       ...currentTheme?.colorVariants,
     }
@@ -807,7 +809,7 @@ export default toNative(App)
     text-align: center;
   }
 
-  ::v-deep .buttons-panel {
+  :deep(.buttons-panel) {
     gap: 0.5rem;
   }
 }

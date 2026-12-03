@@ -338,7 +338,7 @@
         font-size: inherit;
       }
 
-      :is(th, td).add-entry-cell :is(.btn, .icon-link) {
+      :is(th, td).add-entry-cell :is(.ui-button, .icon-link) {
         margin: auto;
         border: 0;
         border-radius: 6px;
@@ -644,7 +644,7 @@
       gap: 4px;
     }
 
-    .btn {
+    .ui-button {
       border: 0 !important;
       border-radius: 9px;
       background: transparent !important;
@@ -699,13 +699,13 @@ html .popper.editorial-header-dropdown {
       overflow-wrap: anywhere;
     }
 
-    .list-group {
+    .ui-list {
       gap: 2px;
       padding: 5px;
       overscroll-behavior-y: contain;
     }
 
-    .list-group-item {
+    .ui-list-item {
       display: flex;
       align-items: center;
       border: 0;

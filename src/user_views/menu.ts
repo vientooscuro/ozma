@@ -2,7 +2,7 @@ import type { Link } from '@/links'
 import type { UserString } from '@/state/translations'
 import type { ColorVariantAttribute } from '@/utils_colors'
 import {
-  bootstrapVariantAttribute,
+  themeVariantAttribute,
   colorVariantFromAttribute,
 } from '@/utils_colors'
 
@@ -37,7 +37,7 @@ export const parseMenuBadge = (badge: unknown): IMenuBadge | undefined => {
     value: badge.value,
     variant: colorVariantFromAttribute(
       'variant' in badge ? badge.variant : undefined,
-      bootstrapVariantAttribute('danger'),
+      themeVariantAttribute('danger'),
     ),
   }
 }

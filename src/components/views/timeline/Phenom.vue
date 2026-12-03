@@ -22,7 +22,7 @@
     </b>
     <span
       v-if="phenom.type === 'message'"
-      v-b-tooltip.hover.d1000.noninteractive
+      v-tooltip.hover.d1000.noninteractive
       class="datetime"
       :title="datetimeTooltipText"
     >
@@ -33,7 +33,7 @@
     </span>
     <div
       v-if="phenom.type === 'event'"
-      v-b-tooltip.hover.d1000.noninteractive
+      v-tooltip.hover.d1000.noninteractive
       class="datetime"
       :title="datetimeTooltipText"
     >
@@ -43,7 +43,7 @@
     <!-- eslint formatting messes with message formatting by `white-space: pre-wrap` -->
     <div
       v-if="phenom.type === 'message'"
-      class="message-text border rounded shadow-sm"
+      class="message-text oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:shadow-[0_.125rem_.25rem_rgb(0_0_0/.075)]!"
     >
       {{ messageText }}
     </div>

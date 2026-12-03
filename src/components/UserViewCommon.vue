@@ -89,6 +89,7 @@ import {
   IInsertEntityOp,
   ITransaction,
 } from '@ozma-io/ozmadb-js/client'
+import { toast } from '@/components/ui/overlays/services'
 import { Action, namespace } from '@/state/decorators'
 
 import { AutoSaveLock } from '@/state/staging_changes'
@@ -103,7 +104,7 @@ import {
 } from '@/utils'
 import {
   defaultVariantAttribute,
-  bootstrapVariantAttribute,
+  themeVariantAttribute,
   interfaceButtonVariant,
 } from '@/utils_colors'
 import BaseUserView, {
@@ -713,7 +714,7 @@ export class UserViewCommon extends BaseUserView<
         caption: this.$t('create').toString(),
         buttons: this.creationButtons,
         type: 'button-group',
-        variant: bootstrapVariantAttribute('success'),
+        variant: themeVariantAttribute('success'),
       })
     } else if (this.creationLink) {
       buttons.push({
@@ -721,7 +722,7 @@ export class UserViewCommon extends BaseUserView<
         caption: this.$t('create').toString(),
         link: this.creationLink,
         type: 'link',
-        variant: bootstrapVariantAttribute('success'),
+        variant: themeVariantAttribute('success'),
       })
     }
 
@@ -809,7 +810,7 @@ export class UserViewCommon extends BaseUserView<
         icon: 'delete_sweep',
         caption: this.$t('remove_selected_rows').toString(),
         callback: () => this.removeSelectedRows(),
-        variant: bootstrapVariantAttribute('danger'),
+        variant: themeVariantAttribute('danger'),
         type: 'callback',
       })
     }
@@ -925,7 +926,7 @@ export class UserViewCommon extends BaseUserView<
   }
 
   private makeToast(message: string) {
-    this.$bvToast.toast(message, {
+    toast(message, {
       title: this.$t('error').toString(),
       variant: 'danger',
       solid: true,

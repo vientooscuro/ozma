@@ -1,7 +1,12 @@
 <template>
   <div
     ref="cellEdit"
-    :class="['cell-variant', 'cell-local-variant', 'table-cell-edit', 'border']"
+    :class="[
+      'cell-variant',
+      'cell-local-variant',
+      'table-cell-edit',
+      'oz:[border:1px_solid_var(--MainBorderColor)]!',
+    ]"
     :style="{
       top: `${renderedCellCoords.y}px`,
       left: `${renderedCellCoords.x}px`,
@@ -184,14 +189,12 @@ export default toNative(TableCellEdit)
   min-width: max(200px, var(--table-cell-edit-width));
   font-size: 0.875rem;
 
-  ::v-deep .input-textarea {
+  :deep(.input-textarea) {
     padding: 0;
   }
 
-  ::v-deep {
-    .select-container {
-      border: none;
-    }
+  :deep(.select-container) {
+    border: none;
   }
 }
 

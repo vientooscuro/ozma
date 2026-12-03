@@ -46,7 +46,7 @@
       </button>
       <button
         v-else
-        v-b-tooltip.hover.d1000.left.noninteractive="{
+        v-tooltip.hover.d1000.left.noninteractive="{
           title: $t('click_anywhere').toString(),
         }"
         type="button"
@@ -58,7 +58,7 @@
       </button>
     </template>
 
-    <div v-if="displayedTabs" class="header d-flex align-items-center">
+    <div v-if="displayedTabs" class="header oz:flex! oz:items-center!">
       <div :class="['tab-headers', { 'is-mobile': $isMobile }]">
         <ModalTabHeader
           v-for="(tab, index) in displayedTabs"
@@ -326,7 +326,7 @@ onBeforeUnmount(destroyWindow)
   }
 }
 
-.tabbed-modal :deep(.modal-content) {
+.tabbed-modal :deep(.input-modal-content) {
   animation: none !important;
 }
 

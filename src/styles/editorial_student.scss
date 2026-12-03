@@ -56,7 +56,9 @@
   }
 
   .editorial-v2-toolbar:empty,
-  .tabbed-modal .modal__tab_header:not(.selected) .editorial-v2-toolbar {
+  .tabbed-modal
+    .ui-dialog-frame__tab_header:not(.selected)
+    .editorial-v2-toolbar {
     display: none;
   }
 

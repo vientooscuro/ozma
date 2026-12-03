@@ -96,12 +96,7 @@
       { 'iframe-only-wrapper': isFormWithOnlyIframe },
     ]"
   >
-    <b-modal
-      :id="$id('business_mode_edit_view')"
-      lazy
-      centered
-      ok-variant="danger"
-    >
+    <UiDialog :id="$id('business_mode_edit_view')" centered ok-variant="danger">
       <div>
         {{ businessModeEditViewText }}
         <a
@@ -137,17 +132,17 @@
         </a>
       </div>
 
-      <template #modal-footer="{ cancel }">
-        <b-button variant="outline-secondary" @click="cancel()">
+      <template #footer="{ cancel }">
+        <UiButton variant="outline-secondary" @click="cancel()">
           {{ $t('edit_cancel') }}
-        </b-button>
+        </UiButton>
 
         <ButtonItem
           v-if="enableDeveloperModeButton"
           :button="enableDeveloperModeButton"
         />
       </template>
-    </b-modal>
+    </UiDialog>
 
     <template v-if="state.state === 'show'">
       <UserViewCommon
@@ -208,7 +203,7 @@
 
     <Errorbox
       v-else-if="state.state === 'error' && !silentErrors"
-      :class="isRoot ? 'm-2' : ''"
+      :class="isRoot ? 'oz:m-2!' : ''"
       :message="state.message"
     />
 
@@ -224,6 +219,11 @@ import {
   IEntityRef,
   IEntriesRequestOpts,
 } from '@ozma-io/ozmadb-js/client'
+import {
+  hideDialog,
+  showDialog,
+  toast,
+} from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 
 import {
@@ -236,10 +236,7 @@ import {
   NeverError,
   mapMaybe,
 } from '@/utils'
-import {
-  defaultVariantAttribute,
-  bootstrapVariantAttribute,
-} from '@/utils_colors'
+import { defaultVariantAttribute, themeVariantAttribute } from '@/utils_colors'
 import {
   equalEntityRef,
   fieldToValueType,
@@ -599,10 +596,10 @@ export class UserView extends Vue {
 
     return {
       caption: this.$t('open_editor').toString(),
-      variant: bootstrapVariantAttribute('primary'),
+      variant: themeVariantAttribute('primary'),
       type: 'callback',
       callback: () => {
-        this.$bvModal.hide(this.$id('business_mode_edit_view'))
+        hideDialog(this.$id('business_mode_edit_view'))
 
         const link: Link = {
           query: this.editViewQuery!,
@@ -679,7 +676,7 @@ export class UserView extends Vue {
             variant: defaultVariantAttribute,
             type: 'callback',
             callback: () => {
-              this.$bvModal.show(this.$id('business_mode_edit_view'))
+              showDialog(this.$id('business_mode_edit_view'))
             },
           })
         }
@@ -711,7 +708,7 @@ export class UserView extends Vue {
         type: 'callback',
         display: 'all',
         caption: mode.caption,
-        variant: bootstrapVariantAttribute('outline-primary'),
+        variant: themeVariantAttribute('outline-primary'),
         disabled: hasNewEntries || this.switchingFormMode,
         tooltip: hasNewEntries
           ? this.$t('form_mode_unsaved_records').toString()
@@ -743,7 +740,7 @@ export class UserView extends Vue {
     } catch {
       if (this.formModeOverride === next) {
         this.formModeOverride = previous
-        this.$bvToast.toast(this.$t('form_mode_error').toString(), {
+        toast(this.$t('form_mode_error').toString(), {
           variant: 'danger',
         })
       }
@@ -1429,7 +1426,7 @@ export default toNative(UserView)
   &.iframe-only-wrapper {
     overflow: hidden;
 
-    .b-overlay-wrap,
+    .ui-overlay-wrap,
     .userview-overlay {
       height: 100%;
     }

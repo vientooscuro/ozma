@@ -1,5 +1,5 @@
 <template>
-  <b-col
+  <UiCol
     :md="entry.size || 12"
     class="menu-item-column"
     :class="{
@@ -35,10 +35,10 @@
             {{ $ustOrEmpty(entry.name) }}
           </span>
         </MenuHeading>
-        <b-row
+        <UiRow
           :class="[
             'menu_entries',
-            'no-gutters',
+            'layout-row--flush',
             { first_level_entries: level === 0 },
           ]"
         >
@@ -52,7 +52,7 @@
             @activate="$emit('activate')"
             @goto="$emit('goto', $event)"
           />
-        </b-row>
+        </UiRow>
       </div>
     </template>
     <template v-else>
@@ -77,19 +77,19 @@
         <span class="name" :title="$ustOrEmpty(entry.name)">
           {{ $ustOrEmpty(entry.name) }}
         </span>
-        <b-badge
+        <UiBadge
           v-if="entry.badge !== undefined && entry.badge.value !== undefined"
           :class="[
             badgeVariantClassName,
             'badge-local-variant',
-            $isMobile ? 'ml-auto' : 'ml-1',
+            !editorialMenu && ($isMobile ? 'oz:ml-auto!' : 'oz:ml-1!'),
           ]"
           :style="badgeVariantVariables"
           pill
           variant="light"
         >
           {{ entry.badge.value }}
-        </b-badge>
+        </UiBadge>
         <AppIcon
           v-if="editorialMenu"
           class="editorial-menu-chevron"
@@ -98,7 +98,7 @@
         />
       </OzmaLink>
     </template>
-  </b-col>
+  </UiCol>
 </template>
 
 <script lang="ts">
@@ -304,11 +304,9 @@ export default toNative(MenuEntry)
   color: var(--menuHeader-foregroundColor);
 }
 
-::v-deep {
-  .badge {
-    background: var(--badge-backgroundColor) !important;
-    color: var(--badge-foregroundColor) !important;
-  }
+:deep(.ui-badge) {
+  background: var(--badge-backgroundColor) !important;
+  color: var(--badge-foregroundColor) !important;
 }
 
 :is(#app, .editorial-header-dropdown) .menu-item-column--editorial {
@@ -412,7 +410,7 @@ export default toNative(MenuEntry)
       overflow-wrap: anywhere;
     }
 
-    > .badge {
+    > .ui-badge {
       flex-shrink: 0;
       margin-inline-start: 0 !important;
       border: 1px solid var(--border-subtle);

@@ -25,12 +25,12 @@
         </div>
       </div>
       <footer class="inline-field-sheet-actions">
-        <b-button variant="outline-primary" @click="$emit('cancel')">
+        <UiButton variant="outline-primary" @click="$emit('cancel')">
           {{ cancelLabel }}
-        </b-button>
-        <b-button variant="primary" @click="$emit('accept')">
+        </UiButton>
+        <UiButton variant="primary" @click="$emit('accept')">
           {{ applyLabel }}
-        </b-button>
+        </UiButton>
       </footer>
     </section>
   </ModalDialog>
@@ -110,7 +110,7 @@ function onBeforeClose(event: { cancel: () => void }) {
   flex: 0 0 auto;
   gap: 8px;
 
-  ::v-deep .btn {
+  ::v-deep .ui-button {
     min-height: 44px;
     font-size: 13px;
   }

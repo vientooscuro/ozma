@@ -12,9 +12,10 @@ interface TooltipState {
   target: HTMLElement
   title: string
   side: Side
+  disabled: boolean
 }
 
-type TooltipValue = string | { title?: string } | undefined
+type TooltipValue = string | { title?: string; disabled?: boolean } | undefined
 
 export const activeTooltip = shallowRef<TooltipState>()
 
@@ -58,6 +59,8 @@ export const tooltip: ObjectDirective<HTMLElement, TooltipValue> = {
       target: el,
       title: titleValue(el, binding, vnode),
       side: sides.find((side) => binding.modifiers[side]) ?? 'top',
+      disabled:
+        typeof binding.value === 'object' && binding.value?.disabled === true,
     }
     states.set(el, state)
     el.removeAttribute('title')
@@ -71,7 +74,7 @@ export const tooltip: ObjectDirective<HTMLElement, TooltipValue> = {
     let timer: ReturnType<typeof setTimeout> | undefined
 
     const show = () => {
-      if (state.title.trim() === '') return
+      if (state.disabled || state.title.trim() === '') return
 
       hideTooltip()
       describe(state, true)
@@ -126,9 +129,11 @@ export const tooltip: ObjectDirective<HTMLElement, TooltipValue> = {
     const state = states.get(el)
     if (state) {
       state.title = titleValue(el, binding, vnode)
+      state.disabled =
+        typeof binding.value === 'object' && binding.value?.disabled === true
       el.removeAttribute('title')
       if (activeTooltip.value?.id === state.id) {
-        if (state.title.trim() === '') {
+        if (state.disabled || state.title.trim() === '') {
           hideTooltip(state)
         } else {
           activeTooltip.value = { ...state }

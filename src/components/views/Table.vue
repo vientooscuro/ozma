@@ -206,7 +206,7 @@
           @escape="closeEditorialColumnMenu"
         >
           <template #reference>
-            <b-button
+            <UiButton
               ref="editorialColumnsToggle"
               class="dropdown-toggle dropdown-toggle-no-caret"
               variant="outline-secondary"
@@ -215,7 +215,7 @@
             >
               <AppIcon name="view_column" />
               {{ $t('editorial_columns') }}
-            </b-button>
+            </UiButton>
           </template>
           <div class="dropdown-menu show" style="position: static">
             <div class="editorial-column-options b-dropdown-form">
@@ -295,7 +295,9 @@
           @document-click="closeCellContextMenu"
           @escape="closeCellContextMenu"
         >
-          <div class="popper border rounded overflow-hidden shadow">
+          <div
+            class="popper oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:overflow-hidden! oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!"
+          >
             <div class="context-menu-wrapper">
               <ButtonList
                 :buttons="cellContextMenu.buttons"
@@ -323,7 +325,9 @@
           @document-click="closeColumnContextMenu"
           @escape="closeColumnContextMenu"
         >
-          <div class="popper border rounded overflow-hidden shadow">
+          <div
+            class="popper oz:[border:1px_solid_var(--MainBorderColor)]! oz:rounded-[.25rem]! oz:overflow-hidden! oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!"
+          >
             <div class="context-menu-wrapper">
               <ButtonList
                 :buttons="columnContextMenu.buttons"
@@ -628,9 +632,9 @@
             class="pagination-wrapper"
           >
             <div v-if="isGlass2Theme" class="pagination glass2-pagination">
-              <b-spinner
+              <UiSpinner
                 v-if="uv.extra.lazyLoad.pagination.loading"
-                class="mr-1"
+                class="oz:mr-1!"
                 small
                 label="Next page is loading"
               />
@@ -649,7 +653,7 @@
                   {{ $t('pagination_select').toString()
                   }}{{ editorialTheme ? '' : ':' }}
                 </div>
-                <b-select
+                <UiSelect
                   class="page-select"
                   :aria-label="$t('pagination_select').toString()"
                   :value="uv.extra.lazyLoad.pagination.perPage"
@@ -670,16 +674,21 @@
                   $t('pagination_back').toString()
                 }}</template>
               </button>
-              <template v-for="pageSlot in glass2PaginationSlots">
+              <template
+                v-for="pageSlot in glass2PaginationSlots"
+                :key="
+                  pageSlot.type === 'ellipsis'
+                    ? pageSlot.key
+                    : 'page' + pageSlot.page
+                "
+              >
                 <span
                   v-if="pageSlot.type === 'ellipsis'"
-                  :key="pageSlot.key"
                   class="glass2-page-ellipsis"
                   >…</span
                 >
                 <button
                   v-else
-                  :key="'page' + pageSlot.page"
                   type="button"
                   :class="[
                     'glass2-page-number',
@@ -707,9 +716,9 @@
               </button>
             </div>
             <div v-else class="pagination">
-              <b-spinner
+              <UiSpinner
                 v-if="uv.extra.lazyLoad.pagination.loading"
-                class="mr-1"
+                class="oz:mr-1!"
                 small
                 label="Next page is loading"
               />
@@ -720,7 +729,7 @@
                 <div class="select-label">
                   {{ $t('pagination_select').toString() }}:
                 </div>
-                <b-select
+                <UiSelect
                   class="page-select"
                   :value="uv.extra.lazyLoad.pagination.perPage"
                   :options="pageSizes"
@@ -792,6 +801,7 @@ import {
   IEntityRef,
   AttributeName,
 } from '@ozma-io/ozmadb-js/client'
+import { alert, toast } from '@/components/ui/overlays/services'
 import InfiniteLoading, {
   type StateChanger,
   type InfiniteLoader,
@@ -3616,7 +3626,7 @@ export class UserViewTable extends BaseUserView<
       const serialized = this.cellVisualPositionsToSerializedTable(positions2D)
       event.clipboardData?.setData('text/html', serialized)
     } else {
-      this.$bvToast.toast(this.$t('non_rectangular_copy').toString(), {
+      toast(this.$t('non_rectangular_copy').toString(), {
         title: this.$t('copy_error').toString(),
         variant: 'warning',
         solid: true,
@@ -3643,7 +3653,7 @@ export class UserViewTable extends BaseUserView<
       this.uv.attributes[name]
     if (!value.value.info?.field || getCellAttr('soft_disabled')) {
       if (throwToastOnReadOnly) {
-        this.$bvToast.toast(this.$t('read_only_cell').toString(), {
+        toast(this.$t('read_only_cell').toString(), {
           title: this.$t('edit_error').toString(),
           variant: 'danger',
           solid: true,
@@ -3706,7 +3716,7 @@ export class UserViewTable extends BaseUserView<
       // FIXME TODO: If `fieldType` is `reference`, how to pass pun? Otherwise it's asks backend for every pasting, which sucks.
       await this.updateValue(ref, punOrValue)
     } else if (fieldType === 'reference') {
-      this.$bvToast.toast(this.$t('paste_no_referencefield_data').toString(), {
+      toast(this.$t('paste_no_referencefield_data').toString(), {
         title: this.$t('paste_error').toString(),
         variant: 'danger',
         solid: true,
@@ -3737,14 +3747,11 @@ export class UserViewTable extends BaseUserView<
         if (cellIndex < row.length - 1) {
           const edgeReached = !this.moveCursor('right')
           if (edgeReached) {
-            this.$bvToast.toast(
-              this.$t('paste_error_too_many_columns').toString(),
-              {
-                title: this.$t('paste_error').toString(),
-                variant: 'danger',
-                solid: true,
-              },
-            )
+            toast(this.$t('paste_error_too_many_columns').toString(), {
+              title: this.$t('paste_error').toString(),
+              variant: 'danger',
+              solid: true,
+            })
             return
           }
           counter++
@@ -4609,13 +4616,10 @@ export class UserViewTable extends BaseUserView<
         caption: this.$t('cut').toString() + ' (Ctrl+X)',
         variant: defaultVariantAttribute,
         callback: () => {
-          void this.$bvModal.msgBoxOk(
-            this.$t('contextmenu_cut_tooltip').toString(),
-            {
-              okTitle: this.$t('ok').toString(),
-              centered: true,
-            },
-          )
+          void alert(this.$t('contextmenu_cut_tooltip').toString(), {
+            okTitle: this.$t('ok').toString(),
+            centered: true,
+          })
         },
       },
       {
@@ -4624,13 +4628,10 @@ export class UserViewTable extends BaseUserView<
         caption: this.$t('copy').toString() + ' (Ctrl+C)',
         variant: defaultVariantAttribute,
         callback: () => {
-          void this.$bvModal.msgBoxOk(
-            this.$t('contextmenu_copy_tooltip').toString(),
-            {
-              okTitle: this.$t('ok').toString(),
-              centered: true,
-            },
-          )
+          void alert(this.$t('contextmenu_copy_tooltip').toString(), {
+            okTitle: this.$t('ok').toString(),
+            centered: true,
+          })
         },
       },
       {
@@ -4639,13 +4640,10 @@ export class UserViewTable extends BaseUserView<
         caption: this.$t('paste').toString() + ' (Ctrl+V)',
         variant: defaultVariantAttribute,
         callback: () => {
-          void this.$bvModal.msgBoxOk(
-            this.$t('contextmenu_paste_tooltip').toString(),
-            {
-              okTitle: this.$t('ok').toString(),
-              centered: true,
-            },
-          )
+          void alert(this.$t('contextmenu_paste_tooltip').toString(), {
+            okTitle: this.$t('ok').toString(),
+            centered: true,
+          })
         },
       },
     ]
@@ -5206,19 +5204,19 @@ export default toNative(UserViewTable)
 }
 
 th,
-::v-deep td {
+:deep(td) {
   border-bottom: 1px solid
     var(--table-horizontal-borderColor, var(--table-borderColor));
 }
 
 .show-vertical-borders {
   th,
-  ::v-deep td {
+  :deep(td) {
     border-right: 0.5px solid var(--table-borderColor);
   }
 
   th:last-child,
-  ::v-deep td:last-child {
+  :deep(td:last-child) {
     border-right: none;
   }
 }
@@ -5421,6 +5419,10 @@ th.column-drop-target {
       width: auto;
       min-width: 4rem;
       font-size: 0.75rem;
+
+      :deep(select) {
+        padding-right: 1rem;
+      }
     }
   }
 }
@@ -5485,28 +5487,28 @@ th {
     padding: 0 0.5rem;
   }
 
-  &.select-row-cell ::v-deep {
-    .checkbox {
+  &.select-row-cell {
+    :deep(.checkbox) {
       justify-content: center;
       padding: 0;
     }
   }
-  &.add-entry-cell ::v-deep {
-    a {
+  &.add-entry-cell {
+    :deep(a) {
       width: 100%;
       height: 100%;
     }
-    .table-th > span {
+    :deep(.table-th > span) {
       display: block;
       width: 100%;
       height: 100%;
     }
-    button {
+    :deep(button) {
       border-radius: 0;
       width: 100%;
       height: 100%;
     }
-    .material-icons {
+    :deep(.material-icons) {
       color: var(--icon-color);
     }
   }
@@ -5603,11 +5605,11 @@ th.wrapped-caption {
   }
 }
 
-.show-fixed-column-border ::v-deep .last-fixed-cell {
+.show-fixed-column-border :deep(.last-fixed-cell) {
   border-right: 1px solid var(--table-borderColor);
 }
 
-::v-deep td > p {
+:deep(td > p) {
   margin-bottom: 0;
 }
 
@@ -5615,27 +5617,29 @@ tr {
   height: 4rem;
 }
 
-.stick-fixed-columns ::v-deep {
-  .fixed-cell {
+.stick-fixed-columns {
+  :deep(.fixed-cell) {
     position: sticky;
     &.add-entry-cell,
     &.select-row-cell {
       left: 0;
     }
   }
-  &.selection-column-enabled .fixed-cell.add-entry-cell {
-    left: var(--technical-column-width);
-  }
-  th.fixed-cell {
+  :deep(th.fixed-cell) {
     z-index: 31; // Should be bigger than footer's z-index for dropdown overlap
   }
-  td.fixed-cell {
+  :deep(td.fixed-cell) {
     z-index: 24;
   }
 }
 
-.table-wrapper:not(.stick-fixed-columns) ::v-deep {
-  td.fixed-cell {
+.stick-fixed-columns.selection-column-enabled
+  :deep(.fixed-cell.add-entry-cell) {
+  left: var(--technical-column-width);
+}
+
+.table-wrapper:not(.stick-fixed-columns) {
+  :deep(td.fixed-cell) {
     position: static;
     left: 0 !important;
   }
@@ -5658,25 +5662,25 @@ tr {
     border-spacing: 0;
   }
 
-  td ::v-deep a {
+  td :deep(a) {
     text-decoration: none !important;
   }
 }
 
 /* Second selctor is for system columns */
-::v-deep .table-tr.last-top-new td,
+:deep(.table-tr.last-top-new td),
 .table-tr.last-top-new td ~ td {
   border-bottom: 2px solid var(--table-backgroundDarker2Color);
 }
 
 /* stylelint-disable no-descending-specificity */
-::v-deep .table-tr.first-bottom-new td,
+:deep(.table-tr.first-bottom-new td),
 .table-tr.first-bottom-new td ~ td {
   border-top: 2px solid var(--table-backgroundDarker2Color);
 }
 /* stylelint-enable no-descending-specificity */
 
-::v-deep .button-element > button {
+:deep(.button-element > button) {
   width: 100%;
 }
 
@@ -5685,14 +5689,14 @@ tr {
   width: var(--technical-column-width);
 }
 
-.table-wrapper:not(.multiple-cells-selected, .editorial-table) ::v-deep {
-  .table-td.selected {
+.table-wrapper:not(.multiple-cells-selected, .editorial-table) {
+  :deep(.table-td.selected) {
     box-shadow:
       inset 2px 2px 0 var(--FocusBorderColor),
       inset -2px -2px 0 var(--FocusBorderColor);
   }
 
-  .selection-overlay {
+  :deep(.selection-overlay) {
     display: none;
   }
 }

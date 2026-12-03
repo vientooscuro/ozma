@@ -34,7 +34,7 @@
       v-if="inlineEditor && !height"
       :id="inputName"
       ref="control"
-      class="textarea-field form-control form-control-sm"
+      class="textarea-field ui-input ui-input--sm"
       :value="value"
       :required="required"
       :disabled="disabled"
@@ -44,7 +44,7 @@
       @blur="$emit('blur')"
       @input="$emit('update:value', $event)"
     />
-    <b-form-textarea
+    <UiTextarea
       v-else
       :id="inputName"
       ref="control"
@@ -195,7 +195,7 @@ export default toNative(Textarea)
 }
 
 .textarea-container {
-  &.custom-height > textarea.form-control {
+  &.custom-height > textarea.ui-input {
     max-height: 100%;
   }
 

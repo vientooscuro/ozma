@@ -12,20 +12,20 @@
 </i18n>
 
 <template>
-  <b-container v-if="!inProgress">
-    <b-row class="mt-3 mb-3">
-      <b-col>
+  <UiContainer v-if="!inProgress">
+    <UiRow class="oz:mt-4! oz:mb-4!">
+      <UiCol>
         <h5>{{ $t('import_message') }}</h5>
-      </b-col>
-    </b-row>
-    <b-row>
-      <b-col>
-        <b-button @click="importInitialInstance">{{
+      </UiCol>
+    </UiRow>
+    <UiRow>
+      <UiCol>
+        <UiButton @click="importInitialInstance">{{
           $t('import_button')
-        }}</b-button>
-      </b-col>
-    </b-row>
-  </b-container>
+        }}</UiButton>
+      </UiCol>
+    </UiRow>
+  </UiContainer>
 
   <LoadingIndicator v-else wide />
 </template>

@@ -1,7 +1,7 @@
 <template>
   <div
     :class="[
-      'modal__tab_header align-items-center',
+      'modal__tab_header oz:items-center!',
       {
         selected: isActive,
         only_tab: onlyTab,

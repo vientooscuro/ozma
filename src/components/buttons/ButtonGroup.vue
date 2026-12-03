@@ -63,7 +63,7 @@
     @escape="onDocumentClick"
   >
     <div
-      class="popper shadow"
+      class="popper oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!"
       @mouseenter="onContentEnter"
       @mouseleave="onHoverLeave"
     >
@@ -256,7 +256,7 @@ export default toNative(ButtonsPanel)
   border-radius: 0.5rem;
 }
 
-.list-group {
+.ui-list {
   max-height: 60vh;
   overflow-y: auto;
 }
@@ -284,28 +284,28 @@ export default toNative(ButtonsPanel)
   opacity: 0;
 }
 
-.inline-group__header ::v-deep .dropdown-icon {
+.inline-group__header :deep(.dropdown-icon) {
   transition: transform 0.2s ease;
 }
 
-.inline-group--open > .inline-group__header ::v-deep .dropdown-icon {
+.inline-group--open > .inline-group__header :deep(.dropdown-icon) {
   transform: rotate(90deg);
 }
 
-.inline-group--no-anim ::v-deep .dropdown-icon {
+.inline-group--no-anim :deep(.dropdown-icon) {
   transition: none;
 }
 
 /* The nested list is part of the parent menu's flow now: it must not open
    its own scroll area, and it is indented with a rail to read as a child. */
-.inline-group__body ::v-deep .list-group {
+.inline-group__body :deep(.ui-list) {
   position: relative;
   padding-left: 1.5rem;
   max-height: none;
   overflow-y: visible;
 }
 
-.inline-group__body ::v-deep .list-group::before {
+.inline-group__body :deep(.ui-list::before) {
   position: absolute;
   top: 0.15rem;
   bottom: 0.15rem;

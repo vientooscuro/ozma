@@ -233,7 +233,7 @@
           :buttons="editorialUtilityButtons"
           @goto="$emit('goto', $event)"
         />
-        <b-button
+        <UiButton
           v-if="useEditorialCreateLayout"
           type="button"
           class="editorial-create-save editorial-panel-primary"
@@ -243,7 +243,7 @@
         >
           <AppIcon name="save" aria-hidden="true" />
           {{ $t(savingRecord ? 'saving_record' : 'save_record') }}
-        </b-button>
+        </UiButton>
         <slot name="right-slot" />
       </div>
       <div
@@ -328,7 +328,7 @@
     </template>
     <template v-else>
       <div class="first-row">
-        <div class="left-part d-flex align-items-center">
+        <div class="left-part oz:flex! oz:items-center!">
           <div v-if="$slots['left-slot']" class="left-slot">
             <slot name="left-slot" />
           </div>
@@ -337,7 +337,7 @@
             <!-- `tabindex` is required for closing tooltip on blur -->
             <h1
               v-else
-              v-b-tooltip.click.blur.bottom.noninteractive.viewport
+              v-tooltip.click.blur.bottom.noninteractive.viewport
               tabindex="0"
               class="userview-title"
             >
@@ -348,7 +348,7 @@
             <div v-if="isLoading" class="title-placeholder" />
             <h2
               v-else
-              v-b-tooltip.click.blur.bottom.noninteractive.viewport
+              v-tooltip.click.blur.bottom.noninteractive.viewport
               tabindex="0"
               :title="$ustOrEmpty(title)"
               class="userview-title"
@@ -440,10 +440,7 @@ import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import type { Button } from '@/components/buttons/buttons'
 import { buttonsToPanelButtons } from '@/components/buttons/buttons'
 import SearchPanel from '@/components/SearchPanel.vue'
-import {
-  bootstrapVariantAttribute,
-  interfaceButtonVariant,
-} from '@/utils_colors'
+import { themeVariantAttribute, interfaceButtonVariant } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import {
   editorialTableColumnsTarget,
@@ -612,7 +609,7 @@ export class HeaderPanel extends Vue {
         {
           kind: 'primary',
           buttons: primary
-            ? [{ ...primary, variant: bootstrapVariantAttribute('primary') }]
+            ? [{ ...primary, variant: themeVariantAttribute('primary') }]
             : [],
         },
       ]
@@ -667,7 +664,7 @@ export class HeaderPanel extends Vue {
                   'editorial_create_caption'
                 ],
               ) ?? create.caption,
-            variant: bootstrapVariantAttribute('primary'),
+            variant: themeVariantAttribute('primary'),
           },
         ],
       })
@@ -1043,14 +1040,12 @@ export default toNative(HeaderPanel)
     overflow-x: auto;
     overflow-y: hidden;
 
-    ::v-deep {
-      .button-element {
-        flex-grow: 0;
-        flex-shrink: 0;
+    :deep(.button-element) {
+      flex-grow: 0;
+      flex-shrink: 0;
 
-        &:first-child {
-          margin-left: auto;
-        }
+      &:first-child {
+        margin-left: auto;
       }
     }
   }
@@ -1101,7 +1096,7 @@ export default toNative(HeaderPanel)
     overflow-x: hidden;
   }
 
-  ::v-deep .button-element {
+  :deep(.button-element) {
     flex-shrink: 0;
   }
 
@@ -1110,12 +1105,12 @@ export default toNative(HeaderPanel)
   }
 
   /* ArgumentEditor's selector */
-  ::v-deep > span {
+  > :deep(span) {
     flex-shrink: 0;
   }
 }
 
-::v-deep .buttons-panel {
+:deep(.buttons-panel) {
   flex-shrink: 0;
 }
 

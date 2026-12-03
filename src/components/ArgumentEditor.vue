@@ -51,17 +51,21 @@
     @escape="visible = false"
   >
     <div
-      class="popper shadow"
-      :class="{ 'editorial-argument-popper': editorial }"
+      class="popper"
+      :class="
+        editorial
+          ? 'editorial-argument-popper'
+          : 'oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!'
+      "
     >
       <div
         class="arguments-editor"
         @keyup.enter="apply"
         @keyup.escape="updatedArguments = {}"
       >
-        <b-container fluid>
-          <b-row class="no-gutters">
-            <b-col v-for="argument in args" :key="argument.name" cols="12">
+        <UiContainer fluid>
+          <UiRow class="layout-row--flush">
+            <UiCol v-for="argument in args" :key="argument.name" cols="12">
               <FormControl
                 :value="currentArguments?.[argument.name] ?? null"
                 :is-nullable="argument.isOptional"
@@ -75,12 +79,12 @@
                 :level="0"
                 @update="updateArgument(argument, $event)"
               />
-            </b-col>
-          </b-row>
-        </b-container>
+            </UiCol>
+          </UiRow>
+        </UiContainer>
 
         <div v-if="!autoApply || canReset" class="footer">
-          <b-button
+          <UiButton
             v-if="canReset"
             block
             variant="outline-secondary"
@@ -88,8 +92,8 @@
             @click="resetToInitial"
           >
             {{ $t('reset') }}
-          </b-button>
-          <b-button
+          </UiButton>
+          <UiButton
             v-if="!autoApply"
             block
             variant="primary"
@@ -97,7 +101,7 @@
             @click="apply"
           >
             {{ $t('apply') }}
-          </b-button>
+          </UiButton>
         </div>
       </div>
     </div>
@@ -413,14 +417,12 @@ export default toNative(ArgumentEditor)
   max-height: 30rem;
   text-align: left;
 
-  .container-fluid {
+  .layout-container--fluid {
     padding: 1.25rem 0.5rem;
     overflow: auto;
 
-    ::v-deep .row > .col-12 {
-      &:not(:last-child) {
-        margin-bottom: 0.75rem;
-      }
+    :deep(.layout-row > .layout-col--12:not(:last-child)) {
+      margin-bottom: 0.75rem;
     }
   }
 }
@@ -433,7 +435,7 @@ export default toNative(ArgumentEditor)
   border-radius: 1rem;
 }
 
-.filters-modal ::v-deep > .vm--modal {
+.filters-modal > :deep(.vm--modal) {
   border-radius: 1.25rem;
 }
 
@@ -450,46 +452,45 @@ export default toNative(ArgumentEditor)
     max-height: min(65dvh, 30rem);
   }
 
-  .container-fluid {
+  .layout-container--fluid {
     padding: 12px;
     min-height: 0;
     overscroll-behavior: contain;
   }
 
-  .container-fluid ::v-deep .row > .col-12:not(:last-child) {
+  .layout-container--fluid
+    :deep(.layout-row > .layout-col--12:not(:last-child)) {
     margin-bottom: 8px;
   }
 
-  ::v-deep {
-    .input_container .border-label {
-      top: auto;
-      z-index: auto;
-      margin: 0 0 4px;
-      background: transparent;
-      padding: 0;
-      max-width: 100%;
-      color: var(--text-secondary);
-      font-weight: 500;
-      font-size: 12px;
-      line-height: 1.25;
-    }
+  :deep(.input_container .border-label) {
+    top: auto;
+    z-index: auto;
+    margin: 0 0 4px;
+    background: transparent;
+    padding: 0;
+    max-width: 100%;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 1.25;
+  }
 
-    .input-slot {
-      border-radius: var(--radius-input);
-    }
+  :deep(.input-slot) {
+    border-radius: var(--radius-input);
+  }
 
-    .input-slot :is(.form-control, .select-container, .focus-entire) {
-      box-shadow: none !important;
-      border-color: var(--border-subtle) !important;
-      border-radius: var(--radius-input) !important;
-      background: var(--surface-inset) !important;
-      min-height: 32px;
-      color: var(--text-primary);
-      font-size: 13px;
+  :deep(.input-slot :is(.ui-input, .select-container, .focus-entire)) {
+    box-shadow: none !important;
+    border-color: var(--border-subtle) !important;
+    border-radius: var(--radius-input) !important;
+    background: var(--surface-inset) !important;
+    min-height: 32px;
+    color: var(--text-primary);
+    font-size: 13px;
 
-      &:is(:focus, :focus-within) {
-        border-color: var(--border-focus) !important;
-      }
+    &:is(:focus, :focus-within) {
+      border-color: var(--border-focus) !important;
     }
   }
 

@@ -1,5 +1,8 @@
 <template>
-  <div v-if="qrcodeContent !== null" class="qrcode-container rounded">
+  <div
+    v-if="qrcodeContent !== null"
+    class="qrcode-container oz:rounded-[.25rem]!"
+  >
     <VueQrcode :value="qrcodeContent" :options="{ width: height ?? 200 }" />
   </div>
 </template>

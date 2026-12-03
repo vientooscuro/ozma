@@ -31,19 +31,19 @@
       },
     ]"
   >
-    <b-container class="menu-b-container">
-      <b-row
+    <UiContainer class="menu-b-container">
+      <UiRow
         :class="{
-          'justify-content-center': isCentered && !useEditorialGrid,
+          'oz:justify-center!': isCentered && !useEditorialGrid,
           'editorial-menu-grid': useEditorialGrid,
           'editorial-menu-panel-row': editorialMenu && !useEditorialGrid,
         }"
       >
-        <b-col v-if="typeof entriesOrError === 'string'" cols="12">
+        <UiCol v-if="typeof entriesOrError === 'string'" cols="12">
           <span>
             {{ entriesOrError }}
           </span>
-        </b-col>
+        </UiCol>
         <MenuEntry
           v-for="(entry, index) in entriesOrError"
           v-else
@@ -53,8 +53,8 @@
           :editorial-grid="useEditorialGrid"
           @goto="$emit('goto', $event)"
         />
-      </b-row>
-    </b-container>
+      </UiRow>
+    </UiContainer>
   </div>
 </template>
 
@@ -280,7 +280,7 @@ export default toNative(UserViewMenu)
   &.is-mobile {
     padding: 2rem 1rem 0 1rem;
 
-    ::v-deep .row {
+    :deep(.layout-row) {
       margin: 0;
     }
   }
@@ -294,17 +294,17 @@ export default toNative(UserViewMenu)
   width: 100%;
   height: 100%;
 
-  ::v-deep .container {
+  :deep(.layout-container) {
     margin: auto 0;
   }
 }
 
 .menu-b-container {
   padding: 0%;
-  max-width: 100%; /* `container fluid` work bad */
+  max-width: 100%;
 }
 
-.row {
+.layout-row {
   display: flex;
   flex-wrap: wrap;
 }

@@ -111,6 +111,7 @@
 
 <script lang="ts">
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import { hideToast, toast } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 
 import type { IQuery } from '@/state/query'
@@ -203,9 +204,9 @@ export class ModalUserView extends Vue {
   }
 
   private makeErrorToast() {
-    this.$bvToast.hide()
+    hideToast()
     this.errors.forEach((error) => {
-      this.$bvToast.toast(error.toString(), {
+      toast(error.toString(), {
         title: this.$t('error').toString(),
         variant: 'danger',
         solid: true,

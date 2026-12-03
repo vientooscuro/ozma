@@ -7,7 +7,7 @@
 </i18n>
 
 <template>
-  <b-col
+  <UiCol
     :id="anchor"
     :tabindex="anchor ? -1 : undefined"
     cols="12"
@@ -63,7 +63,7 @@
         v-if="blockContent.type === 'element'"
         :element="blockContent.element"
       />
-      <b-row
+      <UiRow
         v-else-if="blockContent.type === 'section'"
         class="form-grid-fields"
       >
@@ -76,7 +76,7 @@
         >
           <slot :element="slotProps.element" />
         </FormGridBlock>
-      </b-row>
+      </UiRow>
       <template v-else-if="blockContent.type === 'section_with_sub_blocks'">
         <template v-for="(subBlock, subBlockI) in blockContent.subBlocks">
           <component
@@ -113,7 +113,7 @@
               </span>
               <AppIcon v-if="subBlock.collapsible" name="expand_more" />
             </component>
-            <b-row
+            <UiRow
               class="form-grid-fields"
               :class="{ 'form-grid-fields--split': subBlock.splitColumns }"
             >
@@ -126,7 +126,7 @@
               >
                 <slot :element="slotProps.element" />
               </FormGridBlock>
-            </b-row>
+            </UiRow>
             <div v-if="subBlock.shortcuts?.length" class="form-grid-shortcuts">
               <button
                 v-for="shortcut in subBlock.shortcuts"
@@ -179,7 +179,7 @@
               ),
             }"
           >
-            <b-row class="form-grid-fields">
+            <UiRow class="form-grid-fields">
               <FormGridBlock
                 v-for="(item, itemI) in subBlock.content"
                 :key="itemI"
@@ -189,7 +189,7 @@
               >
                 <slot :element="slotProps.element" />
               </FormGridBlock>
-            </b-row>
+            </UiRow>
           </div>
         </template>
       </template>
@@ -225,7 +225,7 @@
         </svg>
       </div>
     </div>
-  </b-col>
+  </UiCol>
 </template>
 
 <script lang="ts">
@@ -528,7 +528,7 @@ export default toNative(FormGridBlock)
     margin-bottom: 0.625rem;
   }
 
-  &.element-block.col-lg-12 ::v-deep .col-12 {
+  &.element-block.layout-col--lg-12 :deep(.layout-col--12) {
     padding: 0;
 
     .border-label {
@@ -554,7 +554,7 @@ export default toNative(FormGridBlock)
   }
 
   &:not(.only-nested-userview) {
-    ::v-deep .nested-userview {
+    :deep(.nested-userview) {
       margin-top: 0.5rem;
       margin-bottom: 0.25rem;
       border: 1px solid var(--default-borderColor);
@@ -651,14 +651,14 @@ export default toNative(FormGridBlock)
   padding: 0;
 }
 
-.row {
+.layout-row {
   margin: 0;
 }
 
 /* A nested user view stretched across the whole form width keeps its header
    (title, search, buttons) pinned while its content scrolls away. */
 .form_grid_block__column.full-width-element {
-  ::v-deep .nested-userview {
+  :deep(.nested-userview) {
     /* `clip` instead of `hidden`: it still cuts the rounded corners, but
        doesn't become a scroll container, which would kill the sticky header.
        `hidden` stays as a fallback for browsers without `clip`. */
@@ -666,7 +666,7 @@ export default toNative(FormGridBlock)
     overflow: clip;
   }
 
-  ::v-deep .nested-userview > .header-panel {
+  :deep(.nested-userview > .header-panel) {
     position: sticky;
     top: 0;
     /* Above the table's own sticky cells and dropdowns (up to 31). */
@@ -682,7 +682,7 @@ export default toNative(FormGridBlock)
      transform would cut their backdrop blur off from the rows). Views with
      `control_height` whose content overflows the box scroll inside it and
      are left alone. */
-  ::v-deep .nested-userview:not(.fixed-height) {
+  :deep(.nested-userview:not(.fixed-height)) {
     .userview-wrapper,
     .userview-overlay,
     .table-wrapper:not(.horizontal-overflow) {

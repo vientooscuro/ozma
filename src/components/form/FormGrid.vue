@@ -1,6 +1,6 @@
 <template>
-  <b-container fluid class="form_container" :style="containerStyle">
-    <b-row class="sm-gutters form-grid-layout" :style="stackStyle">
+  <UiContainer fluid class="form_container" :style="containerStyle">
+    <UiRow class="layout-row--compact form-grid-layout" :style="stackStyle">
       <FormGridBlock
         v-for="(block, blockI) in gridContent"
         :key="blockI"
@@ -30,8 +30,8 @@
       >
         <slot :element="slotProps.element" />
       </FormGridBlock>
-    </b-row>
-  </b-container>
+    </UiRow>
+  </UiContainer>
 </template>
 
 <script lang="ts">

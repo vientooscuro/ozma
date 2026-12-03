@@ -20,9 +20,9 @@
 
 <template>
   <div v-if="messageHtml !== ''" class="banner-wrapper">
-    <b-alert
+    <UiAlert
       :show="messageHtml !== ''"
-      class="custom-alert mb-0"
+      class="custom-alert oz:mb-0!"
       dismissible
       @dismissed="onDismissed"
     >
@@ -54,7 +54,7 @@
           <AppIcon name="close" />
         </div>
       </template>
-    </b-alert>
+    </UiAlert>
   </div>
 </template>
 
@@ -202,14 +202,12 @@ export default toNative(AlertBanner)
     padding-right: 3rem;
   }
 
-  ::v-deep {
-    .close {
-      opacity: 1;
-      padding: 1rem 3rem;
+  :deep(.ui-alert-close) {
+    opacity: 1;
+    padding: 1rem 3rem;
 
-      @include mobile {
-        padding: 0.75rem;
-      }
+    @include mobile {
+      padding: 0.75rem;
     }
   }
 }
@@ -253,11 +251,9 @@ export default toNative(AlertBanner)
     text-decoration: none;
   }
 
-  ::v-deep {
-    .btn {
-      padding: 0.5rem 1rem;
-      font-size: 0.75rem;
-    }
+  :deep(.ui-button) {
+    padding: 0.5rem 1rem;
+    font-size: 0.75rem;
   }
 }
 </style>

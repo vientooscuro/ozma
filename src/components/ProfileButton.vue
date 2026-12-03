@@ -134,7 +134,7 @@
     <template #reference>
       <button
         type="button"
-        class="profile-trigger material-button rounded-circle clear-option-button"
+        class="profile-trigger material-button oz:rounded-[50%]! clear-option-button"
         :aria-label="$t('account').toString()"
         :aria-expanded="show ? 'true' : 'false'"
         :style="{ padding: 0 }"

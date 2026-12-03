@@ -466,7 +466,7 @@ const internalOpToTransactionOp = (
 
 const errorKey = 'staging'
 
-// The store has no access to `$bvModal`, so the dialog is shown by App.vue.
+// App.vue handles the confirmation request and resolves the user's choice.
 // If nobody listens (a stray context without the app shell), saving proceeds:
 // hanging forever on an unanswered promise would lose the user's changes.
 const askSaveConfirmation = (confirms: IButtonConfirm[]): Promise<boolean> => {

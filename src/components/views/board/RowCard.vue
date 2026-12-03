@@ -8,12 +8,12 @@
     :disabled="dragged"
     @goto="$emit('goto', $event)"
   >
-    <b-row
+    <UiRow
       v-for="(row, rowIndex) in card.rows"
       :key="rowIndex"
-      class="card-row no-gutters"
+      class="card-row layout-row--flush"
     >
-      <b-col
+      <UiCol
         v-for="(col, colIndex) in row"
         :key="colIndex"
         :cols="col.size"
@@ -45,8 +45,8 @@
           />
           <!-- eslint-enable vue/no-v-html -->
         </span>
-      </b-col>
-    </b-row>
+      </UiCol>
+    </UiRow>
   </OzmaLink>
 </template>
 

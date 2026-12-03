@@ -330,8 +330,8 @@ html[data-theme-style='dark-glass-editorial'] {
     --panel-action-hover: var(--accent-600);
   }
 
-  .editorial-panel-heading .btn,
-  .editorial-panel-actions .btn {
+  .editorial-panel-heading .ui-button,
+  .editorial-panel-actions .ui-button {
     gap: 5px;
     box-shadow: none;
     border: 1px solid var(--panel-action-border, var(--border-default)) !important;
@@ -521,7 +521,7 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .tabbed-modal
     > .vm--modal:has(
-      > .header .modal__tab_header.selected .editorial-record-header
+      > .header .ui-dialog-frame__tab_header.selected .editorial-record-header
     ) {
     --record-max-width: none;
 
@@ -529,19 +529,21 @@ html[data-theme-style='dark-glass-editorial'] {
 
     > .header,
     > .content,
-    > .header .modal__tab_header.selected {
+    > .header .ui-dialog-frame__tab_header.selected {
       background: var(--bg-app) !important;
     }
   }
 
   .tabbed-modal
     > .vm--modal:has(
-      > .header .modal__tab_header.selected .editorial-record-header--create
+      > .header
+        .ui-dialog-frame__tab_header.selected
+        .editorial-record-header--create
     ) {
     --record-max-width: 1400px;
   }
 
-  &:has(.modal__tab_header.selected .editorial-record-header--create)
+  &:has(.ui-dialog-frame__tab_header.selected .editorial-record-header--create)
     .main-div
     > .save-cluster,
   &:not(:has(.vm--modal))
@@ -645,8 +647,12 @@ html[data-theme-style='dark-glass-editorial'] {
     rotate: 180deg;
   }
 
-  .tabbed-modal .modal__tab_header:not(.selected) .editorial-panel-actions,
-  .tabbed-modal .modal__tab_header:not(.selected) .inline-form-status {
+  .tabbed-modal
+    .ui-dialog-frame__tab_header:not(.selected)
+    .editorial-panel-actions,
+  .tabbed-modal
+    .ui-dialog-frame__tab_header:not(.selected)
+    .inline-form-status {
     display: none;
   }
 
@@ -703,19 +709,19 @@ html[data-theme-style='dark-glass-editorial'] {
     max-width: 100%;
   }
 
-  .header-panel.is-root .glass2-cta-panel .btn {
+  .header-panel.is-root .glass2-cta-panel .ui-button {
     border: 1px solid var(--accent-500) !important;
     background: var(--accent-500) !important;
     color: var(--text-on-accent) !important;
   }
 
-  .header-panel.is-root .glass2-page-header-right .btn {
+  .header-panel.is-root .glass2-page-header-right .ui-button {
     padding-inline: 14px;
     min-height: 46px;
     font-size: 13px;
   }
 
-  .view-form--editorial-record .form-field--actions .button-element .btn {
+  .view-form--editorial-record .form-field--actions .button-element .ui-button {
     gap: 5px;
     padding: 3px 8px;
     min-height: 28px;
@@ -732,11 +738,15 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   .header-panel.is-root.glass2-root
-    .btn:not(.btn-primary, .btn-danger, .btn-outline-danger) {
+    .ui-button:not(
+      .ui-button--primary,
+      .ui-button--danger,
+      .ui-button--outline-danger
+    ) {
     background-color: var(--surface-card) !important;
   }
 
-  .header-panel.is-root .glass2-cta-panel .btn:hover {
+  .header-panel.is-root .glass2-cta-panel .ui-button:hover {
     background: var(--accent-600) !important;
   }
 }

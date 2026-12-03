@@ -134,12 +134,12 @@
           :data-status-tone="statusTone"
         >
           <OzmaLink
-            class="option-link rounded-circle"
+            class="option-link oz:rounded-[50%]!"
             :link="link"
             @goto="$emit('goto', $event)"
           >
             <AppIcon
-              class="md-14 reference-open-modal rounded-circle"
+              class="md-14 reference-open-modal oz:rounded-[50%]!"
               name="open_in_new"
             />
           </OzmaLink>
@@ -1102,25 +1102,25 @@ export default toNative(TableCell)
   overflow: hidden;
   text-overflow: ellipsis;
 
-  ::v-deep .checkbox {
+  :deep(.checkbox) {
     padding: 0;
     .material-icons {
       position: relative;
     }
   }
 
-  ::v-deep button {
+  :deep(button) {
     cursor: pointer;
     pointer-events: all;
   }
 
-  ::v-deep ul.actions {
+  :deep(ul.actions) {
     > span {
       cursor: pointer;
     }
   }
 
-  ::v-deep a {
+  :deep(a) {
     cursor: pointer;
 
     &:link {

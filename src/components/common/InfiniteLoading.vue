@@ -2,7 +2,7 @@
   <div ref="sentinel" class="infinite-loading-container">
     <template v-if="status === 'loading'">
       <slot name="spinner">
-        <span class="spinner-border spinner-border-sm" role="status" />
+        <span class="ui-spinner ui-spinner--sm" role="status" />
       </slot>
     </template>
     <slot v-else-if="status === 'error'" name="error" :retry="reset" />

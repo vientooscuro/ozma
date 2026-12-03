@@ -1,5 +1,5 @@
 <template>
-  <b-list-group>
+  <UiList>
     <template v-for="(button, index) in buttons" :key="index">
       <div v-if="button.type === 'divider'" class="button-divider">
         <div class="divider-top" />
@@ -14,7 +14,7 @@
       />
       <ButtonItem
         v-else
-        class="d-flex text-decoration-none"
+        class="oz:flex! oz:no-underline!"
         :button="button"
         list-item
         :list-item-has-right-margin="someButtonHasIcon"
@@ -22,7 +22,7 @@
         @button-click="onClick"
       />
     </template>
-  </b-list-group>
+  </UiList>
 </template>
 
 <script lang="ts">
@@ -53,7 +53,7 @@ export default toNative(ButtonList)
 </script>
 
 <style lang="scss" scoped>
-.list-group {
+.ui-list {
   max-height: 60vh;
   overflow-y: auto;
 }
