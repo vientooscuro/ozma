@@ -39,7 +39,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Inject, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Inject, Vue, Prop } from 'vue-facing-decorator'
 
 import type {
   IElementField,
@@ -54,7 +54,7 @@ import { inlineFormKey } from './inline_form'
 import { currentFormMode, formModeAttributes } from './form_modes'
 
 @Component({ components: { FormValueControl } })
-export default class FormField extends Vue {
+export class FormField extends Vue {
   @Prop({ type: Object, required: true }) uv!: IFormCombinedUserView
   @Prop({ type: Object, required: true }) row!: IFormExtendedRowCommon
   @Prop({ type: Object, required: true }) rowRef!: RowRef
@@ -64,7 +64,7 @@ export default class FormField extends Vue {
   @Prop({ type: Number, required: true }) level!: number
   @Prop({ type: Boolean, default: false }) locked!: boolean
   @Prop({ type: Object, required: true }) value!: ICombinedValue
-  @Inject(inlineFormKey) inlineForm!: IInlineForm
+  @Inject({ from: inlineFormKey }) inlineForm!: IInlineForm
 
   get inlinePresentation(): boolean {
     return this.inlineForm.enabled()
@@ -74,7 +74,7 @@ export default class FormField extends Vue {
     return this.$store.state.staging
   }
 
-  beforeDestroy() {
+  beforeUnmount() {
     this.inlineForm.close(this.fieldKey)
   }
 
@@ -108,4 +108,6 @@ export default class FormField extends Vue {
     }
   }
 }
+
+export default toNative(FormField)
 </script>

@@ -11,8 +11,7 @@ $border-color: var(--MainBorderColor);
 $input-border-color: var(--cell-borderColor, $border-color);
 
 @import 'reset.css';
-@import '~bootstrap/scss/bootstrap';
-@import '~vue-popperjs/dist/vue-popper.css';
+@import 'bootstrap/scss/bootstrap';
 
 // Local fonts (bundled, no CDN dependency)
 @import '@fontsource/material-icons/index.css';
@@ -40,6 +39,10 @@ html {
 * {
   margin: 0;
   min-width: 0;
+}
+
+#ozma-root {
+  height: 100%;
 }
 
 body {
@@ -122,7 +125,7 @@ button:not(.btn) {
       $color-transition;
   }
 
-  .fade-#{$i}-enter,
+  .fade-#{$i}-enter-from,
   .fade-#{$i}-leave-to {
     opacity: 0;
   }
@@ -202,7 +205,7 @@ button:not(.btn) {
   animation-name: ozma-popover-content-out;
 }
 
-.ozma-popover-enter,
+.ozma-popover-enter-from,
 .ozma-popover-leave-to {
   opacity: 0;
 }
@@ -953,8 +956,8 @@ html[data-theme-style='light-glass'] .tabbed-modal .header-panel {
 #app[data-theme-style='light-glass'] .custom-select {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3e%3cpath fill='none' stroke='%232185a0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3e%3c/svg%3e") !important;
   background-position: right 0.75rem center !important;
-  background-repeat: no-repeat !important;
   background-size: 10px 6px !important;
+  background-repeat: no-repeat !important;
   padding-right: 1.75rem !important;
 }
 
@@ -1737,9 +1740,9 @@ html[data-theme-style='light-glass'] .tabbed-modal .content,
   .table-wrapper.horizontal-overflow
   .custom-table
   .table-th {
-  background: rgb(250, 246, 242) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  background: rgb(250, 246, 242) !important;
 }
 
 /* Non-sticky fixed-cells: opaque overlay not needed when columns are static.
@@ -1991,7 +1994,10 @@ html[data-theme-style='dark-glass-editorial'] {
 @import 'editorial_table_header';
 @import 'editorial_table_list';
 
-#app:not([data-theme-style='light-glass-editorial'], [data-theme-style='dark-glass-editorial'])
+#app:not(
+    [data-theme-style='light-glass-editorial'],
+    [data-theme-style='dark-glass-editorial']
+  )
   .form_sub_block--titled {
   padding: 0 !important;
 
@@ -2000,13 +2006,25 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 
   > .form_sub_block__title {
-    --form-heading-accent: var(--link, var(--primary, var(--default-foregroundColor)));
-    --form-heading-source: var(--form-section-color, var(--form-heading-accent));
-    --form-heading-tint: color-mix(in srgb, var(--form-heading-source) 32%, transparent);
+    --form-heading-accent: var(
+      --link,
+      var(--primary, var(--default-foregroundColor))
+    );
+    --form-heading-source: var(
+      --form-section-color,
+      var(--form-heading-accent)
+    );
+    --form-heading-tint: color-mix(
+      in srgb,
+      var(--form-heading-source) 32%,
+      transparent
+    );
     --form-heading-marker: var(--form-heading-accent);
 
     @supports (color: rgb(from red r g b / 20%)) {
-      --form-heading-tint: rgb(from var(--form-heading-source) r g b / min(alpha, 0.14));
+      --form-heading-tint: rgb(
+        from var(--form-heading-source) r g b / min(alpha, 0.14)
+      );
       --form-heading-marker: color-mix(
         in srgb,
         rgb(from var(--form-heading-source) r g b / 100%),
@@ -2014,7 +2032,10 @@ html[data-theme-style='dark-glass-editorial'] {
       );
     }
 
-    @include card-section-heading(var(--form-heading-tint), var(--form-heading-marker));
+    @include card-section-heading(
+      var(--form-heading-tint),
+      var(--form-heading-marker)
+    );
 
     box-shadow: none;
     border-radius: inherit;

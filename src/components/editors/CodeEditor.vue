@@ -3,10 +3,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { markRaw } from 'vue'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
+import { eventBus } from '@/eventBus'
+import { namespace } from '@/state/decorators'
 
-import * as monaco from 'monaco-editor'
+import * as monaco from './monaco'
 
 import { CurrentSettings } from '@/state/settings'
 import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
@@ -416,25 +418,25 @@ monaco.editor.defineTheme('ozma-light-glass-warm', {
   inherit: true,
   semanticHighlighting: true,
   semanticTokenColors: {
-    'variable': '#8ECEFF',
+    variable: '#8ECEFF',
     'variable.readonly': '#B8AEFF',
     'variable.defaultLibrary': '#8ECEFF',
-    'parameter': '#CDD3DE',
-    'function': '#F2B896',
+    parameter: '#CDD3DE',
+    function: '#F2B896',
     'function.defaultLibrary': '#8ECEFF',
-    'method': '#F2B896',
+    method: '#F2B896',
     'method.defaultLibrary': '#8ECEFF',
-    'class': '#F2B896',
+    class: '#F2B896',
     'class.defaultLibrary': '#8ECEFF',
-    'interface': '#F2B896',
-    'type': '#F2B896',
-    'typeParameter': '#F2B896',
-    'namespace': '#CDD3DE',
-    'property': '#B8AEFF',
-    'enumMember': '#B8AEFF',
-    'event': '#B8AEFF',
-    'macro': '#7ADBD6',
-    'label': '#CDD3DE',
+    interface: '#F2B896',
+    type: '#F2B896',
+    typeParameter: '#F2B896',
+    namespace: '#CDD3DE',
+    property: '#B8AEFF',
+    enumMember: '#B8AEFF',
+    event: '#B8AEFF',
+    macro: '#7ADBD6',
+    label: '#CDD3DE',
     'property.declaration': '#7ADBD6',
   },
   rules: [
@@ -494,25 +496,25 @@ monaco.editor.defineTheme('ozma-light-glass-warm', {
   inherit: true,
   semanticHighlighting: true,
   semanticTokenColors: {
-    'variable': '#8cd8f0',
+    variable: '#8cd8f0',
     'variable.readonly': '#8cf0e3',
     'variable.defaultLibrary': '#8cd8f0',
-    'parameter': '#a3b8be',
-    'function': '#45e3cf',
+    parameter: '#a3b8be',
+    function: '#45e3cf',
     'function.defaultLibrary': '#4fc9e8',
-    'method': '#45e3cf',
+    method: '#45e3cf',
     'method.defaultLibrary': '#4fc9e8',
-    'class': '#4fc9e8',
+    class: '#4fc9e8',
     'class.defaultLibrary': '#4fc9e8',
-    'interface': '#4fc9e8',
-    'type': '#4fc9e8',
-    'typeParameter': '#4fc9e8',
-    'namespace': '#a3b8be',
-    'property': '#8cf0e3',
-    'enumMember': '#8cf0e3',
-    'event': '#8cf0e3',
-    'macro': '#2dd4bf',
-    'label': '#a3b8be',
+    interface: '#4fc9e8',
+    type: '#4fc9e8',
+    typeParameter: '#4fc9e8',
+    namespace: '#a3b8be',
+    property: '#8cf0e3',
+    enumMember: '#8cf0e3',
+    event: '#8cf0e3',
+    macro: '#2dd4bf',
+    label: '#a3b8be',
     'property.declaration': '#2dd4bf',
   },
   rules: [
@@ -568,8 +570,8 @@ monaco.editor.defineTheme('ozma-light-glass-warm', {
 
 const settings = namespace('settings')
 
-@Component
-export default class CodeEditor extends Vue {
+@Component({ emits: ['update:content', 'focus', 'blur'] })
+export class CodeEditor extends Vue {
   @settings.State('current') settings!: CurrentSettings
   @settings.State('currentThemeRef') currentThemeRef!: unknown
 
@@ -584,7 +586,9 @@ export default class CodeEditor extends Vue {
   private semanticDecorationIds: string[] = []
 
   private get monacoLanguage(): string {
-    const language = String(this.language || '').trim().toLowerCase()
+    const language = String(this.language || '')
+      .trim()
+      .toLowerCase()
     return ozmaSqlAliasesSet.has(language) ? ozmaFunqlLanguageId : this.language
   }
 
@@ -619,7 +623,10 @@ export default class CodeEditor extends Vue {
     ) {
       return 'ozma-light-glass-warm'
     }
-    if (themeStyleName === 'dark-glass' || themeStyleName === darkEditorialTheme) {
+    if (
+      themeStyleName === 'dark-glass' ||
+      themeStyleName === darkEditorialTheme
+    ) {
       return 'ozma-dark-glass'
     }
     if (themeStyleName.endsWith('-glass')) {
@@ -711,7 +718,7 @@ export default class CodeEditor extends Vue {
       model,
     })
     this.syncModelLanguage(editor)
-    this.$nextTick(() => {
+    void this.$nextTick(() => {
       setupOzmaFunqlLanguage()
       this.syncModelLanguage(editor)
       this.applyTokenThemeClass()
@@ -719,7 +726,7 @@ export default class CodeEditor extends Vue {
       this.applySemanticDecorations()
     })
     editor.onDidFocusEditorWidget(() => {
-      this.$root.$emit('form-input-focused')
+      eventBus.emit('form-input-focused')
       this.$emit('focus')
     })
     editor.onDidBlurEditorWidget(() => {
@@ -732,7 +739,7 @@ export default class CodeEditor extends Vue {
       }
       this.applySemanticDecorations()
     })
-    this.editor = editor
+    this.editor = markRaw(editor)
     if (this.autofocus) {
       // FIXME: With the next line autofocus work for the first table cell open
       //        with codeeditor. But close the edit cell for a second time.
@@ -787,7 +794,9 @@ export default class CodeEditor extends Vue {
       ) {
         continue
       }
-      if (occupiedRanges.some((range) => start < range.end && end > range.start)) {
+      if (
+        occupiedRanges.some((range) => start < range.end && end > range.start)
+      ) {
         continue
       }
       matches.push({ start, end, kind })
@@ -823,7 +832,9 @@ export default class CodeEditor extends Vue {
       ) {
         continue
       }
-      if (occupiedRanges.some((range) => start < range.end && end > range.start)) {
+      if (
+        occupiedRanges.some((range) => start < range.end && end > range.start)
+      ) {
         continue
       }
       matches.push({ start, end, kind })
@@ -981,7 +992,7 @@ export default class CodeEditor extends Vue {
     }
   }
 
-  private beforeDestroy() {
+  private beforeUnmount() {
     if (this.editor !== null) {
       this.semanticDecorationIds = this.editor.deltaDecorations(
         this.semanticDecorationIds,
@@ -993,6 +1004,8 @@ export default class CodeEditor extends Vue {
     model?.dispose()
   }
 }
+
+export default toNative(CodeEditor)
 </script>
 
 <style lang="scss" scoped>
@@ -1073,9 +1086,7 @@ export default class CodeEditor extends Vue {
 .code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-number {
   color: #b45309 !important;
 }
-.code-editor.ozma-theme-ozma-light-glass
-  ::v-deep
-  .ozma-token-relation-target {
+.code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-relation-target {
   color: #3a4046 !important;
 }
 .code-editor.ozma-theme-ozma-light-glass ::v-deep .ozma-token-namespace {
@@ -1149,9 +1160,7 @@ export default class CodeEditor extends Vue {
 .code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-number {
   color: #ffba53 !important;
 }
-.code-editor.ozma-theme-ozma-dark-glass
-  ::v-deep
-  .ozma-token-relation-target {
+.code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-relation-target {
   color: #f1f7f7 !important;
 }
 .code-editor.ozma-theme-ozma-dark-glass ::v-deep .ozma-token-namespace {
@@ -1239,5 +1248,4 @@ export default class CodeEditor extends Vue {
 .code-editor.ozma-theme-ozma-light-glass-warm ::v-deep .ozma-token-dotted-tail {
   color: #241f18 !important;
 }
-
 </style>

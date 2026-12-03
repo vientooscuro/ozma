@@ -22,13 +22,28 @@
         'form_grid_block__column--empty': hasNoContent,
         'form-grid-stack':
           blockContent.type === 'section_with_sub_blocks' && blockContent.stack,
-        'form-grid-sub-block-group': blockContent.type === 'section_with_sub_blocks',
+        'form-grid-sub-block-group':
+          blockContent.type === 'section_with_sub_blocks',
         'form-grid-field-inset':
           blockContent.type === 'section' && blockContent.inset,
       },
     ]"
     :style="
-      firstLevel ? { '--form-grid-span': resizeColumn ? blockContent.size || 12 : resizeSpan || blockContent.size || 12, '--form-stack-basis': stackBasis, '--form-stack-scale': stackScale, '--form-column-scale': resizeColumn ? resizeSpan / 12 : 1, ...(layoutFraction === null ? {} : { flexBasis: `calc((100% - ${layoutGaps} * var(--form-panel-gap)) * ${layoutFraction})` }) } : undefined
+      firstLevel
+        ? {
+            '--form-grid-span': resizeColumn
+              ? blockContent.size || 12
+              : resizeSpan || blockContent.size || 12,
+            '--form-stack-basis': stackBasis,
+            '--form-stack-scale': stackScale,
+            '--form-column-scale': resizeColumn ? resizeSpan / 12 : 1,
+            ...(layoutFraction === null
+              ? {}
+              : {
+                  flexBasis: `calc((100% - ${layoutGaps} * var(--form-panel-gap)) * ${layoutFraction})`,
+                }),
+          }
+        : undefined
     "
   >
     <div
@@ -86,7 +101,10 @@
               :style="sectionTitleStyle(subBlock.color)"
             >
               <span class="form-sub-block-caption">
-                <span class="form-sub-block-caption-text" :title="subBlock.title">
+                <span
+                  class="form-sub-block-caption-text"
+                  :title="subBlock.title"
+                >
                   {{ subBlock.title }}
                 </span>
               </span>
@@ -130,7 +148,9 @@
               aria-orientation="vertical"
               :aria-label="$t('resize')"
               :title="$t('resize')"
-              :aria-valuenow="subBlockGlobal(subBlock) ? undefined : subBlockSpan(subBlock)"
+              :aria-valuenow="
+                subBlockGlobal(subBlock) ? undefined : subBlockSpan(subBlock)
+              "
               :aria-valuemin="subBlockGlobal(subBlock) ? undefined : 1"
               :aria-valuemax="subBlockGlobal(subBlock) ? undefined : 24"
               @pointerdown.stop="startSubResize($event, subBlock)"
@@ -176,13 +196,18 @@
       <div
         v-if="resizeEnabled"
         class="form-grid-resize"
-        :class="{ 'form-grid-resize--card': !resizeGlobal || resizeColumn, 'form-grid-resize--column': resizeColumn }"
+        :class="{
+          'form-grid-resize--card': !resizeGlobal || resizeColumn,
+          'form-grid-resize--column': resizeColumn,
+        }"
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
         :aria-valuenow="resizeGlobal && !resizeColumn ? undefined : resizeSpan"
         :aria-valuemin="resizeGlobal && !resizeColumn ? undefined : 1"
-        :aria-valuemax="resizeGlobal && !resizeColumn ? undefined : resizeColumn ? 24 : 12"
+        :aria-valuemax="
+          resizeGlobal && !resizeColumn ? undefined : resizeColumn ? 24 : 12
+        "
         :aria-label="$t(resizeColumn ? 'resize_column' : 'resize')"
         :title="$t(resizeColumn ? 'resize_column' : 'resize')"
         @pointerdown.stop="$emit('resize-start', $event)"
@@ -204,7 +229,7 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop, Inject } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop, Inject } from 'vue-facing-decorator'
 
 import type { GridElement, IGridSubBlock } from '@/components/form/FormGrid.vue'
 import { formResizeKey } from '@/components/views/form/form_resize'
@@ -224,7 +249,7 @@ const editorialSectionColors: Record<string, string> = {
 @Component({
   name: 'FormGridBlock',
 })
-export default class FormGridBlock extends Vue {
+export class FormGridBlock extends Vue {
   @Prop({ type: Object }) blockContent!: GridElement<any>
   @Prop({ type: Boolean, default: false }) firstLevel!: boolean
   @Prop({ type: Boolean, default: false }) hasNoContent!: boolean
@@ -237,16 +262,38 @@ export default class FormGridBlock extends Vue {
   @Prop({ type: Number, default: null }) layoutFraction!: number | null
   @Prop({ type: Number, default: 0 }) layoutGaps!: number
   @Inject({ from: formResizeKey, default: null }) resize!: FormResize | null
-  private subDrag: { pointer: number; x: number; span: number; unit: number; key: string } | null = null
+  private subDrag: {
+    pointer: number
+    x: number
+    span: number
+    unit: number
+    key: string
+  } | null = null
   private subDraft: number | null = null
 
   get stackScale(): number {
-    if (this.blockContent.type !== 'section_with_sub_blocks' || !this.stackBasis || !this.resize?.enabled()) return 1
-    return Math.max(12, ...this.blockContent.subBlocks.map((block) => this.subBlockSpan(block))) / 12
+    if (
+      this.blockContent.type !== 'section_with_sub_blocks' ||
+      !this.stackBasis ||
+      !this.resize?.enabled()
+    )
+      return 1
+    return (
+      Math.max(
+        12,
+        ...this.blockContent.subBlocks.map((block) => this.subBlockSpan(block)),
+      ) / 12
+    )
   }
 
   canResizeSubBlock(block: IGridSubBlock<unknown>): boolean {
-    return Boolean(!block.paired && this.firstLevel && this.stackBasis && this.resize?.enabled() && block.resizeKey)
+    return Boolean(
+      !block.paired &&
+        this.firstLevel &&
+        this.stackBasis &&
+        this.resize?.enabled() &&
+        block.resizeKey,
+    )
   }
 
   subBlockSpan(block: IGridSubBlock<unknown>): number {
@@ -259,8 +306,14 @@ export default class FormGridBlock extends Vue {
 
   subBlockStyle(block: IGridSubBlock<unknown>): Record<string, string> {
     return {
-      ...(!block.title && this.containsSingleView(block.content) ? this.sectionTitleStyle(block.color) : {}),
-      ...(this.canResizeSubBlock(block) && !this.subBlockGlobal(block) ? { width: `${this.subBlockSpan(block) / (this.stackScale * 12) * 100}%` } : {}),
+      ...(!block.title && this.containsSingleView(block.content)
+        ? this.sectionTitleStyle(block.color)
+        : {}),
+      ...(this.canResizeSubBlock(block) && !this.subBlockGlobal(block)
+        ? {
+            width: `${(this.subBlockSpan(block) / (this.stackScale * 12)) * 100}%`,
+          }
+        : {}),
     }
   }
 
@@ -280,7 +333,13 @@ export default class FormGridBlock extends Vue {
     const unit = card.getBoundingClientRect().width / span
     if (!unit) return
     event.preventDefault()
-    this.subDrag = { pointer: event.pointerId, x: event.clientX, span, unit, key: block.resizeKey }
+    this.subDrag = {
+      pointer: event.pointerId,
+      x: event.clientX,
+      span,
+      unit,
+      key: block.resizeKey,
+    }
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
   }
 
@@ -290,7 +349,17 @@ export default class FormGridBlock extends Vue {
       return
     }
     if (this.subDrag?.pointer !== event.pointerId) return
-    this.subDraft = Math.max(1, Math.min(24, Math.round((this.subDrag.span + (event.clientX - this.subDrag.x) / this.subDrag.unit) * 10) / 10))
+    this.subDraft = Math.max(
+      1,
+      Math.min(
+        24,
+        Math.round(
+          (this.subDrag.span +
+            (event.clientX - this.subDrag.x) / this.subDrag.unit) *
+            10,
+        ) / 10,
+      ),
+    )
     this.$emit('stack-scale-draft', this.stackScale)
   }
 
@@ -324,7 +393,11 @@ export default class FormGridBlock extends Vue {
       this.resize?.adjustGlobal(delta * 40)
       return
     }
-    if (block.resizeKey) this.resize?.saveSpan(block.resizeKey, Math.max(1, Math.min(24, this.subBlockSpan(block) + delta)))
+    if (block.resizeKey)
+      this.resize?.saveSpan(
+        block.resizeKey,
+        Math.max(1, Math.min(24, this.subBlockSpan(block) + delta)),
+      )
   }
 
   resetSubResize(block: IGridSubBlock<unknown>) {
@@ -340,7 +413,9 @@ export default class FormGridBlock extends Vue {
   // True when this block spans the whole form width, i.e. every block on the
   // way down from the form root takes all 12 columns.
   get isFullWidth(): boolean {
-    const span = this.resizeColumn ? this.blockContent.size : this.resizeSpan || this.blockContent.size
+    const span = this.resizeColumn
+      ? this.blockContent.size
+      : this.resizeSpan || this.blockContent.size
     return this.parentFullWidth && span === 12
   }
 
@@ -382,6 +457,8 @@ export default class FormGridBlock extends Vue {
     }
   }
 }
+
+export default toNative(FormGridBlock)
 </script>
 
 <style lang="scss" scoped>
@@ -393,14 +470,14 @@ export default class FormGridBlock extends Vue {
   position: absolute;
   right: 2px;
   bottom: 2px;
+  opacity: 0.55;
   z-index: 40;
+  cursor: ew-resize;
   border-radius: 3px;
   width: 18px;
   height: 18px;
-  color: var(--text-muted);
-  cursor: ew-resize;
   touch-action: none;
-  opacity: 0.55;
+  color: var(--text-muted);
 
   svg {
     width: 16px;
@@ -413,8 +490,8 @@ export default class FormGridBlock extends Vue {
 
   &:hover,
   &:focus-visible {
-    color: var(--border-focus, var(--primary));
     opacity: 1;
+    color: var(--border-focus, var(--primary));
   }
 }
 
@@ -422,9 +499,9 @@ export default class FormGridBlock extends Vue {
   top: 0;
   right: -12px;
   bottom: 0;
+  opacity: 0.45;
   width: 16px;
   height: auto;
-  opacity: 0.45;
 
   &:hover,
   &:focus-visible {
@@ -622,7 +699,9 @@ export default class FormGridBlock extends Vue {
       }
 
       th {
-        top: calc(var(--nested-header-height, 0px) + var(--nested-add-height, 0px) - 1px);
+        top: calc(
+          var(--nested-header-height, 0px) + var(--nested-add-height, 0px) - 1px
+        );
       }
     }
 
@@ -639,7 +718,9 @@ export default class FormGridBlock extends Vue {
       }
 
       &.editorial-table > .button-container {
-        top: calc(var(--pinned-header-offset, -1px) - var(--nested-add-height, 0px));
+        top: calc(
+          var(--pinned-header-offset, -1px) - var(--nested-add-height, 0px)
+        );
       }
 
       /* Follow the page scroll on the compositor: as the wrapper exits the

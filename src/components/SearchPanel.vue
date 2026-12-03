@@ -32,20 +32,15 @@
             ref="searchInput"
             :value="localFilterString"
             class="search-input form-control with-clear-content-button"
-            :placeholder="
-              placeholder ?? $t('search_placeholder')
-            "
+            :placeholder="placeholder ?? $t('search_placeholder')"
             :aria-label="editorial ? $t('search_placeholder') : undefined"
             :aria-keyshortcuts="
               keyboardShortcut && !$isMobile ? '/' : undefined
             "
-            @update="
-              localFilterString = $event
-              debouncedUpdateInput()
-            "
+            @update="onInput"
             @change="updateInput"
             @blur="updateInput"
-            @focus="$root.$emit('form-input-focused')"
+            @focus="onFocus"
           />
           <b-input-group-append>
             <b-button
@@ -54,10 +49,7 @@
               :disabled="localFilterString.length === 0"
               variant="outline-secondary"
               :aria-label="editorial ? $t('clear_search') : undefined"
-              @click.prevent="
-                localFilterString = ''
-                updateInput()
-              "
+              @click.prevent="clearInput"
             >
               <AppIcon name="clear" />
             </b-button>
@@ -91,101 +83,103 @@
   </div>
 </template>
 
-<script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
-import { Debounce } from 'vue-debounce-decorator'
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { eventBus } from '@/eventBus'
 
-@Component
-export default class SearchPanel extends Vue {
-  @Prop({ type: String, required: true }) filterString!: string
-  // Always-open visible field (glass2 toolbar card). Default keeps the
-  // legacy icon-toggle behavior byte-identical.
-  @Prop({ type: Boolean, default: false }) expanded!: boolean
-  @Prop({ type: Boolean, default: false }) editorial!: boolean
-  @Prop({ type: String }) placeholder!: string | undefined
-  @Prop({ type: Boolean, default: false }) keyboardShortcut!: boolean
+const props = withDefaults(
+  defineProps<{
+    filterString: string
+    expanded?: boolean
+    editorial?: boolean
+    placeholder?: string
+    keyboardShortcut?: boolean
+  }>(),
+  { expanded: false, editorial: false, keyboardShortcut: false },
+)
+const emit = defineEmits<{ 'update:filter-string': [value: string] }>()
 
-  private showInput = false
-  private showOpenButton = true
-  private localFilterString = ''
+const showInput = ref(props.expanded || props.filterString !== '')
+const showOpenButton = ref(!showInput.value)
+const localFilterString = ref(props.filterString)
+const searchInput = ref<{ focus: () => void } | null>(null)
 
-  created() {
-    this.showInput = this.expanded || this.filterString !== ''
-    this.showOpenButton = !this.expanded && this.filterString === ''
-    this.localFilterString = this.filterString
-  }
+let updateTimer: ReturnType<typeof setTimeout> | undefined
 
-  mounted() {
-    if (this.keyboardShortcut) {
-      document.addEventListener('keydown', this.onShortcut)
-    }
-  }
+function onInput(value: string) {
+  localFilterString.value = value
+  clearTimeout(updateTimer)
+  updateTimer = setTimeout(() => updateInput(), 400)
+}
 
-  beforeDestroy() {
-    if (this.keyboardShortcut) {
-      document.removeEventListener('keydown', this.onShortcut)
-    }
-  }
+function clearInput() {
+  localFilterString.value = ''
+  updateInput()
+}
 
-  private onShortcut = (event: KeyboardEvent) => {
-    if (
-      event.key !== '/' ||
-      event.defaultPrevented ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      (event.target instanceof Element &&
-        event.target.closest(
-          'input, textarea, select, [contenteditable="true"], [role="dialog"]',
-        ))
-    ) {
-      return
-    }
+function onFocus() {
+  eventBus.emit('form-input-focused')
+}
 
-    event.preventDefault()
-    ;(this.$refs.searchInput as HTMLElement | undefined)?.focus()
-  }
-
-  @Watch('filterString')
-  private updateEditorialFilterString(value: string) {
-    if (this.editorial) this.localFilterString = value
-  }
-
-  private toggleShowInput() {
-    this.showInput = !this.showInput
-    if (this.showInput === true) {
-      this.showOpenButton = false
-    }
-  }
-
-  private updateInput() {
-    if (this.localFilterString !== this.filterString) {
-      this.$emit('update:filter-string', this.localFilterString)
-    }
-  }
-
-  @Debounce(400)
-  private debouncedUpdateInput() {
-    this.updateInput()
-  }
-
-  @Watch('showInput')
-  private setFocusOnField(newValue: boolean, oldValue: boolean) {
-    if (newValue === oldValue) return
-
-    if (newValue) {
-      /* Always-visible (expanded) search must not steal focus on mount;
-         autofocus is only for the explicit icon-click reveal. */
-      if (!this.expanded) {
-        this.$nextTick(() => (this.$refs.searchInput as HTMLElement).focus())
-      }
-    } else {
-      this.localFilterString = ''
-      this.updateInput()
-    }
+function toggleShowInput() {
+  showInput.value = !showInput.value
+  if (showInput.value) {
+    showOpenButton.value = false
   }
 }
+
+function updateInput() {
+  clearTimeout(updateTimer)
+  if (localFilterString.value !== props.filterString) {
+    emit('update:filter-string', localFilterString.value)
+  }
+}
+
+watch(
+  showInput,
+  (visible) => {
+    if (visible) {
+      if (!props.expanded) searchInput.value?.focus()
+    } else {
+      clearInput()
+    }
+  },
+  { flush: 'post' },
+)
+
+watch(
+  () => props.filterString,
+  (value) => {
+    if (props.editorial) localFilterString.value = value
+  },
+)
+
+function onShortcut(event: KeyboardEvent) {
+  if (
+    !props.keyboardShortcut ||
+    !searchInput.value ||
+    event.key !== '/' ||
+    event.defaultPrevented ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    (event.target instanceof Element &&
+      event.target.closest(
+        'input, textarea, select, [contenteditable="true"], [role="dialog"]',
+      ))
+  )
+    return
+
+  event.preventDefault()
+  searchInput.value.focus()
+}
+
+onMounted(() => document.addEventListener('keydown', onShortcut))
+onBeforeUnmount(() => {
+  clearTimeout(updateTimer)
+  document.removeEventListener('keydown', onShortcut)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -229,14 +223,14 @@ export default class SearchPanel extends Vue {
   transition: all 0.025s;
 }
 
-.resize-fade-enter,
+.resize-fade-enter-from,
 .resize-fade-leave-to {
   opacity: 0.1;
   width: 100px;
 }
 
 .resize-fade-enter-to,
-.resize-fade-leave {
+.resize-fade-leave-from {
   /* TODO: Currently input-group's width is 257px and it's inherits from some Bootstrap rules and it's not very good.
              Would be cool to make it autiresizeable by text width or something like this. */
   width: 257px;

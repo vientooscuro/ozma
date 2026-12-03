@@ -13,8 +13,7 @@ export const isEditorialFeaturedList = (
   themeRef: IThemeRef | null,
   attributes: AttributesMap | undefined,
 ): boolean =>
-  isEditorialTheme(themeRef) &&
-  attributes?.['editorial_featured_list'] === true
+  isEditorialTheme(themeRef) && attributes?.['editorial_featured_list'] === true
 
 export const editorialTableColumnsTarget = (scope: string): string =>
   `editorial-table-columns-${scope}`

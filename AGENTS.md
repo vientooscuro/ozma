@@ -6,9 +6,10 @@
 
 ## Стек
 
-- **Vue 2** + vue-class-component + vue-property-decorator (TypeScript)
-- **Bootstrap-Vue** для сетки (`b-row`, `b-col`) и компонентов
-- **SCSS** с BEM-подобными именами, `::v-deep` для проникновения в дочерние компоненты
+- **Vue 3** и **Vite**, TypeScript и vue-facing-decorator для классовых компонентов
+- **Reka UI** для диалогов, уведомлений и подсказок. Компоненты в `src/components/ui/bootstrap/` сохраняют CSS-классы сетки и элементов управления для действующих тем.
+- **Tailwind CSS** для утилит с префиксом `oz:`. Preflight отключён, темы используют существующие SCSS и CSS-переменные.
+- **SCSS** с BEM-подобными именами, `:deep(...)` для селекторов внутри дочерних компонентов
 - **OzmaDB (FunDB)** — бэкенд: данные и метаданные в одном месте, запросы на FunQL
 - **Keycloak** — авторизация (realm `ozma`)
 - **Caddy** — реверс-прокси: `/api/*` → ozmadb, `/auth/*` → keycloak, остальное → SPA
@@ -16,6 +17,8 @@
 ---
 
 ## Локальная разработка и деплой
+
+`yarn serve` запускает Vite. `CONFIG` выбирает файл из `config/`, `OUTDIR` задаёт выходной каталог сборки, `ANALYZE=1 yarn build` формирует отчёт о чанках. Типы проверяет `yarn typecheck`.
 
 ### Сборка и деплой UI (быстрый путь)
 
@@ -301,6 +304,16 @@ CI запускает `yarn lint --no-fix --max-warnings 0` — предупре
 - Realm: `ozma`
 - Конфиг: `docker/keycloak-realm.json`
 - Клиент `ozmadb` должен быть confidential с `directAccessGrantsEnabled: true`
+
+### Тема страниц входа
+
+- Тема `ozma` лежит в `docker/keycloak-themes/ozma/login/` и копируется в образ (`/opt/keycloak/themes`)
+- Наследует штатную `base`: свои только layout (`template.ftl`) и стили (`resources/css/login.css`), все страницы (вход, восстановление пароля, регистрация, OTP, ошибки) берутся из Keycloak. Имена классов задаются в `theme.properties`
+- `template.ftl` сделан из `theme/base/login/template.ftl` Keycloak 26.8 — при обновлении Keycloak сверять блок `<head>` с новой версией
+- Тема включается полем `loginTheme` в `docker/keycloak-realm.json`. `--import-realm` не трогает уже существующий realm: на работающем инстансе тему надо выбрать вручную (Realm settings → Themes → Login theme)
+- Название в шапке и в заголовке вкладки: `KEYCLOAK_BRAND_NAME` (по умолчанию `Ozma`). Читается при каждом старте Keycloak, в realm не хранится
+- Языки страниц входа: `KEYCLOAK_LOCALES` (через запятую, по умолчанию `en,ru`) и `KEYCLOAK_DEFAULT_LOCALE`. Как и `loginTheme`, применяются только при первом создании realm
+- Если в compose поверх `/opt/keycloak/themes` смонтирована папка, тема из образа будет скрыта
 
 При сбросе Keycloak (удаление volume) нужно пересоздать пользователя:
 ```bash

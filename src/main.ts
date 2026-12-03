@@ -1,11 +1,8 @@
-import Vue from 'vue'
-
-Vue.config.devtools = process.env['NODE_ENV'] !== 'production'
-Vue.config.performance = process.env['NODE_ENV'] !== 'production'
-
-import Vuex from 'vuex'
-import mitt from 'mitt'
-import TextareaAutosize from 'vue-textarea-autosize'
+import { createApp } from 'vue'
+import { createStore, type Store } from 'vuex'
+import { installInteractionDirectives } from '@/components/compat/directives'
+import { installBootstrapComponents } from '@/components/ui/bootstrap'
+import { installModal } from '@/components/modal/modalService'
 
 import * as Modules from '@/modules'
 import { setHeadTitle, setHeadMeta } from '@/elements'
@@ -28,49 +25,14 @@ import queryModule from '@/state/query'
 import errorsModule from '@/state/errors'
 import reloadModule from '@/state/reload'
 import windowsModule from '@/state/windows'
-import translationsModule from '@/state/translations'
+import translationsModule, { installUserString } from '@/state/translations'
 import mainMenuModule from '@/state/main_menu'
 
+import '@/styles/tailwind.css'
 import '@/styles/style.scss'
-import { apiUrl, IEmbeddedPageRef } from '@/api'
+import { apiUrl } from '@/api'
 
-export interface IShowHelpModalArgs {
-  // `null` when we don't store "page is read" state.
-  key: string | null
-  skipIfShown?: boolean
-  ref: IEmbeddedPageRef
-}
-
-export interface ISelectionPanelContent {
-  label: string
-  buttons: import('@/components/buttons/buttons').Button[]
-  editorialTable?: boolean
-}
-
-export interface ISelectionPanelArgs extends ISelectionPanelContent {
-  sourceId: symbol
-}
-
-export interface IConfirmSaveArgs {
-  confirms: import('@/components/buttons/buttons').IButtonConfirm[]
-  resolve: (confirmed: boolean) => void
-}
-
-type Events = {
-  ['show-readonly-demo-modal']?: string
-  ['show-invite-user-modal']?: string
-  ['show-help-modal']: IShowHelpModalArgs
-  ['close-all-toasts']?: string
-  ['show-selection-panel']: ISelectionPanelArgs
-  ['hide-selection-panel']: { sourceId: symbol }
-  // Asks the UI to confirm saving changes that touched fields marked with
-  // the `save_confirm` attribute; the handler answers through `resolve`.
-  ['confirm-save']: IConfirmSaveArgs
-}
-
-export const eventBus = mitt<Events>()
-
-export const store = new Vuex.Store({
+export const store = createStore({
   // Big performance hog on dev!
   // strict: process.env["NODE_ENV"] !== "production",
   modules: {
@@ -103,8 +65,14 @@ const getThemeHeaderValue = (): string => {
   try {
     const rawStored = localStorage.getItem('preferredTheme')
     if (rawStored !== null) {
-      const stored = JSON.parse(rawStored) as { schema?: unknown; name?: unknown }
-      if (typeof stored.schema === 'string' && typeof stored.name === 'string') {
+      const stored = JSON.parse(rawStored) as {
+        schema?: unknown
+        name?: unknown
+      }
+      if (
+        typeof stored.schema === 'string' &&
+        typeof stored.name === 'string'
+      ) {
         return `${stored.schema}.${stored.name}`
       }
     }
@@ -137,7 +105,9 @@ const installThemeHeaderFetchInterceptor = () => {
 
   const shouldInjectThemeHeader = (input: RequestInfo): boolean => {
     const url = new URL(
-      typeof input === 'string' || input instanceof URL ? String(input) : input.url,
+      typeof input === 'string' || input instanceof URL
+        ? String(input)
+        : input.url,
       window.location.origin,
     )
 
@@ -148,12 +118,17 @@ const installThemeHeaderFetchInterceptor = () => {
     )
   }
 
-  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  window.fetch = (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
     if (!shouldInjectThemeHeader(input as RequestInfo)) {
       return originalFetch(input, init)
     }
 
-    const headers = new Headers(input instanceof Request ? input.headers : undefined)
+    const headers = new Headers(
+      input instanceof Request ? input.headers : undefined,
+    )
     if (init?.headers !== undefined) {
       const initHeaders = new Headers(init.headers)
       initHeaders.forEach((value, key) => {
@@ -238,19 +213,26 @@ const reloadOnChunkLoadError = (error: unknown): void => {
   window.location.reload()
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-Vue.use(TextareaAutosize)
-Vue.use(VueIsMobile)
+const application = createApp(App)
+application.config.performance = import.meta.env.DEV
+application.use(store)
+application.use(Modules.router)
+application.use(Modules.i18nPlugin)
+application.use(VueIsMobile)
+installInteractionDirectives(application)
+installBootstrapComponents(application)
+installModal(application)
+installUserString(application)
 
-Vue.component('UserView', UserView)
-Vue.component('ButtonsPanel', ButtonsPanel)
-Vue.component('ButtonGroup', ButtonGroup)
-Vue.component('FormControl', FormControl)
-Vue.component('OzmaLink', OzmaLink)
-Vue.component('AppIcon', AppIcon)
+application.component('UserView', UserView)
+application.component('ButtonsPanel', ButtonsPanel)
+application.component('ButtonGroup', ButtonGroup)
+application.component('FormControl', FormControl)
+application.component('OzmaLink', OzmaLink)
+application.component('AppIcon', AppIcon)
 
-Vue.directive('visible', (el, bind) => {
-  el.style.visibility = bind.value ? 'visible' : 'hidden'
+application.directive('visible', (el: HTMLElement, binding) => {
+  el.style.visibility = binding.value ? 'visible' : 'hidden'
 })
 
 Modules.router.beforeResolve((to, from, next) => {
@@ -275,13 +257,18 @@ window.addEventListener('error', (event) => {
   reloadOnChunkLoadError(event.error ?? event.message)
 })
 
+window.addEventListener('vite:preloadError', (event) => {
+  reloadOnChunkLoadError(event.payload)
+})
+
 window.addEventListener('unhandledrejection', (event) => {
   reloadOnChunkLoadError(event.reason)
 })
 
-export const app = new Vue({
-  router: Modules.router,
-  i18n: Modules.i18n,
-  store,
-  render: (f) => f(App),
-}).$mount('#app')
+export const app = application.mount('#ozma-root')
+
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    $store: Store<any>
+  }
+}

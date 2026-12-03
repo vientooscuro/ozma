@@ -51,7 +51,7 @@
 <template>
   <span>
     <SelectUserView
-      v-if="modalView"
+      v-if="modalView && modalReferenceField"
       :select-view="modalView"
       :entity="modalReferenceField.entity"
       autofocus
@@ -76,13 +76,11 @@
       text-input
       @select="selectFromScanner(barCodeColumnIndex, $event)"
     />
-
   </span>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import {
   OzmaDBError,
   IEntity,
@@ -91,7 +89,7 @@ import {
   IInsertEntityOp,
   ITransaction,
 } from '@ozma-io/ozmadb-js/client'
-import { Action, namespace } from 'vuex-class'
+import { Action, namespace } from '@/state/decorators'
 
 import { AutoSaveLock } from '@/state/staging_changes'
 import {
@@ -133,7 +131,11 @@ import { EntityRef, IAttrToLinkOpts } from '@/links'
 import { deserializeParsedRows, serializeValue, valueFromRaw } from '@/values'
 
 import { fetchUserViewData } from '@/user_views/fetch'
-import { eventBus, IShowHelpModalArgs, ISelectionPanelContent } from '@/main'
+import {
+  eventBus,
+  IShowHelpModalArgs,
+  ISelectionPanelContent,
+} from '@/eventBus'
 import { formatValue } from '@/user_views/format'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
 import type { ICallApi } from '@/state/auth'
@@ -165,9 +167,11 @@ const uvHelpPageKey = (ref: IEntityRef) => `uv_${ref.schema}.${ref.name}`
     QRCodeScannerModal,
   },
 })
-export default class UserViewCommon extends mixins<
-  BaseUserView<IBaseValueExtra, IBaseRowExtra, IBaseViewExtra>
->(BaseUserView) {
+export class UserViewCommon extends BaseUserView<
+  IBaseValueExtra,
+  IBaseRowExtra,
+  IBaseViewExtra
+> {
   @Prop({ type: Boolean, default: false }) tableView!: boolean
   @Action('callApi') callApi!: ICallApi
   @Action('reload') reload!: () => Promise<void>
@@ -242,10 +246,12 @@ export default class UserViewCommon extends mixins<
     this.autoSaveLock = null
   }
 
-  protected beforeDestroy() {
+  protected beforeUnmount() {
     this.removeMyAutoSaveLock()
     if (this.selectedSome) {
-      eventBus.emit('hide-selection-panel', { sourceId: this.selectionPanelSourceId })
+      eventBus.emit('hide-selection-panel', {
+        sourceId: this.selectionPanelSourceId,
+      })
     }
   }
 
@@ -764,7 +770,9 @@ export default class UserViewCommon extends mixins<
         tooltip: this.qrCodeButton.tooltip,
         variant: this.qrCodeButton.variant,
         callback: () => {
-          ;(this.$refs.qrcodeScanner as QRCodeScannerModal).scan()
+          ;(
+            this.$refs.qrcodeScanner as InstanceType<typeof QRCodeScannerModal>
+          ).scan()
         },
         type: 'callback',
       })
@@ -778,7 +786,9 @@ export default class UserViewCommon extends mixins<
         tooltip: this.barCodeButton.tooltip,
         variant: this.barCodeButton.variant,
         callback: () => {
-          ;(this.$refs.barcodeScanner as QRCodeScannerModal).scan()
+          ;(
+            this.$refs.barcodeScanner as InstanceType<typeof QRCodeScannerModal>
+          ).scan()
         },
         type: 'callback',
       })
@@ -851,7 +861,8 @@ export default class UserViewCommon extends mixins<
     this.modalView = null
   }
 
-  selectFromScanner(columnIndex: number, result: IQRResultContent[]) {
+  selectFromScanner(columnIndex: number | null, result: IQRResultContent[]) {
+    if (columnIndex === null) return
     result.forEach((r) => {
       void this.updateValue({ type: 'new', column: columnIndex }, r.id)
     })
@@ -964,12 +975,17 @@ export default class UserViewCommon extends mixins<
   @Watch('selectionPanelState', { deep: true })
   private onSelectionPanelState(state: ISelectionPanelContent | null) {
     if (state) {
-      eventBus.emit('show-selection-panel', { ...state, sourceId: this.selectionPanelSourceId })
+      eventBus.emit('show-selection-panel', {
+        ...state,
+        sourceId: this.selectionPanelSourceId,
+      })
     } else {
-      eventBus.emit('hide-selection-panel', { sourceId: this.selectionPanelSourceId })
+      eventBus.emit('hide-selection-panel', {
+        sourceId: this.selectionPanelSourceId,
+      })
     }
   }
-
 }
-</script>
 
+export default toNative(UserViewCommon)
+</script>

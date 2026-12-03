@@ -151,11 +151,7 @@
 </i18n>
 
 <template>
-  <wrapped-component :wrap="isRoot">
-    <template #wrapper>
-      <div class="root-wrapper" />
-    </template>
-
+  <TableRoot :wrap="isRoot">
     <div
       ref="tableWrapper"
       v-hotkey="keymap"
@@ -188,50 +184,63 @@
       "
       :infinite-wrapper="isRoot"
     >
-      <portal
+      <Teleport
         v-if="useEditorialColumnControls && availableColumns.length > 0"
-        :to="editorialTableColumnsTarget(scope)"
+        defer
+        :to="editorialColumnsSelector"
       >
-        <b-dropdown
+        <Popper
           class="editorial-table-columns"
-          variant="outline-secondary"
-          right
-          no-caret
-          boundary="viewport"
-          :popper-opts="{
+          :append-to-body="false"
+          :visible-arrow="false"
+          :force-show="editorialColumnMenuOpen"
+          :options="{
+            placement: 'bottom-end',
             positionFixed: true,
             modifiers: {
               offset: { offset: '0, 6' },
               preventOverflow: { padding: 12 },
             },
           }"
+          @document-click="editorialColumnMenuOpen = false"
+          @escape="closeEditorialColumnMenu"
         >
-          <template #button-content>
-            <AppIcon name="view_column" />
-            {{ $t('editorial_columns') }}
-          </template>
-          <b-dropdown-form class="editorial-column-options">
-            <label
-              v-for="index in availableColumns"
-              :key="index"
-              class="editorial-column-option"
+          <template #reference>
+            <b-button
+              ref="editorialColumnsToggle"
+              class="dropdown-toggle dropdown-toggle-no-caret"
+              variant="outline-secondary"
+              :aria-expanded="editorialColumnMenuOpen"
+              @click="editorialColumnMenuOpen = !editorialColumnMenuOpen"
             >
-              <input
-                type="checkbox"
-                :checked="columns[index].visible"
-                :disabled="
-                  isEditorialRequiredColumn(index) ||
-                  (columns[index].visible && columnIndexes.length === 1)
-                "
-                @change="setColumnVisible(index, !columns[index].visible)"
-              />
-              <span>{{ $ustOrEmpty(columns[index].caption) }}</span>
-            </label>
-          </b-dropdown-form>
-        </b-dropdown>
-      </portal>
+              <AppIcon name="view_column" />
+              {{ $t('editorial_columns') }}
+            </b-button>
+          </template>
+          <div class="dropdown-menu show" style="position: static">
+            <div class="editorial-column-options b-dropdown-form">
+              <label
+                v-for="index in availableColumns"
+                :key="index"
+                class="editorial-column-option"
+              >
+                <input
+                  type="checkbox"
+                  :checked="columns[index].visible"
+                  :disabled="
+                    isEditorialRequiredColumn(index) ||
+                    (columns[index].visible && columnIndexes.length === 1)
+                  "
+                  @change="setColumnVisible(index, !columns[index].visible)"
+                />
+                <span>{{ $ustOrEmpty(columns[index].caption) }}</span>
+              </label>
+            </div>
+          </div>
+        </Popper>
+      </Teleport>
       <TableCellEdit
-        v-if="editingValue"
+        v-if="editing && editingValue"
         ref="tableCellEdit"
         v-click-outside="{
           handler: removeCellEditing,
@@ -271,7 +280,6 @@
         <popper
           v-if="cellContextMenu"
           ref="contextMenuPopup"
-          v-click-outside="closeCellContextMenu"
           force-show
           :trigger="null"
           :reference="cellContextMenu.reference"
@@ -284,13 +292,15 @@
             positionFixed: true,
             modifiers: { offset: { offset: 0 } },
           }"
+          @document-click="closeCellContextMenu"
+          @escape="closeCellContextMenu"
         >
           <div class="popper border rounded overflow-hidden shadow">
             <div class="context-menu-wrapper">
               <ButtonList
                 :buttons="cellContextMenu.buttons"
                 @button-click="closeCellContextMenu"
-                @goto="$emit('goto', $event)"
+                @goto="forwardGoto"
               />
             </div>
           </div>
@@ -298,7 +308,6 @@
 
         <popper
           v-if="columnContextMenu"
-          v-click-outside="closeColumnContextMenu"
           force-show
           :trigger="null"
           :reference="columnContextMenu.reference"
@@ -311,25 +320,27 @@
             positionFixed: true,
             modifiers: { offset: { offset: 0 } },
           }"
+          @document-click="closeColumnContextMenu"
+          @escape="closeColumnContextMenu"
         >
           <div class="popper border rounded overflow-hidden shadow">
             <div class="context-menu-wrapper">
               <ButtonList
                 :buttons="columnContextMenu.buttons"
                 @button-click="closeColumnContextMenu"
-                @goto="$emit('goto', $event)"
+                @goto="forwardGoto"
               />
             </div>
           </div>
         </popper>
 
         <div
-          v-if="showAddRowButtons && uv.rows.length > 5"
+          v-if="showAddRowButtons && (uv.rows?.length ?? 0) > 5"
           ref="topAddContainer"
           class="button-container"
         >
           <ButtonItem
-            v-visible="showAddRowButtons && uv.rows.length > 5"
+            v-visible="showAddRowButtons && (uv.rows?.length ?? 0) > 5"
             class="add-row-button"
             :button="topAddButton"
             align-right
@@ -365,9 +376,15 @@
                     class="editorial-row-checkbox"
                     type="checkbox"
                     :checked="editorialRowSelection.all"
-                    :indeterminate.prop="editorialRowSelection.some && !editorialRowSelection.all"
+                    :indeterminate.prop="
+                      editorialRowSelection.some && !editorialRowSelection.all
+                    "
                     :aria-label="
-                      $t(usesPageRowSelection ? 'editorial_select_page' : 'editorial_select_all')
+                      $t(
+                        usesPageRowSelection
+                          ? 'editorial_select_page'
+                          : 'editorial_select_all',
+                      )
                     "
                     @click.stop="toggleHeaderCheckbox"
                   />
@@ -390,12 +407,12 @@
                   <ButtonGroup
                     v-if="createEntryButtons && !softDisabled"
                     :button="createEntryButtons"
-                    @goto="$emit('goto', $event)"
+                    @goto="forwardGoto"
                   />
                   <ButtonItem
                     v-if="createEntryButton && !softDisabled"
                     :button="createEntryButton"
-                    @goto="$emit('goto', $event)"
+                    @goto="forwardGoto"
                   />
                 </div>
               </th>
@@ -412,15 +429,16 @@
                   ...columns[i].style,
                   ...captionLinesStyle(columns[i]),
                   left:
-                    stickFixedColumns &&
-                    fixedColumnPositions[i] !== undefined
+                    stickFixedColumns && fixedColumnPositions[i] !== undefined
                       ? `${fixedColumnPositions[i]}px`
                       : undefined,
                 }"
                 :title="$ustOrEmpty(columns[i].caption)"
                 draggable="true"
                 @click="(event) => handleColumnHeaderClick(i, event)"
-                @contextmenu.prevent="(event) => openColumnContextMenu(i, event)"
+                @contextmenu.prevent="
+                  (event) => openColumnContextMenu(i, event)
+                "
                 @dragstart="(event) => handleColumnDragStart(i, event)"
                 @dragover.prevent="(event) => handleColumnDragOver(i, event)"
                 @drop.prevent="(event) => handleColumnDrop(i, event)"
@@ -428,7 +446,9 @@
               >
                 <div
                   class="table-th"
-                  :class="{ 'table-th--wrapped': columns[i].captionLines !== 1 }"
+                  :class="{
+                    'table-th--wrapped': columns[i].captionLines !== 1,
+                  }"
                 >
                   <span
                     class="column-capture"
@@ -490,43 +510,32 @@
               :editorial="editorialTheme"
               @select="selectTableRow(rowIndex, $event)"
               @cell-click="
-                clickCell(
-                  { row: rowIndex, column: arguments[0] },
-                  arguments[1],
-                  arguments[2],
-                )
+                (column: number, element: HTMLElement, event: MouseEvent) =>
+                  clickCell({ row: rowIndex, column }, element, event)
               "
               @cell-mousedown="
-                cellMouseDown(
-                  { row: rowIndex, column: arguments[0] },
-                  arguments[1],
-                  arguments[2],
-                )
+                (column: number, element: HTMLElement, event: MouseEvent) =>
+                  cellMouseDown({ row: rowIndex, column }, element, event)
               "
               @cell-mouseover="
-                continueCellSelection(
-                  { row: rowIndex, column: arguments[0] },
-                  arguments[1],
-                  arguments[2],
-                )
+                (column: number, element: HTMLElement, event: MouseEvent) =>
+                  continueCellSelection(
+                    { row: rowIndex, column },
+                    element,
+                    event,
+                  )
               "
               @cell-mouseup="
-                endCellSelection(
-                  { row: rowIndex, column: arguments[0] },
-                  arguments[1],
-                  arguments[2],
-                )
+                (column: number, element: HTMLElement, event: MouseEvent) =>
+                  endCellSelection({ row: rowIndex, column }, element, event)
               "
               @cell-contextmenu="
-                openCellContextMenu(
-                  { row: rowIndex, column: arguments[0] },
-                  arguments[1],
-                  arguments[2],
-                )
+                (column: number, element: HTMLElement, event: MouseEvent) =>
+                  openCellContextMenu({ row: rowIndex, column }, element, event)
               "
               @toggle-children="toggleChildren(row.ref, $event)"
               @add-child="addChild(row.ref)"
-              @goto="$emit('goto', $event)"
+              @goto="forwardGoto"
             />
           </tbody>
           <tfoot v-if="showAggregatesFooter">
@@ -544,8 +553,7 @@
                 :style="{
                   ...columns[i].style,
                   left:
-                    stickFixedColumns &&
-                    fixedColumnPositions[i] !== undefined
+                    stickFixedColumns && fixedColumnPositions[i] !== undefined
                       ? `${fixedColumnPositions[i]}px`
                       : undefined,
                 }"
@@ -594,10 +602,7 @@
           </template>
         </InfiniteLoading>
 
-        <div
-          v-if="isFooterVisible"
-          class="footer"
-        >
+        <div v-if="isFooterVisible" class="footer">
           <div v-if="selectedCellsSumLabel" class="selected-cells-sum">
             {{ selectedCellsSumLabel }}
           </div>
@@ -749,9 +754,7 @@
         <transition name="sum-popup-fade">
           <div
             v-if="
-              selectedCellsSumLabel &&
-              !isFooterVisible &&
-              !sumPopupDismissed
+              selectedCellsSumLabel && !isFooterVisible && !sumPopupDismissed
             "
             class="selected-cells-sum-popup"
             role="status"
@@ -771,14 +774,12 @@
         </transition>
       </template>
     </div>
-  </wrapped-component>
+  </TableRoot>
 </template>
 
 <script lang="ts">
-import { Vue, Component, Watch } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
-import { namespace } from 'vuex-class'
-import InfiniteLoading, { StateChanger } from 'vue-infinite-loading'
+import { defineComponent, h, type CSSProperties } from 'vue'
+import { toNative, Component, Watch } from 'vue-facing-decorator'
 import { Moment, default as moment } from 'moment'
 import * as R from 'ramda'
 import { z } from 'zod'
@@ -791,6 +792,12 @@ import {
   IEntityRef,
   AttributeName,
 } from '@ozma-io/ozmadb-js/client'
+import InfiniteLoading, {
+  type StateChanger,
+  type InfiniteLoader,
+} from '@/components/common/InfiniteLoading.vue'
+import { namespace } from '@/state/decorators'
+import { eventBus, type Events } from '@/eventBus'
 import Popper from '@/components/common/OzmaPopper.vue'
 import { deferDuringFormResize } from '@/components/views/form/form_resize'
 
@@ -822,7 +829,7 @@ import BaseUserView, {
 import TableRow from '@/components/views/table/TableRow.vue'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import TableCellEdit from '@/components/views/table/TableCellEdit.vue'
-import { Link, attrToLinkSelf } from '@/links'
+import { Link, attrToLinkSelf, type ILinkHandlerParams } from '@/links'
 import {
   IAddedRow,
   IAddedRowRef,
@@ -872,7 +879,7 @@ import { rawToUserString, UserString } from '@/state/translations'
 
 export interface IColumn {
   caption: UserString
-  style: Record<string, unknown>
+  style: CSSProperties
   visible: boolean
   fixed: boolean
   fitContent: boolean
@@ -1821,7 +1828,7 @@ export const TableLazyLoad = z
         },
       })),
   ])
-  .default({ infinite_scroll: true })
+  .prefault({ infinite_scroll: true })
 
 export type ITableLazyLoad = z.infer<typeof TableLazyLoad>
 
@@ -1837,9 +1844,9 @@ const embeddedColumnWidths: Partial<
   datetime: [130, 158],
 }
 const tableLayoutSchema = z.object({
-  widths: z.record(z.coerce.number()).default({}),
+  widths: z.record(z.string(), z.coerce.number()).default({}),
   order: z.array(z.coerce.number()).default([]),
-  visibility: z.record(z.boolean()).default({}),
+  visibility: z.record(z.string(), z.boolean()).default({}),
 })
 
 interface ITableFooterOptions {
@@ -1919,25 +1926,50 @@ type Glass2PaginationSlot =
   | { type: 'page'; page: number }
   | { type: 'ellipsis'; key: string }
 
+const TableRoot = defineComponent({
+  props: { wrap: Boolean },
+  setup(props, { slots }) {
+    return () =>
+      props.wrap
+        ? h('div', { class: 'root-wrapper' }, slots.default?.())
+        : slots.default?.()[0]
+  },
+})
+
 @UserView({
   handler: tableUserViewHandler,
   useLazyLoad: true,
 })
 @Component({
+  emits: [
+    'goto',
+    'select',
+    'load-next-chunk',
+    'load-entries',
+    'load-all-chunks',
+    'load-entries-with-remote-search',
+    'update:current-page',
+    'update:body-style',
+    'update:enable-filter',
+    'update:row-count',
+  ],
   components: {
     TableRow,
     Checkbox,
     TableCellEdit,
     InfiniteLoading,
+    TableRoot,
     ButtonItem,
     ButtonList,
     Popper,
     FormValueControl,
   },
 })
-export default class UserViewTable extends mixins<
-  BaseUserView<ITableValueExtra, ITableRowExtra, ITableViewExtra>
->(BaseUserView) {
+export class UserViewTable extends BaseUserView<
+  ITableValueExtra,
+  ITableRowExtra,
+  ITableViewExtra
+> {
   @query.State('current') query!: ICurrentQueryHistory | null
   @entries.Mutation('removeEntriesConsumer') removeEntriesConsumer!: (args: {
     ref: IFieldRef
@@ -1973,7 +2005,18 @@ export default class UserViewTable extends mixins<
     return this.editorialTheme && this.isRoot
   }
 
-  editorialTableColumnsTarget = editorialTableColumnsTarget
+  get editorialColumnsSelector(): string {
+    return `#${CSS.escape(editorialTableColumnsTarget(this.scope))}`
+  }
+  editorialColumnMenuOpen = false
+
+  closeEditorialColumnMenu() {
+    this.editorialColumnMenuOpen = false
+    const toggle = this.$refs.editorialColumnsToggle as
+      | { $el: HTMLElement }
+      | undefined
+    toggle?.$el.focus()
+  }
 
   get useEditorialStudentsList(): boolean {
     return (
@@ -1984,7 +2027,7 @@ export default class UserViewTable extends mixins<
 
   private studentTableMode: 'wide' | 'compact' | null = null
   private tableViewportWidth = 0
-  private studentRowToolsRequested = false
+  studentRowToolsRequested = false
 
   get isStudentV2Table(): boolean {
     return this.isEditorialEmbeddedTable && this.studentTableMode !== null
@@ -1993,10 +2036,12 @@ export default class UserViewTable extends mixins<
   private get editorialEmbeddedOptions(): Record<string, unknown> {
     if (!this.isStudentV2Table) return {}
     const options = this.uv.attributes['editorial_embedded_table']
-    if (!options || typeof options !== 'object' || Array.isArray(options)) return {}
+    if (!options || typeof options !== 'object' || Array.isArray(options))
+      return {}
     const values = options as Record<string, unknown>
     const layouts = values['layouts']
-    if (Array.isArray(layouts) && !layouts.includes(this.studentTableMode)) return {}
+    if (Array.isArray(layouts) && !layouts.includes(this.studentTableMode))
+      return {}
     return values
   }
 
@@ -2037,10 +2082,13 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private isEditorialRequiredColumn(index: number): boolean {
+  isEditorialRequiredColumn(index: number): boolean {
     const required = this.uv.attributes['editorial_required_columns']
-    return this.editorialTheme && Array.isArray(required) &&
+    return (
+      this.editorialTheme &&
+      Array.isArray(required) &&
       required.includes(this.uv.info.columns[index].name)
+    )
   }
 
   private getInitialColumnWidth(
@@ -2050,9 +2098,10 @@ export default class UserViewTable extends mixins<
   ): number {
     const name = this.uv.info.columns[columnIndex].name
     const widths = this.uv.attributes['editorial_column_widths']
-    const editorialWidth = this.editorialTheme && widths && typeof widths === 'object'
-      ? (widths as Record<string, unknown>)[name]
-      : undefined
+    const editorialWidth =
+      this.editorialTheme && widths && typeof widths === 'object'
+        ? (widths as Record<string, unknown>)[name]
+        : undefined
     if (typeof editorialWidth === 'number' && Number.isFinite(editorialWidth))
       return editorialWidth
 
@@ -2070,7 +2119,7 @@ export default class UserViewTable extends mixins<
     const [min, max] =
       columnType === 'buttons'
         ? [96, 144]
-        : embeddedColumnWidths[(punType ?? valueType).type] ?? [108, 224]
+        : (embeddedColumnWidths[(punType ?? valueType).type] ?? [108, 224])
     return Math.max(R.clamp(min, max, 130), captionWidth)
   }
 
@@ -2112,25 +2161,30 @@ export default class UserViewTable extends mixins<
     const rows = [...(this.uv.rows ?? []), ...Object.values(this.uv.newRows)]
     const widths: Partial<Record<number, number>> = {}
     for (const { info, index } of fitted) {
-      const family = info.valueType.type === 'datetime' ? 'monospace' : fontFamily
+      const family =
+        info.valueType.type === 'datetime' ? 'monospace' : fontFamily
       const font = `700 ${fontSize}px ${family}`
       const buttonFont = this.isEditorialEmbeddedTable
         ? '500 12px Inter, sans-serif'
         : `500 ${fontSize}px ${fontFamily}`
       let width = 0
-      const isButtons = (this.getColumnAttr(index, 'control') ??
-        this.getColumnAttr(index, 'column_type')) === 'buttons'
+      const isButtons =
+        (this.getColumnAttr(index, 'control') ??
+          this.getColumnAttr(index, 'column_type')) === 'buttons'
       for (const row of rows) {
         const value = row.values[index]
         if (row.deleted || !value) continue
         if (isButtons) {
-          width = Math.max(width, fittedButtonWidth(
-            attrToButtons(value.value),
-            (caption) => this.$ustOrEmpty(caption),
-            (text) => getTextWidth(text, buttonFont),
-            this.isEditorialEmbeddedTable ? 12 : 16,
-            this.isEditorialEmbeddedTable ? 24 : 32,
-          ))
+          width = Math.max(
+            width,
+            fittedButtonWidth(
+              attrToButtons(value.value),
+              (caption) => this.$ustOrEmpty(caption),
+              (text) => getTextWidth(text, buttonFont),
+              this.isEditorialEmbeddedTable ? 12 : 16,
+              this.isEditorialEmbeddedTable ? 24 : 32,
+            ),
+          )
           continue
         }
         const getCellAttr = (name: string) =>
@@ -2255,7 +2309,7 @@ export default class UserViewTable extends mixins<
   setColumnVisible(index: number, visible: boolean) {
     this.removeCellEditing()
     this.deselectAllCells({ clearCursor: true })
-    this.$set(this.columnVisibility, index, visible)
+    this.columnVisibility[index] = visible
     this.schedulePersistColumnLayout()
   }
 
@@ -2273,9 +2327,10 @@ export default class UserViewTable extends mixins<
     const fittedWidths = this.fittedColumnWidths
     const embeddedOptions = this.editorialEmbeddedOptions
     const captions = embeddedOptions['captions']
-    const embeddedCaptions = captions && typeof captions === 'object'
-      ? captions as Record<string, unknown>
-      : {}
+    const embeddedCaptions =
+      captions && typeof captions === 'object'
+        ? (captions as Record<string, unknown>)
+        : {}
     const hiddenColumns = embeddedOptions['hidden_columns']
 
     // Общий предел строк заголовка на всю таблицу; каждая колонка может его
@@ -2291,10 +2346,12 @@ export default class UserViewTable extends mixins<
 
     const columns = this.uv.info.columns.map((columnInfo, i): IColumn => {
       const captionAttr = rawToUserString(this.getColumnAttr(i, 'caption'))
-      const caption = rawToUserString(embeddedCaptions[columnInfo.name]) ??
-        captionAttr ?? columnInfo.name
+      const caption =
+        rawToUserString(embeddedCaptions[columnInfo.name]) ??
+        captionAttr ??
+        columnInfo.name
 
-      const style: Record<string, unknown> = {}
+      const style: CSSProperties = {}
 
       // "column_type" is old version, but "control" is consistent with forms.
       const type = String(
@@ -2342,14 +2399,19 @@ export default class UserViewTable extends mixins<
         .parse(this.getColumnAttr(i, 'fixed'))
       const visibleColumn =
         this.isColumnVisibleByAttribute(i) &&
-        !(Array.isArray(hiddenColumns) && hiddenColumns.includes(columnInfo.name)) &&
+        !(
+          Array.isArray(hiddenColumns) &&
+          hiddenColumns.includes(columnInfo.name)
+        ) &&
         (!this.useEditorialColumnControls ||
           this.isEditorialRequiredColumn(i) ||
           this.columnVisibility[i] !== false)
       const defaultFixed =
         fixedFromAttr ||
         this.isEditorialRequiredColumn(i) ||
-        (embeddedOptions['fixed_first'] === true && firstVisibleColumn && visibleColumn)
+        (embeddedOptions['fixed_first'] === true &&
+          firstVisibleColumn &&
+          visibleColumn)
       const fixedColumn = this.pinnedColumns[i] ?? defaultFixed
       if (visibleColumn) firstVisibleColumn = false
 
@@ -2399,9 +2461,9 @@ export default class UserViewTable extends mixins<
     const flexible: number[] = []
     let fixedWidth = 0
     let preferredWidth = 0
-    const expanding = available > columns.reduce(
-      (sum, item) => sum + (item.visible ? item.width : 0), 0,
-    )
+    const expanding =
+      available >
+      columns.reduce((sum, item) => sum + (item.visible ? item.width : 0), 0)
     for (const [index, column] of columns.entries()) {
       if (!column.visible) continue
       if (
@@ -2420,8 +2482,10 @@ export default class UserViewTable extends mixins<
     const shrinking = targetWidth < preferredWidth
     if (
       shrinking &&
-      !(this.studentTableMode === 'wide' &&
-        this.editorialEmbeddedOptions['shrink_wide'] === true)
+      !(
+        this.studentTableMode === 'wide' &&
+        this.editorialEmbeddedOptions['shrink_wide'] === true
+      )
     ) {
       return
     }
@@ -2470,7 +2534,7 @@ export default class UserViewTable extends mixins<
     return this.fixedColumnIndexes.length
   }
 
-  private get showVerticalBorders(): boolean {
+  get showVerticalBorders(): boolean {
     return (
       !this.editorialTheme &&
       this.settings.getEntry('table_vertical_borders', Boolean, true)
@@ -2612,7 +2676,7 @@ export default class UserViewTable extends mixins<
     this.uv.extra.lazyLoad.pagination.currentPage = 0
   }
 
-  private goToPrevPage() {
+  goToPrevPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
 
     if (this.uv.extra.lazyLoad.pagination.currentPage > 0) {
@@ -2620,7 +2684,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private goToNextPage() {
+  goToNextPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
 
     if (this.nextPageRequiresLoading) {
@@ -2636,7 +2700,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private goToPage(page: number) {
+  goToPage(page: number) {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
     const { pagination } = this.uv.extra.lazyLoad
     const { rowLoadState } = this.uv
@@ -2652,7 +2716,7 @@ export default class UserViewTable extends mixins<
     } else {
       pagination.loading = true
       this.$emit('load-entries', requiredRowNumber, () => {
-        this.$nextTick(() => {
+        void this.$nextTick(() => {
           if (requiredRowNumber <= this.uv.rowLoadState.fetchedRowCount) {
             pagination.currentPage = page
           } else {
@@ -2683,20 +2747,14 @@ export default class UserViewTable extends mixins<
       knownPages !== null
         ? knownPages
         : isComplete
-          ? Math.max(
-              Math.ceil(fetchedRowCount / pagination.perPage),
-              0,
-            )
+          ? Math.max(Math.ceil(fetchedRowCount / pagination.perPage), 0)
           : null
     const hasKnownPages = effectivePages !== null
     const lastPageIndex =
       hasKnownPages && effectivePages! > 0 ? effectivePages! - 1 : 0
     const canStepForward =
-      !isComplete ||
-      !hasKnownPages ||
-      pagination.currentPage < lastPageIndex
-    const hasMultiplePages =
-      hasKnownPages && effectivePages! > 1
+      !isComplete || !hasKnownPages || pagination.currentPage < lastPageIndex
+    const hasMultiplePages = hasKnownPages && effectivePages! > 1
     const hasLastPage = hasKnownPages && effectivePages! > 0
 
     switch (pagination.autoscrollDirection) {
@@ -2743,7 +2801,6 @@ export default class UserViewTable extends mixins<
     }
   }
 
-
   private setupAutoscroll() {
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
@@ -2760,7 +2817,7 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private get currentRows() {
+  get currentRows() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return ''
 
     const { perPage, currentPage } = this.uv.extra.lazyLoad.pagination
@@ -2793,10 +2850,14 @@ export default class UserViewTable extends mixins<
     const rawTitle = rawToUserString(this.uv.attributes.title)
     const count = this.currentFilter.length
       ? this.middleRows.length
-      : this.completeRowCount ??
-        parseTableTitle(this.$ustOrEmpty(rawTitle ?? '')).count
+      : (this.completeRowCount ??
+        parseTableTitle(this.$ustOrEmpty(rawTitle ?? '')).count)
     const start = currentPage * perPage
-    const to = Math.min(start + perPage, this.middleRows.length, count ?? Infinity)
+    const to = Math.min(
+      start + perPage,
+      this.middleRows.length,
+      count ?? Infinity,
+    )
     const format = new Intl.NumberFormat(this.$i18n.locale)
     return {
       range:
@@ -2807,7 +2868,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private get currentVisualPage() {
+  get currentVisualPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return '0'
 
     const allPages = this.pagesCount ? `/${this.pagesCount}` : ''
@@ -2902,7 +2963,7 @@ export default class UserViewTable extends mixins<
     return slots
   }
 
-  private updatePageSize(newPageSize: number) {
+  updatePageSize(newPageSize: number) {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
 
     this.uv.extra.lazyLoad.pagination.perPage = newPageSize
@@ -2938,7 +2999,7 @@ export default class UserViewTable extends mixins<
       : false
   }
 
-  private async infiniteHandler(ev: StateChanger) {
+  async infiniteHandler(ev: StateChanger) {
     if (this.uv.extra.lazyLoad.type !== 'infinite_scroll') return
 
     // FIXME: Dirty hack.
@@ -2985,7 +3046,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private get topAddButton(): Button {
+  get topAddButton(): Button {
     return {
       type: 'callback',
       icon: 'add',
@@ -2995,7 +3056,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private get showBottomAddButton() {
+  get showBottomAddButton() {
     return (
       this.showAddRowButtons &&
       (this.uv.extra.lazyLoad.type === 'pagination' ||
@@ -3003,7 +3064,7 @@ export default class UserViewTable extends mixins<
           this.uv.rowLoadState.complete))
     )
   }
-  private get bottomAddButton(): Button {
+  get bottomAddButton(): Button {
     return {
       type: 'callback',
       icon: 'add',
@@ -3021,7 +3082,7 @@ export default class UserViewTable extends mixins<
     return { row: rowI, column: this.getVisualColumnIndex(ref.column) }
   }
 
-  private get selectedCells(): ValueRef[] {
+  get selectedCells(): ValueRef[] {
     const { cursorValue } = this.uv.extra
     return cursorValue
       ? [
@@ -3132,8 +3193,11 @@ export default class UserViewTable extends mixins<
 
   private getVisualCellElement(ref: IVisualPosition): HTMLElement | null {
     const visualRow = this.shownRows[ref.row]
+    if (!visualRow) return null
     const row = (
-      this.$refs[`row-${visualRow.key}`] as TableRow[] | undefined
+      this.$refs[`row-${visualRow.key}`] as
+        | InstanceType<typeof TableRow>[]
+        | undefined
     )?.[0]
     if (!row) {
       return null
@@ -3142,7 +3206,12 @@ export default class UserViewTable extends mixins<
       this.shownRows[ref.row].row === row.row,
       'shown row equal to ref row',
     )
-    const cell = (row.$refs['cells'] as TableCell[] | undefined)?.[ref.column]
+    const column = this.columnIndexes[ref.column]
+    const cell = (
+      row.$refs[`cell-${column}`] as
+        | InstanceType<typeof TableCell>[]
+        | undefined
+    )?.[0]
     if (!cell) {
       return null
     }
@@ -3200,18 +3269,18 @@ export default class UserViewTable extends mixins<
     return Number(value.toFixed(12))
   }
 
-  private sumPopupDismissed = false
+  sumPopupDismissed = false
 
   @Watch('selectedCellsSumLabel')
   private onSelectedCellsSumLabelChange() {
     this.sumPopupDismissed = false
   }
 
-  private dismissSumPopup() {
+  dismissSumPopup() {
     this.sumPopupDismissed = true
   }
 
-  private get isFooterVisible(): boolean {
+  get isFooterVisible(): boolean {
     return (
       this.uv.extra.lazyLoad.type === 'pagination' ||
       Boolean(this.statusLine) ||
@@ -3220,7 +3289,7 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private get selectedCellsSumLabel(): string | null {
+  get selectedCellsSumLabel(): string | null {
     if (this.selectedCells.length === 0) return null
 
     let sum = 0
@@ -3263,8 +3332,7 @@ export default class UserViewTable extends mixins<
           count++
         }
         if (opts.sum) {
-          const num =
-            typeof rawValue === 'number' ? rawValue : Number(rawValue)
+          const num = typeof rawValue === 'number' ? rawValue : Number(rawValue)
           if (Number.isFinite(num)) {
             sum += num
           }
@@ -3337,7 +3405,7 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private get createEntryButtons(): Button | null {
+  get createEntryButtons(): Button | null {
     return this.creationButtons
       ? {
           type: 'button-group',
@@ -3349,7 +3417,7 @@ export default class UserViewTable extends mixins<
       : null
   }
 
-  private get createEntryButton(): Button | null {
+  get createEntryButton(): Button | null {
     return this.creationLink && !this.createEntryButtons
       ? {
           type: 'link',
@@ -3426,7 +3494,7 @@ export default class UserViewTable extends mixins<
 
     this.watchShowTree()
     ;(
-      this.$refs['infiniteLoading'] as InfiniteLoading | undefined
+      this.$refs['infiniteLoading'] as InfiniteLoader | undefined
     )?.stateChanger.reset()
   }
 
@@ -3740,7 +3808,10 @@ export default class UserViewTable extends mixins<
     this.deselectAllCells({ clearCursor: true })
   }
 
-  private get rootEvents(): [name: string, callback: (event: any) => void][] {
+  private rootEvents: [name: keyof Events, callback: (event: any) => void][] =
+    []
+
+  private makeRootEvents(): typeof this.rootEvents {
     /* eslint-disable @typescript-eslint/unbound-method */
     const handlers = [
       ['copy', this.copySelectedCells],
@@ -3749,7 +3820,7 @@ export default class UserViewTable extends mixins<
       ['cell-click', this.onOtherTableClicked],
       ['row-select', this.onRowInOtherTableSelected],
       ['form-input-focused', this.onFormInputFocused],
-    ] as [name: string, callback: (event: any) => void][]
+    ] as typeof this.rootEvents
     /* eslint-enable @typescript-eslint/unbound-method */
 
     return handlers.map(([name, callback]) => {
@@ -3771,7 +3842,7 @@ export default class UserViewTable extends mixins<
         startX: number
         startWidth: number
       } = { type: 'idle' }
-  private handleColumnResizeMouseDown(columnIndex: number, event: MouseEvent) {
+  handleColumnResizeMouseDown(columnIndex: number, event: MouseEvent) {
     this.suppressNextColumnHeaderClick = true
     this.suppressColumnDrag = true
     this.columnResizeState = {
@@ -3785,10 +3856,9 @@ export default class UserViewTable extends mixins<
     if (this.columnResizeState.type === 'idle') return
 
     const { columnIndex, startX, startWidth } = this.columnResizeState
-    Vue.set(
-      this.resizedColumnWidths,
-      columnIndex,
-      Math.max(minColumnWidth, startWidth + event.pageX - startX),
+    this.resizedColumnWidths[columnIndex] = Math.max(
+      minColumnWidth,
+      startWidth + event.pageX - startX,
     )
   }
 
@@ -3805,7 +3875,7 @@ export default class UserViewTable extends mixins<
   }
 
   // Предел строк заголовка отдаём в CSS переменной: 0 читается как "сколько угодно".
-  private captionLinesStyle(column: IColumn): Record<string, string> {
+  captionLinesStyle(column: IColumn): Record<string, string> {
     if (column.captionLines === 1) return {}
     return {
       '--caption-lines':
@@ -3813,7 +3883,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private handleColumnHeaderClick(columnIndex: number, event: MouseEvent) {
+  handleColumnHeaderClick(columnIndex: number, event: MouseEvent) {
     if (this.suppressNextColumnHeaderClick) {
       this.suppressNextColumnHeaderClick = false
       event.preventDefault()
@@ -3823,7 +3893,7 @@ export default class UserViewTable extends mixins<
     this.loadAllRowsAndUpdateSort(columnIndex)
   }
 
-  private handleColumnDragStart(columnIndex: number, event: DragEvent) {
+  handleColumnDragStart(columnIndex: number, event: DragEvent) {
     const target = event.target as Element | null
     if (
       this.columnResizeState.type !== 'idle' ||
@@ -3842,7 +3912,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private handleColumnDragOver(columnIndex: number, event: DragEvent) {
+  handleColumnDragOver(columnIndex: number, event: DragEvent) {
     if (this.draggedColumnIndex === null) return
     if (this.draggedColumnIndex === columnIndex) return
     this.draggedOverColumnIndex = columnIndex
@@ -3851,7 +3921,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private handleColumnDrop(columnIndex: number, event: DragEvent) {
+  handleColumnDrop(columnIndex: number, event: DragEvent) {
     const draggedColumnIndex =
       this.draggedColumnIndex ??
       Number(event.dataTransfer?.getData('text/plain') ?? '')
@@ -3875,18 +3945,18 @@ export default class UserViewTable extends mixins<
     this.handleColumnDragEnd()
   }
 
-  private handleColumnDragEnd() {
+  handleColumnDragEnd() {
     this.draggedColumnIndex = null
     this.draggedOverColumnIndex = null
   }
 
-  private showFixedColumnBorder = false
+  showFixedColumnBorder = false
 
-  private stickFixedColumns = true
+  stickFixedColumns = true
   // Whether the table is wider than its wrapper. Lets the wrapper keep its own
   // horizontal scroll where an ancestor would otherwise drop it (nested views in
   // forms pin their headers to the page, which needs the wrapper not to scroll).
-  private tableOverflowsWrapper = false
+  tableOverflowsWrapper = false
   private tableResizeObserver: ResizeObserver | null = null
   private observedTable: HTMLElement | null = null
   // Page scroll container the column headers follow while the wrapper keeps
@@ -3900,28 +3970,36 @@ export default class UserViewTable extends mixins<
     if (!this.isEditorialEmbeddedTable) return null
     const form = wrapper?.closest('.view-form')
     if (form?.classList.contains('editorial-record-wide')) return 'wide'
-    if (form?.classList.contains('editorial-record-compact'))
-      return 'compact'
+    if (form?.classList.contains('editorial-record-compact')) return 'compact'
     return null
   }
 
   private onTableResize() {
-    if (deferDuringFormResize(this.$el, this, () => {
-      if (this.$el.isConnected) this.onTableResize()
-    })) return
+    if (
+      deferDuringFormResize(this.$el, this, () => {
+        if (this.$el.isConnected) this.onTableResize()
+      })
+    )
+      return
     const breakpoint = 1000
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
-    const addContainer = this.$refs['topAddContainer'] as HTMLElement | undefined
-    ref?.style.setProperty('--nested-add-height', `${addContainer?.offsetHeight ?? 0}px`)
+    const addContainer = this.$refs['topAddContainer'] as
+      | HTMLElement
+      | undefined
+    ref?.style.setProperty(
+      '--nested-add-height',
+      `${addContainer?.offsetHeight ?? 0}px`,
+    )
     const tableWidth = ref?.offsetWidth ?? breakpoint
     this.studentTableMode = this.getStudentTableMode(ref)
     if (this.editorialTheme) {
       this.tableViewportWidth = ref?.clientWidth ?? 0
     }
     const configuredBreakpoint = this.editorialEmbeddedOptions['pin_breakpoint']
-    const pinBreakpoint = typeof configuredBreakpoint === 'number'
-      ? configuredBreakpoint
-      : breakpoint
+    const pinBreakpoint =
+      typeof configuredBreakpoint === 'number'
+        ? configuredBreakpoint
+        : breakpoint
     this.stickFixedColumns =
       this.useEditorialStudentsList || tableWidth > pinBreakpoint
     const table = this.$refs['table'] as HTMLElement | undefined
@@ -3971,13 +4049,21 @@ export default class UserViewTable extends mixins<
     const wrapper = this.$refs['tableWrapper'] as HTMLElement | undefined
     const table = this.$refs['table'] as HTMLTableElement | undefined
     if (!wrapper || !table) return
-    const start = table.getBoundingClientRect().top - wrapper.getBoundingClientRect().top
-    const max = Math.max(0, table.offsetHeight - (table.tHead?.offsetHeight ?? 0))
+    const start =
+      table.getBoundingClientRect().top - wrapper.getBoundingClientRect().top
+    const max = Math.max(
+      0,
+      table.offsetHeight - (table.tHead?.offsetHeight ?? 0),
+    )
     const addHeight = this.editorialTheme
-      ? (this.$refs['topAddContainer'] as HTMLElement | undefined)?.offsetHeight ?? 0
+      ? ((this.$refs['topAddContainer'] as HTMLElement | undefined)
+          ?.offsetHeight ?? 0)
       : 0
     wrapper.style.setProperty('--pinned-header-start', `${start - addHeight}px`)
-    wrapper.style.setProperty('--pinned-header-end', `${start - addHeight + max}px`)
+    wrapper.style.setProperty(
+      '--pinned-header-end',
+      `${start - addHeight + max}px`,
+    )
     wrapper.style.setProperty('--pinned-header-max', `${max}px`)
   }
 
@@ -4014,7 +4100,8 @@ export default class UserViewTable extends mixins<
     // `top` inside it: where the page's sticky line is, clamped to the table.
     // `- 1` matches the usual `top: -1px` of the headers.
     const addHeight = this.editorialTheme
-      ? (this.$refs['topAddContainer'] as HTMLElement | undefined)?.offsetHeight ?? 0
+      ? ((this.$refs['topAddContainer'] as HTMLElement | undefined)
+          ?.offsetHeight ?? 0)
       : 0
     const wanted = scrollerTop + headerHeight + addHeight - 1 - wrapperTop
     const min = tableRect.top - wrapperTop
@@ -4074,9 +4161,8 @@ export default class UserViewTable extends mixins<
         this.observeTable()
       }
     }
-    this.rootEvents.forEach(([name, callback]) =>
-      this.$root.$on(name, callback),
-    )
+    this.rootEvents = this.makeRootEvents()
+    this.rootEvents.forEach(([name, callback]) => eventBus.on(name, callback))
     this.setupAutoscroll()
     /* eslint-enable @typescript-eslint/unbound-method */
   }
@@ -4088,7 +4174,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  protected beforeDestroy() {
+  protected beforeUnmount() {
     /* eslint-disable @typescript-eslint/unbound-method */
     ;(this.$el as HTMLElement).removeEventListener(
       'scroll',
@@ -4104,9 +4190,7 @@ export default class UserViewTable extends mixins<
       clearInterval(this.autoscrollTimer)
     }
     /* window.removeEventListener("scroll", this.removeCellEditing); */
-    this.rootEvents.forEach(([name, callback]) =>
-      this.$root.$off(name, callback),
-    )
+    this.rootEvents.forEach(([name, callback]) => eventBus.off(name, callback))
     this.tableResizeObserver?.disconnect()
     this.stopPinningHeaders()
     /* eslint-enable @typescript-eslint/unbound-method */
@@ -4287,17 +4371,15 @@ export default class UserViewTable extends mixins<
     row.extra.tree!.children.forEach((ref) => this.hideTreeChildren(ref))
   }
 
-  private async addChild(parentRef: CommittedRowRef) {
+  async addChild(parentRef: RowRef) {
     if (this.uv.extra.treeParentColumnIndex === null) {
       throw new Error('Impossible')
     }
     if (parentRef.type !== 'existing') return
     this.showTreeChildren(parentRef)
 
-    const row = this.uv.rows![parentRef.position]
     const meta: IAddedRowMeta = { side: 'hidden' }
     const rowId = await this.addNewRow(meta)
-    const newRow = this.uv.newRows[rowId]
 
     const newRef: IAddedRowRef = { type: 'added', id: rowId }
     await this.updateValue(
@@ -4306,7 +4388,8 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private toggleChildren(ref: CommittedRowRef, visible: boolean) {
+  toggleChildren(ref: RowRef, visible: boolean) {
+    if (ref.type === 'new') return
     if (visible) {
       this.showTreeChildren(ref)
     } else {
@@ -4360,7 +4443,7 @@ export default class UserViewTable extends mixins<
     this.sortRows()
   }
 
-  private removeCellEditing() {
+  removeCellEditing() {
     this.editing = null
   }
 
@@ -4443,7 +4526,7 @@ export default class UserViewTable extends mixins<
     return elementWindow(this.$el as HTMLElement)
   }
 
-  private checkWindow(event?: Event) {
+  checkWindow(event?: Event) {
     if (this.activeWindow !== this.parentWindow) {
       return false
     }
@@ -4460,15 +4543,19 @@ export default class UserViewTable extends mixins<
     return !isCalendarClick
   }
 
-  private closeCellContextMenu() {
+  forwardGoto(event: Parameters<NonNullable<ILinkHandlerParams['goto']>>[0]) {
+    this.$emit('goto', event)
+  }
+
+  closeCellContextMenu() {
     this.cellContextMenu = null
   }
 
-  private closeColumnContextMenu() {
+  closeColumnContextMenu() {
     this.columnContextMenu = null
   }
 
-  private openColumnContextMenu(columnIndex: number, event: MouseEvent) {
+  openColumnContextMenu(columnIndex: number, event: MouseEvent) {
     const isPinned = this.columns[columnIndex]?.fixed ?? false
     this.columnContextMenu = {
       reference: {
@@ -4487,14 +4574,14 @@ export default class UserViewTable extends mixins<
             : this.$t('pin_column').toString(),
           variant: defaultVariantAttribute,
           callback: () => {
-            this.$set(this.pinnedColumns, columnIndex, !isPinned)
+            this.pinnedColumns[columnIndex] = !isPinned
           },
         },
       ],
     }
   }
 
-  private openCellContextMenu(
+  openCellContextMenu(
     pos: IVisualPosition,
     element: HTMLElement,
     event: MouseEvent,
@@ -4584,11 +4671,7 @@ export default class UserViewTable extends mixins<
     )
   }
 
-  private cellMouseDown(
-    pos: IVisualPosition,
-    element: HTMLElement,
-    event: MouseEvent,
-  ) {
+  cellMouseDown(pos: IVisualPosition, element: HTMLElement, event: MouseEvent) {
     if (event.shiftKey || event.ctrlKey || event.metaKey) return
 
     const ref = this.getValueRefByVisualPosition(pos)
@@ -4600,7 +4683,7 @@ export default class UserViewTable extends mixins<
     this.closeCellContextMenu()
   }
 
-  private continueCellSelection(
+  continueCellSelection(
     cursorPosition: IVisualPosition,
     element: HTMLElement,
     event: MouseEvent,
@@ -4627,7 +4710,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private endCellSelection(
+  endCellSelection(
     ref: IVisualPosition,
     element: HTMLElement,
     event: MouseEvent,
@@ -4655,11 +4738,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private clickCell(
-    pos: IVisualPosition,
-    element: HTMLElement,
-    event: MouseEvent,
-  ) {
+  clickCell(pos: IVisualPosition, element: HTMLElement, event: MouseEvent) {
     if (event.ctrlKey || event.metaKey) {
       this.removeCellEditing()
       const ref = this.getValueRefByVisualPosition(pos)
@@ -4704,7 +4783,7 @@ export default class UserViewTable extends mixins<
     }
 
     // Deselect other cells.
-    /* this.$root.$emit("cell-click", this.uid); */
+    /* eventBus.emit("cell-click", this.uid); */
   }
 
   private setCursorCell(ref: ValueRef, opts?: { keepOldCursor?: boolean }) {
@@ -4720,7 +4799,7 @@ export default class UserViewTable extends mixins<
       this.uv.extra.oldCursorValue = ref
     }
 
-    this.$root.$emit('cell-click', this.uid)
+    eventBus.emit('cell-click', this.uid)
   }
 
   private clearCursorCell(opts?: { keepOldCursor?: boolean }) {
@@ -4741,7 +4820,7 @@ export default class UserViewTable extends mixins<
     this.lastSelectedRow = null
   }
 
-  private selectTableRow(pos: number, event: MouseEvent) {
+  selectTableRow(pos: number, event: MouseEvent) {
     const row = this.allRows[pos]
 
     // If we are in a selection mode, just emit selected row.
@@ -4771,7 +4850,7 @@ export default class UserViewTable extends mixins<
     }
 
     this.lastSelectedRow = pos
-    this.$root.$emit('row-select', this.uid)
+    eventBus.emit('row-select', this.uid)
   }
 
   private selectChildrenRows(row: ITableExtendedRowCommon, selected: boolean) {
@@ -4805,16 +4884,16 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private toggleAllRows() {
+  toggleAllRows() {
     if (this.usesPageRowSelection) {
       this.togglePageRows()
       return
     }
     this.selectAll(!this.selectedSome)
-    this.$root.$emit('row-select', this.uid)
+    eventBus.emit('row-select', this.uid)
   }
 
-  private toggleHeaderCheckbox(event: MouseEvent) {
+  toggleHeaderCheckbox(event: MouseEvent) {
     this.toggleAllRows()
 
     const checkbox = event.currentTarget as HTMLInputElement
@@ -4834,7 +4913,7 @@ export default class UserViewTable extends mixins<
     if (!this.usesPageRowSelection) {
       return { all: this.selectedAll, some: this.selectedSome }
     }
-    const rows = this.shownRows
+    const rows = this.shownRows.filter(({ ref }) => ref.type !== 'new')
     return {
       all: rows.length > 0 && rows.every(({ row }) => row.extra.selected),
       some: rows.some(({ row }) => row.extra.selected),
@@ -4844,9 +4923,9 @@ export default class UserViewTable extends mixins<
   private togglePageRows() {
     const select = !this.editorialRowSelection.all
     for (const { ref } of this.shownRows) {
-      this.selectRow(ref, select)
+      if (ref.type !== 'new') this.selectRow(ref, select)
     }
-    this.$root.$emit('row-select', this.uid)
+    eventBus.emit('row-select', this.uid)
   }
 
   private releaseEntries() {
@@ -5086,7 +5165,7 @@ export default class UserViewTable extends mixins<
     }
   }
 
-  private async updateCurrentValue(rawValue: unknown) {
+  async updateCurrentValue(rawValue: unknown) {
     const editing = this.editing!
     const ref = editing.ref
     const newRef = await this.updateValue(ref, rawValue)
@@ -5100,11 +5179,17 @@ export default class UserViewTable extends mixins<
     }
   }
 }
+
+export default toNative(UserViewTable)
 </script>
 
 <style lang="scss" scoped>
 @include variant-to-local('table');
 @include variant-to-local('default');
+
+.editorial-table-columns :deep(.dropdown-toggle-no-caret::after) {
+  display: none;
+}
 
 .root-wrapper {
   background-color: var(--userview-background-color);
@@ -5180,26 +5265,26 @@ th.column-drop-target {
 }
 
 .selected-cells-sum-popup {
+  display: inline-flex;
   position: sticky;
   bottom: 0.75rem;
   left: 0.75rem;
-  z-index: 31;
-  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
   align-self: flex-start;
+  gap: 0.5rem;
+  z-index: 31;
   margin-top: auto;
   margin-right: auto;
-  width: fit-content;
-  max-width: calc(100% - 1.5rem);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   border: 1px solid var(--table-borderColor, rgba(0, 0, 0, 0.12));
   border-radius: 0.75rem;
   background-color: var(--default-backgroundColor, #fff);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  pointer-events: auto;
   font-size: 0.8125rem;
   white-space: nowrap;
-  pointer-events: auto;
 }
 
 .selected-cells-sum-popup__text {
@@ -5208,24 +5293,26 @@ th.column-drop-target {
 
 .selected-cells-sum-popup__close {
   display: inline-flex;
-  align-items: center;
   justify-content: center;
+  align-items: center;
+  opacity: 0.6;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+  cursor: pointer;
   border: none;
   border-radius: 999px;
   background: transparent;
-  cursor: pointer;
   padding: 0.125rem;
   width: 1.5rem;
   height: 1.5rem;
   color: inherit;
-  opacity: 0.6;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
 
   &:hover,
   &:focus-visible {
-    background-color: rgba(0, 0, 0, 0.08);
     opacity: 1;
     outline: none;
+    background-color: rgba(0, 0, 0, 0.08);
   }
 
   .material-icons {
@@ -5236,13 +5323,15 @@ th.column-drop-target {
 
 .sum-popup-fade-enter-active,
 .sum-popup-fade-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
 }
 
 .sum-popup-fade-enter,
 .sum-popup-fade-leave-to {
-  opacity: 0;
   transform: translateY(4px);
+  opacity: 0;
 }
 
 .context-menu-wrapper {
@@ -5312,11 +5401,11 @@ th.column-drop-target {
   }
 
   .pagination-arrow-button {
+    border: 1.5px solid var(--table-borderColor) !important;
+    border-radius: 8px !important;
     padding: 0;
     width: 1.75rem;
     height: 1.75rem;
-    border: 1.5px solid var(--table-borderColor) !important;
-    border-radius: 8px !important;
   }
 
   .select-wrapper {
@@ -5436,9 +5525,9 @@ th {
   color: var(--table-foregroundColor);
   font-weight: 520;
   font-size: 0.8125rem;
-  text-transform: none;
   letter-spacing: normal;
   text-overflow: ellipsis;
+  text-transform: none;
   white-space: nowrap;
 
   .material-icons {
@@ -5468,9 +5557,9 @@ th.wrapped-caption {
 
 .table-th--wrapped {
   align-items: center;
-  white-space: normal;
   overflow: visible;
   text-overflow: clip;
+  white-space: normal;
 }
 
 .column-capture--wrapped {
@@ -5478,9 +5567,9 @@ th.wrapped-caption {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--caption-lines, none);
   line-clamp: var(--caption-lines, none);
-  white-space: normal;
   overflow: hidden;
   line-height: 1.2;
+  white-space: normal;
 }
 
 .sorting-wrapper {

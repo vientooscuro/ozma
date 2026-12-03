@@ -117,7 +117,8 @@ html[data-theme-style='dark-glass-editorial'] {
     [data-theme-style='light-glass-editorial'],
     [data-theme-style='dark-glass-editorial']
   )
-  .editorial-table .custom-table {
+  .editorial-table
+  .custom-table {
   @include editorial-table-status-pill;
 }
 
@@ -125,7 +126,8 @@ html[data-theme-style='dark-glass-editorial'] {
     [data-theme-style='light-glass-editorial'],
     [data-theme-style='dark-glass-editorial']
   )
-  .editorial-table .table-td:is([data-amount-sign], [data-signed-number]) {
+  .editorial-table
+  .table-td:is([data-amount-sign], [data-signed-number]) {
   &[data-amount-sign='positive'] {
     --signed-amount-color: var(--editorial-table-positive);
   }
@@ -581,7 +583,8 @@ html[data-theme-style='dark-glass-editorial'] {
     [data-theme-style='light-glass-editorial'],
     [data-theme-style='dark-glass-editorial']
   )
-  .editorial-table .table-plain-cell {
+  .editorial-table
+  .table-plain-cell {
   --cell-foregroundColor: var(--text-primary);
 
   &[data-payment-direction='incoming'] {

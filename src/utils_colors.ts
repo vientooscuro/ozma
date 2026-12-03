@@ -532,7 +532,9 @@ const editorialThemes = {
 }
 
 const withEditorialThemes = (themes: ThemesMap): ThemesMap => {
-  const schemas = Object.keys(themes).sort().map((schema) => themes[schema])
+  const schemas = Object.keys(themes)
+    .sort()
+    .map((schema) => themes[schema])
   const missing: Record<ThemeName, ITheme> = {}
   for (const [name, palette] of Object.entries(editorialThemes)) {
     if (schemas.some((schema) => Object.hasOwn(schema, name))) continue
@@ -544,13 +546,26 @@ const withEditorialThemes = (themes: ThemesMap): ThemesMap => {
       ]
     if (!source) continue
 
-    const { localized, text, page, surface, border, controlBorder, accent, accentText } = palette
+    const {
+      localized,
+      text,
+      page,
+      surface,
+      border,
+      controlBorder,
+      accent,
+      accentText,
+    } = palette
     const colorVariants = { ...source.colorVariants }
     const overrides: Record<string, RawColorVariant> = {
       default: { foreground: text, background: surface, border },
       pageBackground: { foreground: text, background: page, border },
       background: { foreground: text, background: page, border },
-      reference: { foreground: text, background: surface, border: controlBorder },
+      reference: {
+        foreground: text,
+        background: surface,
+        border: controlBorder,
+      },
       table: { foreground: text, background: surface, border },
       'table-background': { foreground: text, background: surface, border },
       button: { foreground: accentText, background: accent, border: accent },
@@ -733,7 +748,9 @@ export const getPreferredTheme = (
     if (themesSchema !== undefined && storedTheme.name in themesSchema) {
       return storedTheme
     }
-    console.error(`User theme ${storedTheme.schema}.${storedTheme.name} is not defined`)
+    console.error(
+      `User theme ${storedTheme.schema}.${storedTheme.name} is not defined`,
+    )
   }
 
   const myDefaultSchema = defaultSchema ?? 'user'

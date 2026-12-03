@@ -61,6 +61,7 @@
           :disabled="openTabIndex !== tabI"
           :force-show="openTabIndex === tabI"
           @document-click="closeTab(tabI)"
+          @escape="closeTab(tabI)"
         >
           <div
             class="popper glass2-brand-dropdown"
@@ -75,25 +76,20 @@
               @activate="closeTab(tabI)"
               @goto="onEntryGoto"
             />
-            <ButtonList
-              v-else
-              :buttons="tabButtons(tab)"
-              @goto="onEntryGoto"
-            />
+            <ButtonList v-else :buttons="tabButtons(tab)" @goto="onEntryGoto" />
           </div>
-          <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-          <button
-            slot="reference"
-            type="button"
-            :class="['glass2-brand-tab', { active: tabI === activeTabIndex }]"
-            :aria-expanded="openTabIndex === tabI ? 'true' : 'false'"
-            @click.capture="toggleTab(tabI)"
-            @mouseenter="hoverTab(tabI)"
-          >
-            {{ $ustOrEmpty(tab.name) }}
-            <AppIcon class="glass2-brand-tab-chevron" name="expand_more" />
-          </button>
-          <!-- eslint-enable vue/no-deprecated-slot-attribute -->
+          <template #reference>
+            <button
+              type="button"
+              :class="['glass2-brand-tab', { active: tabI === activeTabIndex }]"
+              :aria-expanded="openTabIndex === tabI ? 'true' : 'false'"
+              @click.capture="toggleTab(tabI)"
+              @mouseenter="hoverTab(tabI)"
+            >
+              {{ $ustOrEmpty(tab.name) }}
+              <AppIcon class="glass2-brand-tab-chevron" name="expand_more" />
+            </button>
+          </template>
         </popper>
       </template>
     </nav>
@@ -117,9 +113,9 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Vue } from 'vue-facing-decorator'
 import type { IUserViewRef } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import { homeLink } from '@/utils'
@@ -151,7 +147,7 @@ const siblingThemeNames: Partial<Record<string, string>> = {
 // Brand bar (Phase 2 §5): rendered by TopLevelUserView in glass2 themes
 // only. Brand + main-menu category tabs + theme quick-toggle + avatar.
 @Component({ components: { ButtonList, ProfileButton, Popper, MenuEntry } })
-export default class BrandBar extends Vue {
+export class BrandBar extends Vue {
   @settings.State('current') currentSettings!: CurrentSettings
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @settings.Action('setCurrentTheme') setCurrentTheme!: (
@@ -161,8 +157,8 @@ export default class BrandBar extends Vue {
   @mainMenu.State('tabs') storeTabs!: IBrandBarTab[] | null
   @mainMenu.Action('getMainMenu') getMainMenu!: () => Promise<IBrandBarTab[]>
 
-  private openTabIndex: number | null = null
-  private homeLink = homeLink
+  openTabIndex: number | null = null
+  homeLink = homeLink
 
   mounted() {
     // Fire-and-forget: an unavailable menu just means no tabs.
@@ -173,7 +169,7 @@ export default class BrandBar extends Vue {
     return this.storeTabs ?? []
   }
 
-  private get editorialMenu(): boolean {
+  get editorialMenu(): boolean {
     return isEditorialTheme(this.currentThemeRef)
   }
 
@@ -234,13 +230,13 @@ export default class BrandBar extends Vue {
       : 'dark_mode'
   }
 
-  private switchTheme() {
+  switchTheme() {
     if (this.siblingThemeRef) {
       void this.setCurrentTheme(this.siblingThemeRef)
     }
   }
 
-  private tabButtons(tab: IBrandBarTab): Button[] {
+  tabButtons(tab: IBrandBarTab): Button[] {
     return tab.entries.map(
       (entry): Button => ({
         type: 'link',
@@ -252,34 +248,36 @@ export default class BrandBar extends Vue {
     )
   }
 
-  private toggleTab(tabI: number) {
+  toggleTab(tabI: number) {
     this.openTabIndex = this.openTabIndex === tabI ? null : tabI
   }
 
   // Standard menubar hover behavior: while some dropdown is open, hovering
   // another tab moves the open dropdown there; hovering a direct-link tab
   // closes it. No hover-open when everything is closed — click opens first.
-  private hoverTab(tabI: number) {
+  hoverTab(tabI: number) {
     if (this.openTabIndex !== null && this.openTabIndex !== tabI) {
       this.openTabIndex = tabI
     }
   }
 
-  private hoverDirectTab() {
+  hoverDirectTab() {
     if (this.openTabIndex !== null) {
       this.openTabIndex = null
     }
   }
 
-  private closeTab(tabI: number) {
+  closeTab(tabI: number) {
     if (this.openTabIndex === tabI) {
       this.openTabIndex = null
     }
   }
 
-  private onEntryGoto(event: unknown) {
+  onEntryGoto(event: unknown) {
     this.openTabIndex = null
     this.$emit('goto', event)
   }
 }
+
+export default toNative(BrandBar)
 </script>

@@ -17,8 +17,8 @@
         v-for="(col, colIndex) in row"
         :key="colIndex"
         :cols="col.size"
-        :class="['card-col', col.cellVariantClass]"
-        :styles="col.cellVariantStyles"
+        :class="['card-col', col.type !== 'image' && col.cellVariantClass]"
+        :style="col.type !== 'image' ? col.cellVariantStyles : undefined"
       >
         <div
           v-if="col.type === 'image'"
@@ -28,7 +28,9 @@
         <span v-else class="card-text">
           <!-- TODO: Remove `getIconType` method call from template -->
           <AppIcon
-            v-if="col.icon && col.textHtml && getIconType(col.icon) === 'material'"
+            v-if="
+              col.icon && col.textHtml && getIconType(col.icon) === 'material'
+            "
             class="card-icon md-18"
             :name="col.icon"
           />
@@ -49,7 +51,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 
 import { Link } from '@/links'
 import { RowRef } from '@/user_views/combined'
@@ -90,21 +92,23 @@ export interface IRowCard {
 }
 
 @Component
-export default class RowCard extends Vue {
+export class RowCard extends Vue {
   @Prop({ type: Object, required: true }) card!: IRowCard
   @Prop({ type: Boolean, default: false }) dragged!: boolean
 
-  private getIconType(icon: string) {
+  getIconType(icon: string) {
     return getIconType(icon)
   }
 
   // We need to prevent clicks if row has links, otherwise click on link opens a card also.
-  private handleClick(event: MouseEvent, stopPropagation: boolean) {
+  handleClick(event: MouseEvent, stopPropagation: boolean) {
     if (stopPropagation) {
       event.stopPropagation()
     }
   }
 }
+
+export default toNative(RowCard)
 </script>
 
 <style lang="scss" scoped>

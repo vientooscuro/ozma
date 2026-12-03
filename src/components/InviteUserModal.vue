@@ -104,9 +104,9 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
+import { toNative, Vue, Component } from 'vue-facing-decorator'
 import { IEntityRef } from '@ozma-io/ozmadb-js/client'
-import { namespace } from 'vuex-class'
+import { namespace } from '@/state/decorators'
 import { invitesServiceUrl, instanceName } from '@/api'
 
 import { randomId, waitTimeout } from '@/utils'
@@ -119,14 +119,14 @@ import ModalWindow from './modal/ModalWindow.vue'
 const auth = namespace('auth')
 
 @Component({ components: { ModalWindow, ReferenceField, InputSlot, Input } })
-export default class InviteUserModal extends Vue {
+export class InviteUserModal extends Vue {
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @auth.State('pending') pendingAuth!: Promise<void> | null
 
-  private emailValue = ''
-  private roleValue: number | null = null
+  emailValue = ''
+  roleValue: number | null = null
 
-  private roleEntity: IEntityRef = {
+  roleEntity: IEntityRef = {
     schema: 'public',
     name: 'roles',
   }
@@ -139,7 +139,7 @@ export default class InviteUserModal extends Vue {
     this.$modal.hide(this.uid)
   }
 
-  private async sendInvite() {
+  async sendInvite() {
     while (this.pendingAuth) {
       // eslint-disable-next-line no-await-in-loop
       await this.pendingAuth
@@ -210,6 +210,8 @@ export default class InviteUserModal extends Vue {
     }
   }
 }
+
+export default toNative(InviteUserModal)
 </script>
 
 <style lang="scss" scoped>
@@ -231,7 +233,7 @@ export default class InviteUserModal extends Vue {
     transition: all 1s ease-out;
   }
 
-  .invite-modal-transition-enter,
+  .invite-modal-transition-enter-from,
   .invite-modal-transition-leave-to {
     transform: translateY(100%);
     opacity: 0;

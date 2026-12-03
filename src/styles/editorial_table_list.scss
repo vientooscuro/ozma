@@ -9,7 +9,11 @@
   --editorial-table-accent-ink: #fff;
   --editorial-table-accent-tint: rgb(75 88 199 / 12%);
   --editorial-table-selection-line: rgb(75 88 199 / 45%);
-  --editorial-table-selected: color-mix(in srgb, var(--editorial-table-accent) 7%, var(--surface-card));
+  --editorial-table-selected: color-mix(
+    in srgb,
+    var(--editorial-table-accent) 7%,
+    var(--surface-card)
+  );
   --editorial-table-bulk-bg: #141413;
   --editorial-table-bulk-fg: #f7f7f4;
   --editorial-table-bulk-divider: rgb(255 255 255 / 14%);
@@ -267,7 +271,8 @@
         outline: none;
       }
 
-      tbody tr:not(:hover, .selected)
+      tbody
+        tr:not(:hover, .selected)
         td.has-cell-variant:not(.table-plain-cell, .table-status-cell) {
         background: color-mix(
           in srgb,
@@ -317,12 +322,12 @@
 
       .editorial-row-checkbox {
         appearance: auto;
+        cursor: pointer;
+        margin: 0;
         width: 16px;
         height: 16px;
-        margin: 0;
-        color-scheme: light;
         accent-color: var(--accent-500);
-        cursor: pointer;
+        color-scheme: light;
       }
 
       .td-content:empty::before {
@@ -583,6 +588,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      cursor: pointer;
       margin: 0;
       border-radius: var(--radius-input);
       padding: 5px 8px;
@@ -590,15 +596,14 @@
       color: var(--text-primary);
       font-size: 13px;
       line-height: 1.3;
-      cursor: pointer;
 
       &:is(:hover, :focus-within) {
         background: var(--surface-hover);
       }
 
       &:has(input:disabled) {
-        color: var(--text-muted);
         cursor: default;
+        color: var(--text-muted);
       }
 
       input {
@@ -656,14 +661,16 @@
 }
 
 html .popper.editorial-header-dropdown {
-  box-shadow: var(--shadow-card), 0 8px 24px rgb(0 0 0 / 18%);
+  backdrop-filter: none;
+  box-shadow:
+    var(--shadow-card),
+    0 8px 24px rgb(0 0 0 / 18%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--surface-card);
   padding: 0;
   width: min(328px, calc(100vw - 24px));
   min-width: 0;
-  backdrop-filter: none;
 
   &.glass2-brand-dropdown {
     border: 0;

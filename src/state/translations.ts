@@ -4,7 +4,7 @@ import FunDBAPI, {
   SchemaName,
 } from '@ozma-io/ozmadb-js/client'
 import { z } from 'zod'
-import Vue from 'vue'
+import type { App, ComponentPublicInstance } from 'vue'
 
 import { IRef, waitTimeout } from '@/utils'
 import { ozmaSchema } from '@/api'
@@ -178,49 +178,32 @@ const translationsModule: Module<ITranslationsState, {}> = {
   },
 }
 
-declare module 'vue/types/vue' {
-  // eslint-disable-next-line no-shadow
-  interface Vue {
-    $ustOrEmpty: (str: UserString) => string
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    $ustOrEmpty: (str: UserString | null | undefined) => string
   }
 }
 
-Vue.mixin({
-  methods: {
-    // eslint-disable-next-line func-names
-    $ustOrEmpty(str: UserString | null | undefined): string {
-      if (!str) {
-        return ''
-      }
-      if (typeof str === 'string') {
-        return str
-      } else {
-        const currentLocale = this.$i18n.locale
-        if ('strings' in str) {
-          if (currentLocale in str.strings) {
-            return str.strings[currentLocale]
-          } else {
-            return str.default
-          }
-        } else if ('message' in str) {
-          const currentTranslations = (
-            this.$store.state.translations as ITranslationsState
-          ).current
-          if (currentTranslations.language === currentLocale) {
-            const translation =
-              currentTranslations.translations[str.schema]?.[str.message]
-            if (translation !== undefined) {
-              return translation
-            }
-          }
-          return str.message
-        } else {
-          throw new Error('Invalid UserString')
-        }
-      }
-    },
-  },
-})
+export function installUserString(app: App) {
+  app.config.globalProperties.$ustOrEmpty = function translateUserString(
+    this: ComponentPublicInstance,
+    str: UserString | null | undefined,
+  ): string {
+    if (!str || typeof str === 'string') {
+      return str || ''
+    }
+    const locale = this.$i18n.locale
+    if ('strings' in str) {
+      return str.strings[locale] ?? str.default
+    }
+    const { current } = this.$store.state.translations as ITranslationsState
+    return (
+      (current.language === locale
+        ? current.translations[str.schema]?.[str.message]
+        : undefined) ?? str.message
+    )
+  }
+}
 
 export const rawToUserString = (raw: unknown): UserString | null => {
   const ret = userString.safeParse(raw)

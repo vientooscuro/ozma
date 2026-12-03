@@ -25,7 +25,8 @@
       {
         menu_container__centered: isCentered && !editorialMenu,
         'editorial-menu': editorialMenu,
-        'editorial-menu--centered': isCentered && editorialMenu && !useEditorialGrid,
+        'editorial-menu--centered':
+          isCentered && editorialMenu && !useEditorialGrid,
         'is-mobile': $isMobile,
       },
     ]"
@@ -58,16 +59,19 @@
 </template>
 
 <script lang="ts">
-import { Component } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
-import { namespace } from 'vuex-class'
+import { toNative, Component } from 'vue-facing-decorator'
 import * as R from 'ramda'
 
 import { tryDicts, mapMaybe } from '@/utils'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
 import { UserView } from '@/components'
-import BaseUserView, { EmptyBaseUserView } from '@/components/BaseUserView'
+import { namespace } from '@/state/decorators'
+import BaseUserView, {
+  type IBaseValueExtra,
+  type IBaseRowExtra,
+  type IBaseViewExtra,
+} from '@/components/BaseUserView'
 import MenuEntry from '@/components/views/menu/MenuEntry.vue'
 import type { IMenuLink, MenuValue } from '@/user_views/menu'
 import { parseMenuBadge } from '@/user_views/menu'
@@ -79,16 +83,18 @@ const settings = namespace('settings')
 
 @UserView()
 @Component({ components: { MenuEntry } })
-export default class UserViewMenu extends mixins<EmptyBaseUserView>(
-  BaseUserView,
-) {
+export class UserViewMenu extends BaseUserView<
+  IBaseValueExtra,
+  IBaseRowExtra,
+  IBaseViewExtra
+> {
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
 
-  private get editorialMenu(): boolean {
+  get editorialMenu(): boolean {
     return isEditorialTheme(this.currentThemeRef)
   }
 
-  private get useEditorialGrid(): boolean {
+  get useEditorialGrid(): boolean {
     const source = this.uv.args.source
     return (
       this.editorialMenu &&
@@ -105,7 +111,7 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
     }
   }
 
-  private get isCentered(): boolean {
+  get isCentered(): boolean {
     if (this.$isMobile) {
       return false
     }
@@ -260,6 +266,8 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
     }
   }
 }
+
+export default toNative(UserViewMenu)
 </script>
 
 <style lang="scss" scoped>

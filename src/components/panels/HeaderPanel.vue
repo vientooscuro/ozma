@@ -158,10 +158,10 @@
             </button>
           </span>
         </template>
-        <portal-target
+        <div
           v-if="tableColumnsTarget"
+          :id="tableColumnsTarget"
           class="editorial-table-columns-target"
-          :name="tableColumnsTarget"
         />
       </div>
     </template>
@@ -196,9 +196,9 @@
             class="editorial-table-count"
             >{{ recordCount }}</span
           >
-          <portal-target
+          <div
             v-if="inlineFormTarget && !useEditorialV2RecordLayout"
-            :name="inlineFormTarget"
+            :id="inlineFormTarget"
           />
         </div>
         <span v-if="editorialSharedSection" class="editorial-shared-label">
@@ -246,10 +246,10 @@
         </b-button>
         <slot name="right-slot" />
       </div>
-      <portal-target
+      <div
         v-if="inlineFormTarget && useEditorialV2RecordLayout"
+        :id="inlineFormTarget"
         class="editorial-v2-toolbar"
-        :name="inlineFormTarget"
       />
     </template>
     <template v-else-if="useGlass2RootLayout">
@@ -274,7 +274,7 @@
             <div v-if="description" class="glass2-page-subtitle">
               {{ $ustOrEmpty(description) }}
             </div>
-            <portal-target v-if="inlineFormTarget" :name="inlineFormTarget" />
+            <div v-if="inlineFormTarget" :id="inlineFormTarget" />
           </div>
         </div>
         <div class="glass2-page-header-right">
@@ -355,7 +355,7 @@
             >
               {{ $ustOrEmpty(title) }}
             </h2>
-            <portal-target v-if="inlineFormTarget" :name="inlineFormTarget" />
+            <div v-if="inlineFormTarget" :id="inlineFormTarget" />
           </div>
         </div>
 
@@ -430,8 +430,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import { debounceTillAnimationFrame } from '@/utils'
@@ -471,7 +471,8 @@ import TableFilterValue from '@/components/panels/TableFilterValue.vue'
 import { attrObjectToQuery } from '@/state/query'
 import type { EntriesRef } from '@/state/entries'
 import ArgumentEditor, {
-  IArgumentEditorProps,
+  type ArgumentEditor as ArgumentEditorInstance,
+  type IArgumentEditorProps,
 } from '@/components/ArgumentEditor.vue'
 
 const settings = namespace('settings')
@@ -488,7 +489,7 @@ const isHelpButton = (button: Button) => button.icon === 'help_outline'
     TableFilterValue,
   },
 })
-export default class HeaderPanel extends Vue {
+export class HeaderPanel extends Vue {
   @Prop({ validator: isOptionalUserString }) title!: UserString | undefined
   @Prop({ type: Array, required: true }) buttons!: Button[]
   @Prop({ type: Boolean, required: true }) isEnableFilter!: boolean
@@ -539,7 +540,9 @@ export default class HeaderPanel extends Vue {
 
   get editorialSearchPlaceholder(): string | undefined {
     const placeholder = rawToUserString(
-      this.argumentEditorProps?.userView.attributes['editorial_search_placeholder'],
+      this.argumentEditorProps?.userView.attributes[
+        'editorial_search_placeholder'
+      ],
     )
     return placeholder === null ? undefined : this.$ustOrEmpty(placeholder)
   }
@@ -631,7 +634,10 @@ export default class HeaderPanel extends Vue {
       groups.push({
         kind: 'import',
         buttons: [
-          { ...importStudents, caption: importStudents.editorialCaption ?? importStudents.caption },
+          {
+            ...importStudents,
+            caption: importStudents.editorialCaption ?? importStudents.caption,
+          },
         ],
       })
     }
@@ -655,7 +661,12 @@ export default class HeaderPanel extends Vue {
         buttons: [
           {
             ...create,
-            caption: rawToUserString(this.argumentEditorProps?.userView.attributes['editorial_create_caption']) ?? create.caption,
+            caption:
+              rawToUserString(
+                this.argumentEditorProps?.userView.attributes[
+                  'editorial_create_caption'
+                ],
+              ) ?? create.caption,
             variant: bootstrapVariantAttribute('primary'),
           },
         ],
@@ -729,8 +740,10 @@ export default class HeaderPanel extends Vue {
     })
   }
 
-  private removeTableFilter(name: string) {
-    const editor = this.$refs.tableArgumentEditor as ArgumentEditor | undefined
+  removeTableFilter(name: string) {
+    const editor = this.$refs.tableArgumentEditor as
+      | ArgumentEditorInstance
+      | undefined
     const defaults = editor?.defaultArguments
     const applied = editor?.initialArguments
     if (editor && defaults && applied) {
@@ -770,7 +783,9 @@ export default class HeaderPanel extends Vue {
   get editorialTitle(): string {
     const title = this.$ustOrEmpty(this.title ?? '')
     return this.useEditorialV2RecordLayout &&
-      typeof this.argumentEditorProps?.userView.attributes['editorial_title'] === 'string'
+      typeof this.argumentEditorProps?.userView.attributes[
+        'editorial_title'
+      ] === 'string'
       ? String(this.argumentEditorProps.userView.attributes['editorial_title'])
       : title
   }
@@ -810,7 +825,9 @@ export default class HeaderPanel extends Vue {
   get editorialSharedSection(): boolean {
     return Boolean(
       this.useEditorialSectionLayout &&
-        this.argumentEditorProps?.userView.attributes['editorial_shared_section'] === true,
+        this.argumentEditorProps?.userView.attributes[
+          'editorial_shared_section'
+        ] === true,
     )
   }
 
@@ -820,19 +837,22 @@ export default class HeaderPanel extends Vue {
       if (this.useEditorialRecordLayout && isHelpButton(button)) {
         return [{ ...button, display: undefined }]
       }
-      const promoted = button.editorialPromote &&
+      const promoted =
+        button.editorialPromote &&
         (this.useEditorialSectionLayout ||
           (this.useEditorialRecordLayout && this.editorialIsDesktop))
-      return [{
-        ...button,
-        caption: button.editorialCaption ?? button.caption,
-        display: promoted ? ('all' as const) : button.display,
-      }]
+      return [
+        {
+          ...button,
+          caption: button.editorialCaption ?? button.caption,
+          display: promoted ? ('all' as const) : button.display,
+        },
+      ]
     })
     return buttonsToPanelButtons(buttons)
   }
 
-  private get editorialUtilityButtons(): Button[] {
+  get editorialUtilityButtons(): Button[] {
     const { extraButton } = this.editorialPanelButtons
     return [
       ...this.fullscreenButtons,
@@ -946,7 +966,7 @@ export default class HeaderPanel extends Vue {
     }
   }
 
-  private useCompactLayout = false
+  useCompactLayout = false
   private panelResizeObserver: ResizeObserver | null = null
   private onPanelResize() {
     const breakpoint = 480
@@ -954,7 +974,7 @@ export default class HeaderPanel extends Vue {
     const panelWidth = ref?.offsetWidth ?? breakpoint
     this.useCompactLayout = panelWidth < breakpoint
   }
-  private mounted() {
+  mounted() {
     if (this.$refs['headerPanel']) {
       if (typeof ResizeObserver !== 'undefined') {
         /* eslint-disable-next-line @typescript-eslint/unbound-method */
@@ -969,7 +989,13 @@ export default class HeaderPanel extends Vue {
       }
     }
   }
+
+  beforeUnmount() {
+    this.panelResizeObserver?.disconnect()
+  }
 }
+
+export default toNative(HeaderPanel)
 </script>
 
 <style lang="scss" scoped>

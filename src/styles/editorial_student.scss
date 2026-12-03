@@ -39,7 +39,10 @@
   }
 
   .editorial-record-wide details.form_sub_block {
-    background: var(--editorial-record-recessed, var(--surface-inset)) !important;
+    background: var(
+      --editorial-record-recessed,
+      var(--surface-inset)
+    ) !important;
 
     > summary.form_sub_block__title {
       background: transparent;

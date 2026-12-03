@@ -4,13 +4,16 @@
        the viewport, so menu entries expand in place as an accordion instead. -->
   <div
     v-if="inline"
+    ref="inlineGroup"
     :class="[
       'inline-group',
-      { 'inline-group--open': show, 'inline-group--no-anim': !animationsEnabled },
+      {
+        'inline-group--open': show,
+        'inline-group--no-anim': !animationsEnabled,
+      },
     ]"
   >
     <ButtonView
-      ref="reference"
       class="inline-group__header"
       :list-item="listItem"
       :button="button"
@@ -57,28 +60,34 @@
     :disabled="!show"
     :force-show="show"
     @document-click="onDocumentClick"
+    @escape="onDocumentClick"
   >
-    <div ref="content" class="popper shadow">
+    <div
+      class="popper shadow"
+      @mouseenter="onContentEnter"
+      @mouseleave="onHoverLeave"
+    >
       <ButtonList
         :buttons="button.buttons"
         @button-click="onInnerButtonClick"
         @goto="$emit('goto', $event)"
       />
     </div>
-    <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-    <ButtonView
-      ref="reference"
-      slot="reference"
-      :list-item="listItem"
-      :button="button"
-      @click.capture="onReferenceClick"
-    />
+    <template #reference>
+      <ButtonView
+        :list-item="listItem"
+        :button="button"
+        @click.capture="onReferenceClick"
+        @mouseenter="onHoverEnter"
+        @mouseleave="onHoverLeave"
+      />
+    </template>
   </popper>
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import type { IButton, IButtonGroup } from '@/components/buttons/buttons'
@@ -97,27 +106,27 @@ const settings = namespace('settings')
     Popper,
   },
 })
-export default class ButtonsPanel extends Vue {
+export class ButtonsPanel extends Vue {
   @Prop({ type: Object, required: true }) button!: IButtonGroup
   @Prop({ type: Boolean, default: false }) listItem!: boolean
 
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @settings.State('current') currentSettings!: CurrentSettings
 
-  private show = false
+  show = false
   private closeTimer: number | null = null
 
   /* On mobile there is no room for a side-anchored nested popper, so entries
      inside a menu list expand inline. Toolbar dropdowns keep the popper. */
-  private get inline(): boolean {
+  get inline(): boolean {
     return this.listItem && this.$isMobile
   }
 
-  private get animationsEnabled(): boolean {
+  get animationsEnabled(): boolean {
     return this.currentSettings.getEntry('ui_animations_enabled', Boolean, true)
   }
 
-  private get transitionName(): string {
+  get transitionName(): string {
     return this.animationsEnabled ? 'inline-submenu' : 'inline-submenu-none'
   }
 
@@ -129,75 +138,41 @@ export default class ButtonsPanel extends Vue {
     )
   }
 
-  /* Bound in mounted(): arrow class properties capture the wrong `this`
-     under vue-class-component, and raw method references trip
-     @typescript-eslint/unbound-method. */
-  private hoverListeners: {
-    enter: () => void
-    contentEnter: () => void
-    leave: () => void
-  } | null = null
-
   private outsideClickListener: ((event: MouseEvent) => void) | null = null
 
   mounted() {
-    if (this.inline) {
-      // The popper's own `document-click` is unavailable inline, so collapse
-      // the accordion whenever the tap lands elsewhere — including when the
-      // whole menu is dismissed, which otherwise leaves it expanded.
-      this.outsideClickListener = (event: MouseEvent) =>
-        this.onOutsideClick(event)
-      document.addEventListener('click', this.outsideClickListener)
-      return
-    }
-
-    this.hoverListeners = {
-      enter: () => this.onHoverEnter(),
-      contentEnter: () => this.onContentEnter(),
-      leave: () => this.onHoverLeave(),
-    }
-    const ref = (this.$refs.reference as Vue | undefined)?.$el
-    const content = this.$refs.content as HTMLElement | undefined
-    ref?.addEventListener('mouseenter', this.hoverListeners.enter)
-    ref?.addEventListener('mouseleave', this.hoverListeners.leave)
-    content?.addEventListener('mouseenter', this.hoverListeners.contentEnter)
-    content?.addEventListener('mouseleave', this.hoverListeners.leave)
+    if (!this.inline) return
+    this.outsideClickListener = (event) => this.onOutsideClick(event)
+    document.addEventListener('click', this.outsideClickListener)
   }
 
-  beforeDestroy() {
+  beforeUnmount() {
     this.cancelScheduledClose()
     if (this.outsideClickListener) {
       document.removeEventListener('click', this.outsideClickListener)
-      this.outsideClickListener = null
     }
-    if (!this.hoverListeners) return
-    const ref = (this.$refs.reference as Vue | undefined)?.$el
-    const content = this.$refs.content as HTMLElement | undefined
-    ref?.removeEventListener('mouseenter', this.hoverListeners.enter)
-    ref?.removeEventListener('mouseleave', this.hoverListeners.leave)
-    content?.removeEventListener('mouseenter', this.hoverListeners.contentEnter)
-    content?.removeEventListener('mouseleave', this.hoverListeners.leave)
   }
 
   private onOutsideClick(event: MouseEvent) {
     if (!this.show) return
     const target = event.target
-    if (target instanceof Node && this.$el.contains(target)) return
+    const group = this.$refs.inlineGroup as HTMLElement | undefined
+    if (target instanceof Node && group?.contains(target)) return
     this.show = false
   }
 
-  private onHoverEnter() {
+  onHoverEnter() {
     if (!this.hoverEnabled) return
     this.cancelScheduledClose()
     this.show = true
   }
 
-  private onContentEnter() {
+  onContentEnter() {
     if (!this.hoverEnabled) return
     this.cancelScheduledClose()
   }
 
-  private onHoverLeave() {
+  onHoverLeave() {
     if (!this.hoverEnabled) return
     this.cancelScheduledClose()
     this.closeTimer = window.setTimeout(() => {
@@ -216,39 +191,41 @@ export default class ButtonsPanel extends Vue {
   /* Animating to/from `auto` needs an explicit pixel height, and the start
      value has to be flushed (offsetHeight) before the end value is set,
      otherwise the browser collapses both into a single style change. */
-  private onSubmenuBeforeEnter(el: HTMLElement) {
-    if (!this.animationsEnabled) return
+  onSubmenuBeforeEnter(el: Element) {
+    if (!(el instanceof HTMLElement) || !this.animationsEnabled) return
     el.style.overflow = 'hidden'
     el.style.height = '0px'
   }
 
-  private onSubmenuEnter(el: HTMLElement) {
-    if (!this.animationsEnabled) return
+  onSubmenuEnter(el: Element) {
+    if (!(el instanceof HTMLElement) || !this.animationsEnabled) return
     const target = el.scrollHeight
     void el.offsetHeight
     el.style.height = `${target}px`
   }
 
-  private onSubmenuAfterEnter(el: HTMLElement) {
+  onSubmenuAfterEnter(el: Element) {
+    if (!(el instanceof HTMLElement)) return
     el.style.height = ''
     el.style.overflow = ''
     // The submenu may have opened below the fold of the scrollable menu.
     el.scrollIntoView?.({ block: 'nearest' })
   }
 
-  private onSubmenuBeforeLeave(el: HTMLElement) {
-    if (!this.animationsEnabled) return
+  onSubmenuBeforeLeave(el: Element) {
+    if (!(el instanceof HTMLElement) || !this.animationsEnabled) return
     el.style.overflow = 'hidden'
     el.style.height = `${el.scrollHeight}px`
   }
 
-  private onSubmenuLeave(el: HTMLElement) {
-    if (!this.animationsEnabled) return
+  onSubmenuLeave(el: Element) {
+    if (!(el instanceof HTMLElement) || !this.animationsEnabled) return
     void el.offsetHeight
     el.style.height = '0px'
   }
 
-  private onSubmenuAfterLeave(el: HTMLElement) {
+  onSubmenuAfterLeave(el: Element) {
+    if (!(el instanceof HTMLElement)) return
     el.style.height = ''
     el.style.overflow = ''
   }
@@ -269,6 +246,8 @@ export default class ButtonsPanel extends Vue {
     }
   }
 }
+
+export default toNative(ButtonsPanel)
 </script>
 
 <style lang="scss" scoped>
@@ -300,7 +279,7 @@ export default class ButtonsPanel extends Vue {
     opacity 0.16s ease;
 }
 
-.inline-submenu-enter,
+.inline-submenu-enter-from,
 .inline-submenu-leave-to {
   opacity: 0;
 }
@@ -321,20 +300,20 @@ export default class ButtonsPanel extends Vue {
    its own scroll area, and it is indented with a rail to read as a child. */
 .inline-group__body ::v-deep .list-group {
   position: relative;
+  padding-left: 1.5rem;
   max-height: none;
   overflow-y: visible;
-  padding-left: 1.5rem;
 }
 
 .inline-group__body ::v-deep .list-group::before {
-  content: '';
   position: absolute;
   top: 0.15rem;
   bottom: 0.15rem;
   left: 0.75rem;
-  width: 1px;
+  opacity: 0.15;
   border-radius: 1px;
   background-color: currentColor;
-  opacity: 0.15;
+  width: 1px;
+  content: '';
 }
 </style>

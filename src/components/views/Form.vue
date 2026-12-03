@@ -98,9 +98,10 @@
         {{ $t('delete_confirmation') }}
       </b-modal>
 
-      <portal
+      <Teleport
         v-if="showSaveStatus"
-        :to="inlineFormHeaderTarget(scope)"
+        defer
+        :to="`#${inlineFormHeaderTarget(scope)}`"
         :disabled="!isRoot"
       >
         <div class="inline-form-toolbar">
@@ -115,12 +116,15 @@
             {{ $t($isMobile ? 'inline_edit_touch_hint' : 'inline_edit_hint') }}
           </span>
         </div>
-      </portal>
+      </Teleport>
 
       <div v-if="showPagination" class="pagination-wrapper">
         <div class="pagination">
           <b-spinner
-            v-if="uv.extra.lazyLoad.pagination.loading"
+            v-if="
+              uv.extra.lazyLoad.type === 'pagination' &&
+              uv.extra.lazyLoad.pagination.loading
+            "
             class="mr-1"
             small
             label="Next page is loading"
@@ -154,9 +158,7 @@
         :level="level"
         :is-top-level="isTopLevel"
         :show-delete="useDeleteAction.type === 'show'"
-        @update="
-          updateValue({ ...firstRow.ref, column: arguments[0] }, arguments[1])
-        "
+        @update="updateFirstRow"
         @delete="confirmDelete(firstRow.ref)"
         @goto="$emit('goto', $event)"
       />
@@ -174,38 +176,36 @@
         :is-top-level="isTopLevel"
         :show-delete="useDeleteAction.type === 'show'"
         @update="
-          updateValue(
-            { type: 'added', id: rowId, column: arguments[0] },
-            arguments[1],
-          )
+          (column: number, value: unknown) =>
+            updateValue({ type: 'added', id: rowId, column }, value)
         "
         @delete="confirmDelete({ type: 'added', id: rowId })"
         @goto="$emit('goto', $event)"
       />
-      <FormEntry
-        v-for="rowI in shownRowPositions"
-        :key="rowI"
-        :class="shownRowPositions.length > 1 ? 'border-bottom p-3' : ''"
-        :uv="uv"
-        :blocks="gridBlocks"
-        :row="uv.rows[rowI]"
-        :entry-key="`existing-${rowI}`"
-        :row-ref="{ type: 'existing', position: rowI }"
-        :scope="scope"
-        :level="level"
-        :is-top-level="isTopLevel"
-        :selection-mode="selectionMode"
-        :show-delete="useDeleteAction.type === 'show'"
-        @update="
-          updateValue(
-            { type: 'existing', position: rowI, column: arguments[0] },
-            arguments[1],
-          )
-        "
-        @delete="confirmDelete({ type: 'existing', position: rowI })"
-        @goto="$emit('goto', $event)"
-        @select="$emit('select', $event)"
-      />
+      <template v-if="uv.rows">
+        <FormEntry
+          v-for="rowI in shownRowPositions"
+          :key="rowI"
+          :class="shownRowPositions.length > 1 ? 'border-bottom p-3' : ''"
+          :uv="uv"
+          :blocks="gridBlocks"
+          :row="uv.rows[rowI]"
+          :entry-key="`existing-${rowI}`"
+          :row-ref="{ type: 'existing', position: rowI }"
+          :scope="scope"
+          :level="level"
+          :is-top-level="isTopLevel"
+          :selection-mode="selectionMode"
+          :show-delete="useDeleteAction.type === 'show'"
+          @update="
+            (column: number, value: unknown) =>
+              updateValue({ type: 'existing', position: rowI, column }, value)
+          "
+          @delete="confirmDelete({ type: 'existing', position: rowI })"
+          @goto="$emit('goto', $event)"
+          @select="$emit('select', $event)"
+        />
+      </template>
 
       <infinite-loading
         v-if="useInfiniteScrolling"
@@ -228,11 +228,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
-import { namespace } from 'vuex-class'
-import InfiniteLoading, { StateChanger } from 'vue-infinite-loading'
+import { namespace } from '@/state/decorators'
+import InfiniteLoading, {
+  type StateChanger,
+} from '@/components/common/InfiniteLoading.vue'
 
 import { deepEquals, tryDicts, mapMaybe, safeJsonParse } from '@/utils'
 import {
@@ -257,8 +258,14 @@ import {
   inlineFormKey,
   editorialRecordLayout,
 } from '@/components/views/form/inline_form'
-import { currentFormMode, formModeAttributes } from '@/components/views/form/form_modes'
-import { editorialFormLayout, pairedSubBlocks } from '@/components/views/form/editorial_form_layout'
+import {
+  currentFormMode,
+  formModeAttributes,
+} from '@/components/views/form/form_modes'
+import {
+  editorialFormLayout,
+  pairedSubBlocks,
+} from '@/components/views/form/editorial_form_layout'
 import { formResizeKey } from '@/components/views/form/form_resize'
 import type { FormResize } from '@/components/views/form/form_resize'
 import { attrToLink, Link } from '@/links'
@@ -365,7 +372,10 @@ const settings = namespace('settings')
 })
 @Component({
   provide(this: UserViewForm) {
-    return { [inlineFormKey]: this.inlineForm, [formResizeKey]: this.formResize }
+    return {
+      [inlineFormKey]: this.inlineForm,
+      [formResizeKey]: this.formResize,
+    }
   },
   components: {
     FormEntry,
@@ -374,32 +384,49 @@ const settings = namespace('settings')
     InfiniteLoading,
   },
 })
-export default class UserViewForm extends mixins<
-  BaseUserView<IFormValueExtra, IFormRowExtra, IFormViewExtra>
->(BaseUserView) {
+export class UserViewForm extends BaseUserView<
+  IFormValueExtra,
+  IFormRowExtra,
+  IFormViewExtra
+> {
   @query.State('current') query!: ICurrentQueryHistory | null
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
-  @settings.Action('writeEditorialRecordWidth') writeEditorialRecordWidth!: (value: string) => Promise<void>
-  @settings.Action('writeEditorialCardWidths') writeEditorialCardWidths!: (value: string) => Promise<void>
+  @settings.Action('writeEditorialRecordWidth') writeEditorialRecordWidth!: (
+    value: string,
+  ) => Promise<void>
+  @settings.Action('writeEditorialCardWidths') writeEditorialCardWidths!: (
+    value: string,
+  ) => Promise<void>
   @Prop({ type: Boolean, default: false }) switchingFormMode!: boolean
-  private resizing: { pointer: number; startX: number; width: number; containerWidth: number } | null = null
+  private resizing: {
+    pointer: number
+    startX: number
+    width: number
+    containerWidth: number
+  } | null = null
   private draftRecordWidth: number | null = null
   private activeField: { key: string; finalize: () => boolean } | null = null
   readonly inlineFormHeaderTarget = inlineFormHeaderTarget
 
   private get cardWidthViewKey(): string {
     const source = this.uv.args.source
-    if (source.type === 'named') return JSON.stringify([source.ref.schema, source.ref.name, this.formMode])
+    if (source.type === 'named')
+      return JSON.stringify([source.ref.schema, source.ref.name, this.formMode])
     const text = JSON.stringify(source)
     let hash = 2166136261
-    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
+    for (let i = 0; i < text.length; i++)
+      hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
     return JSON.stringify(['anonymous', text.length, hash >>> 0, this.formMode])
   }
 
   private get savedCardWidths(): Record<string, Record<string, number>> {
-    const value = safeJsonParse(this.$store.state.settings.current.settings['editorial_card_widths'])
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Record<string, number>> : {}
+    const value = safeJsonParse(
+      this.$store.state.settings.current.settings['editorial_card_widths'],
+    )
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, Record<string, number>>)
+      : {}
   }
 
   private get formResize(): FormResize {
@@ -407,7 +434,9 @@ export default class UserViewForm extends mixins<
       enabled: () => this.inlinePresentation && this.isRoot && !this.$isMobile,
       span: (key, original) => {
         const value = this.savedCardWidths[this.cardWidthViewKey]?.[String(key)]
-        return Number.isFinite(value) && value >= 1 && value <= 24 ? value : original
+        return Number.isFinite(value) && value >= 1 && value <= 24
+          ? value
+          : original
       },
       saveSpan: (key, span) => {
         const viewKey = this.cardWidthViewKey
@@ -418,7 +447,9 @@ export default class UserViewForm extends mixins<
         if (Object.keys(viewWidths).length) widths[viewKey] = viewWidths
         else delete widths[viewKey]
         void this.writeEditorialCardWidths(JSON.stringify(widths)).catch(() => {
-          this.$bvToast.toast(String(this.$t('resize_form_error')), { variant: 'danger' })
+          this.$bvToast.toast(String(this.$t('resize_form_error')), {
+            variant: 'danger',
+          })
         })
       },
       startGlobal: (event) => this.startResize(event),
@@ -431,13 +462,22 @@ export default class UserViewForm extends mixins<
   }
 
   private get savedRecordWidth(): number | null {
-    const width = this.$store.state.settings.current.getEntry('editorial_record_width', Number, 0)
-    return Number.isFinite(width) && width >= 640 && width <= 4000 ? width : null
+    const width = this.$store.state.settings.current.getEntry(
+      'editorial_record_width',
+      Number,
+      0,
+    )
+    return Number.isFinite(width) && width >= 640 && width <= 4000
+      ? width
+      : null
   }
 
-  private get recordWidthStyle(): Record<string, string> {
+  get recordWidthStyle(): Record<string, string> {
     const width = this.draftRecordWidth ?? this.savedRecordWidth
-    return this.inlinePresentation && this.isRoot && !this.$isMobile && width !== null
+    return this.inlinePresentation &&
+      this.isRoot &&
+      !this.$isMobile &&
+      width !== null
       ? this.isTopLevel
         ? { width: `${width}px`, maxWidth: 'none' }
         : { maxWidth: `${width}px` }
@@ -448,14 +488,20 @@ export default class UserViewForm extends mixins<
     if (event.button !== 0 || this.resizing !== null) return
     event.preventDefault()
     const element = this.$el as HTMLElement
-    this.resizing = { pointer: event.pointerId, startX: event.clientX, width: element.offsetWidth, containerWidth: element.parentElement?.clientWidth ?? element.offsetWidth }
+    this.resizing = {
+      pointer: event.pointerId,
+      startX: event.clientX,
+      width: element.offsetWidth,
+      containerWidth: element.parentElement?.clientWidth ?? element.offsetWidth,
+    }
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
   }
 
   private moveResize(event: PointerEvent) {
     if (this.resizing?.pointer !== event.pointerId) return
     const { width, containerWidth, startX } = this.resizing
-    const initialEdge = width < containerWidth ? (containerWidth + width) / 2 : width
+    const initialEdge =
+      width < containerWidth ? (containerWidth + width) / 2 : width
     const edge = initialEdge + event.clientX - startX
     const nextWidth = edge < containerWidth ? 2 * edge - containerWidth : edge
     this.draftRecordWidth = Math.round(Math.max(640, Math.min(4000, nextWidth)))
@@ -464,7 +510,8 @@ export default class UserViewForm extends mixins<
   private finishResize(event: PointerEvent) {
     if (this.resizing?.pointer !== event.pointerId) return
     this.resizing = null
-    if (this.draftRecordWidth !== null) this.saveRecordWidth(this.draftRecordWidth)
+    if (this.draftRecordWidth !== null)
+      this.saveRecordWidth(this.draftRecordWidth)
   }
 
   private cancelResize(event: PointerEvent) {
@@ -481,14 +528,18 @@ export default class UserViewForm extends mixins<
   private saveRecordWidth(width: number) {
     this.draftRecordWidth = null
     void this.writeEditorialRecordWidth(String(width)).catch(() => {
-      this.$bvToast.toast(String(this.$t('resize_form_error')), { variant: 'danger' })
+      this.$bvToast.toast(String(this.$t('resize_form_error')), {
+        variant: 'danger',
+      })
     })
   }
 
   private resetRecordWidth() {
     this.draftRecordWidth = null
     void this.writeEditorialRecordWidth('').catch(() => {
-      this.$bvToast.toast(String(this.$t('resize_form_error')), { variant: 'danger' })
+      this.$bvToast.toast(String(this.$t('resize_form_error')), {
+        variant: 'danger',
+      })
     })
   }
 
@@ -513,7 +564,7 @@ export default class UserViewForm extends mixins<
     }
   }
 
-  private get inlinePresentation(): boolean {
+  get inlinePresentation(): boolean {
     return (
       isEditorialTheme(this.currentThemeRef) &&
       !this.selectionMode &&
@@ -523,17 +574,18 @@ export default class UserViewForm extends mixins<
 
   private get forceInlineEditing(): boolean {
     return (
-      this.uv.args.args === null ||
-      this.uv.attributes['edit_mode'] === 'always'
+      this.uv.args.args === null || this.uv.attributes['edit_mode'] === 'always'
     )
   }
 
-  private get usesStudentGestures(): boolean {
-    return !this.forceInlineEditing &&
+  get usesStudentGestures(): boolean {
+    return (
+      !this.forceInlineEditing &&
       this.uv.attributes['editorial_edit_gesture'] === 'double'
+    )
   }
 
-  private get showSaveStatus(): boolean {
+  get showSaveStatus(): boolean {
     if (!this.inlinePresentation || !this.isRoot) return false
     const isEditable = (row: IFormExtendedRowCommon | undefined) =>
       row?.values.some((value) => Boolean(value.info?.field))
@@ -546,7 +598,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get saveStatus(): string {
+  get saveStatus(): string {
     const changes: CurrentChanges = this.$store.state.staging.current
     if (changes.isScopeEmpty(this.scope)) return 'all_changes_saved'
     if (this.currentSubmit !== null) return 'saving_changes'
@@ -560,12 +612,12 @@ export default class UserViewForm extends mixins<
   }
 
   private deletedOne = false
-  private toBeDeletedRef: RowRef | null = null
+  toBeDeletedRef: RowRef | null = null
 
   private autoscrollTimer: number | null = null
   private autoscrollForward = true
 
-  private get showPagination() {
+  get showPagination() {
     return (
       this.uv.extra.lazyLoad.type === 'pagination' &&
       this.uv.rowLoadState.fetchedRowCount >=
@@ -573,7 +625,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get useInfiniteScrolling() {
+  get useInfiniteScrolling() {
     return (
       this.uv.extra.lazyLoad.type === 'infinite_scroll' &&
       (!this.uv.rowLoadState.complete ||
@@ -582,7 +634,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get nextPageButton(): Button | null {
+  get nextPageButton(): Button | null {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return null
 
     return {
@@ -597,7 +649,7 @@ export default class UserViewForm extends mixins<
     }
   }
 
-  private get prevPageButton(): Button | null {
+  get prevPageButton(): Button | null {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return null
 
     return {
@@ -609,7 +661,7 @@ export default class UserViewForm extends mixins<
     }
   }
 
-  private get firstPageButton(): Button | null {
+  get firstPageButton(): Button | null {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return null
     return {
       type: 'callback',
@@ -659,7 +711,7 @@ export default class UserViewForm extends mixins<
     } else {
       pagination.loading = true
       this.$emit('load-entries', requiredRowNumber, () => {
-        this.$nextTick(() => {
+        void this.$nextTick(() => {
           if (requiredRowNumber <= this.uv.rowLoadState.fetchedRowCount) {
             pagination.currentPage = page
           } else {
@@ -692,20 +744,14 @@ export default class UserViewForm extends mixins<
       knownPages !== null
         ? knownPages
         : isComplete
-          ? Math.max(
-              Math.ceil(fetchedRowCount / pagination.perPage),
-              0,
-            )
+          ? Math.max(Math.ceil(fetchedRowCount / pagination.perPage), 0)
           : null
     const hasKnownPages = effectivePages !== null
     const lastPageIndex =
       hasKnownPages && effectivePages! > 0 ? effectivePages! - 1 : 0
     const canStepForward =
-      !isComplete ||
-      !hasKnownPages ||
-      pagination.currentPage < lastPageIndex
-    const hasMultiplePages =
-      hasKnownPages && effectivePages! > 1
+      !isComplete || !hasKnownPages || pagination.currentPage < lastPageIndex
+    const hasMultiplePages = hasKnownPages && effectivePages! > 1
     const hasLastPage = hasKnownPages && effectivePages! > 0
 
     switch (pagination.autoscrollDirection) {
@@ -752,7 +798,6 @@ export default class UserViewForm extends mixins<
     }
   }
 
-
   private setupAutoscroll() {
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
@@ -769,7 +814,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get currentVisualPage() {
+  get currentVisualPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return '0'
 
     return String((this.uv.extra.lazyLoad.pagination?.currentPage ?? 0) + 1)
@@ -815,7 +860,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get pagesCount(): number | null {
+  get pagesCount(): number | null {
     if (
       this.uv.extra.lazyLoad.type !== 'pagination' ||
       !this.uv.rowLoadState.complete
@@ -828,7 +873,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private infiniteHandler(ev: StateChanger) {
+  infiniteHandler(ev: StateChanger) {
     if (this.uv.extra.lazyLoad.type !== 'infinite_scroll') return
 
     this.uv.extra.lazyLoad.infiniteScroll.shownRowsLength += showStep
@@ -889,6 +934,14 @@ export default class UserViewForm extends mixins<
     }
   }
 
+  updateFirstRow(column: number, value: unknown) {
+    const firstRow = this.firstRow
+    if (firstRow) {
+      return this.updateValue({ ...firstRow.ref, column }, value)
+    }
+    return undefined
+  }
+
   // Because we treat the first added row specially we use only second+ new rows here.
   get newRowsPositions() {
     return this.uv.newRowsOrder.slice(1)
@@ -943,13 +996,17 @@ export default class UserViewForm extends mixins<
     return currentFormMode(this.uv)
   }
 
-  private get editorialStudentV2(): boolean {
-    return this.inlinePresentation && editorialRecordLayout(this.uv.attributes) === 'wide'
+  get editorialStudentV2(): boolean {
+    return (
+      this.inlinePresentation &&
+      editorialRecordLayout(this.uv.attributes) === 'wide'
+    )
   }
 
-  private get editorialStudentMarketing(): boolean {
+  get editorialStudentMarketing(): boolean {
     return (
-      this.inlinePresentation && editorialRecordLayout(this.uv.attributes) === 'compact'
+      this.inlinePresentation &&
+      editorialRecordLayout(this.uv.attributes) === 'compact'
     )
   }
 
@@ -958,7 +1015,8 @@ export default class UserViewForm extends mixins<
   }
 
   private get formLayout() {
-    const attributes = formModeAttributes(this.uv.attributes, this.formMode) ??
+    const attributes =
+      formModeAttributes(this.uv.attributes, this.formMode) ??
       this.uv.attributes
     return editorialFormLayout(attributes, this.inlinePresentation)
   }
@@ -1085,16 +1143,21 @@ export default class UserViewForm extends mixins<
         | Record<string, unknown>
         | undefined
       const sectionOrder = sectionOrders?.[String(block)]
-      if (Array.isArray(sectionOrder) || elements.some(({ order }) => order !== undefined)) {
+      if (
+        Array.isArray(sectionOrder) ||
+        elements.some(({ order }) => order !== undefined)
+      ) {
         const sectionIndex = (section: number | undefined) => {
-          const index = Array.isArray(sectionOrder) ? sectionOrder.indexOf(section) : -1
+          const index = Array.isArray(sectionOrder)
+            ? sectionOrder.indexOf(section)
+            : -1
           return index < 0 ? Number.MAX_SAFE_INTEGER : index
         }
         elements.sort(
           (a, b) =>
             sectionIndex(a.subBlock) - sectionIndex(b.subBlock) ||
             (a.order ?? Number.MAX_SAFE_INTEGER) -
-            (b.order ?? Number.MAX_SAFE_INTEGER),
+              (b.order ?? Number.MAX_SAFE_INTEGER),
         )
       }
     }
@@ -1163,7 +1226,11 @@ export default class UserViewForm extends mixins<
       return undefined
     }
 
-    const sectionAttribute = (name: string, block: number, section: number): unknown => {
+    const sectionAttribute = (
+      name: string,
+      block: number,
+      section: number,
+    ): unknown => {
       const blocks = viewAttrs[name]
       if (!blocks || typeof blocks !== 'object') return undefined
       const sections = (blocks as Record<string, unknown>)[String(block)]
@@ -1200,7 +1267,8 @@ export default class UserViewForm extends mixins<
       const targets = sections?.[String(section)]
       if (!Array.isArray(targets)) return undefined
       return targets.flatMap((targetBlock) => {
-        if (!Number.isInteger(targetBlock) || !collectors[targetBlock]) return []
+        if (!Number.isInteger(targetBlock) || !collectors[targetBlock])
+          return []
         const entry = collectors[targetBlock].elements[0]?.element.element
         if (entry?.type !== 'field') return []
         const target = this.$id(`form-block-${targetBlock}`)
@@ -1223,7 +1291,8 @@ export default class UserViewForm extends mixins<
       const configuredTitle = hasCard
         ? getSubBlockTitle(block, section)
         : undefined
-      const collapsible = Boolean(configuredTitle) &&
+      const collapsible =
+        Boolean(configuredTitle) &&
         sectionAttribute('form_sub_block_collapsible', block, section) === true
       const [first] = fields
       const usesNestedTitle =
@@ -1237,8 +1306,16 @@ export default class UserViewForm extends mixins<
       let content: FormGridElement[] = fields
       let splitColumns = false
 
-      const insetFields = sectionAttribute('form_sub_block_inset_fields', block, section)
-      const splitFields = sectionAttribute('form_sub_block_split_fields', block, section)
+      const insetFields = sectionAttribute(
+        'form_sub_block_inset_fields',
+        block,
+        section,
+      )
+      const splitFields = sectionAttribute(
+        'form_sub_block_split_fields',
+        block,
+        section,
+      )
       if (Array.isArray(insetFields)) {
         const isInsetField = (field: FormGridElement) =>
           insetFields.includes(gridFieldName(field))
@@ -1267,7 +1344,8 @@ export default class UserViewForm extends mixins<
         hasCard,
         resizeKey: `sub:${block}:${section}:${gridFieldName(first) ?? ''}`,
         title,
-        shared: sectionAttribute('form_sub_block_shared', block, section) === true,
+        shared:
+          sectionAttribute('form_sub_block_shared', block, section) === true,
         collapsible,
         color: hasCard ? getSubBlockColor(block, section) : undefined,
         splitColumns,
@@ -1291,7 +1369,9 @@ export default class UserViewForm extends mixins<
           hasNoContent: content.length === 0,
           anchor: blockAnchors.get(blockIdx),
           resizeKey: blockIdx,
-          resizeGlobal: collector.size === 12 && collector.elements.some((entry) => entry.isUserView),
+          resizeGlobal:
+            collector.size === 12 &&
+            collector.elements.some((entry) => entry.isUserView),
         }
       }
 
@@ -1319,9 +1399,13 @@ export default class UserViewForm extends mixins<
         subBlockKeys.push(currentKey)
       }
 
-      const pairs = viewAttrs['form_sub_block_pair'] as Record<string, unknown> | undefined
+      const pairs = viewAttrs['form_sub_block_pair'] as
+        | Record<string, unknown>
+        | undefined
       const paired = pairedSubBlocks(subBlockKeys, pairs?.[String(blockIdx)])
-      subBlocks.forEach((subBlock, index) => { subBlock.paired = paired.includes(subBlockKeys[index]) })
+      subBlocks.forEach((subBlock, index) => {
+        subBlock.paired = paired.includes(subBlockKeys[index])
+      })
 
       const totalElements = collector.elements.length
       return {
@@ -1329,15 +1413,20 @@ export default class UserViewForm extends mixins<
         size: collector.size,
         subBlocks,
         hasNoContent: totalElements === 0,
-        stack: Array.isArray(viewAttrs['form_stack_blocks']) &&
+        stack:
+          Array.isArray(viewAttrs['form_stack_blocks']) &&
           viewAttrs['form_stack_blocks'].includes(blockIdx),
         anchor: blockAnchors.get(blockIdx),
         resizeKey: blockIdx,
-        resizeGlobal: collector.size === 12 && collector.elements.some((entry) => entry.isUserView),
+        resizeGlobal:
+          collector.size === 12 &&
+          collector.elements.some((entry) => entry.isUserView),
       }
     })
 
-    return this.formLayout.blockOrder(result.length).map((index) => result[index])
+    return this.formLayout
+      .blockOrder(result.length)
+      .map((index) => result[index])
   }
 
   private columnInFormMode(scope: unknown): boolean {
@@ -1425,12 +1514,12 @@ export default class UserViewForm extends mixins<
     return buttons
   }
 
-  private confirmDelete(ref: RowRef) {
+  confirmDelete(ref: RowRef) {
     this.toBeDeletedRef = ref
     this.$bvModal.show(this.$id('confirmDelete'))
   }
 
-  private deleteRowAndSignal() {
+  deleteRowAndSignal() {
     this.deleteRow(this.toBeDeletedRef!)
     this.deletedOne = true
   }
@@ -1499,7 +1588,7 @@ export default class UserViewForm extends mixins<
     this.setupAutoscroll()
   }
 
-  protected beforeDestroy() {
+  protected beforeUnmount() {
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
     }
@@ -1540,7 +1629,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get uiAnimationsEnabled(): boolean {
+  get uiAnimationsEnabled(): boolean {
     return this.$store.state.settings.current.getEntry(
       'ui_animations_enabled',
       Boolean,
@@ -1556,18 +1645,20 @@ export default class UserViewForm extends mixins<
     )
   }
 }
+
+export default toNative(UserViewForm)
 </script>
 
 <style lang="scss" scoped>
 .view-form {
+  transform-origin: center top;
+  animation: form-screen-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1);
   background-color: var(--userview-background-color);
   /* Don't use `height: 100%` here! It breaks table lazy-loading */
   padding: 1.875rem 2.25rem !important;
   overflow-x: hidden;
   overflow-y: auto;
   color: var(--form-foregroundColor);
-  animation: form-screen-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: center top;
 
   @include mobile {
     padding: 1rem !important;
@@ -1582,16 +1673,16 @@ export default class UserViewForm extends mixins<
   }
 
   &.contains-only-one-iframe {
-    padding: 0 !important;
     flex: 1;
-    min-height: 0;
+    padding: 0 !important;
     height: 100%;
+    min-height: 0;
     overflow: hidden;
 
     ::v-deep .first_level_grid_block,
     ::v-deep .first_level_grid_block > .row,
     ::v-deep .first_level_grid_block > .row > .col,
-    ::v-deep .first_level_grid_block > .row > [class*="col-"],
+    ::v-deep .first_level_grid_block > .row > [class*='col-'],
     ::v-deep .element-block,
     ::v-deep .element-block > div,
     ::v-deep .element-block > div > span,
@@ -1600,8 +1691,8 @@ export default class UserViewForm extends mixins<
     ::v-deep .input_container,
     ::v-deep .input-slot,
     ::v-deep .iframe-container {
-      height: 100%;
       margin-bottom: 0 !important;
+      height: 100%;
     }
 
     ::v-deep .border-label {
@@ -1614,7 +1705,7 @@ export default class UserViewForm extends mixins<
     ::v-deep .no-gutters,
     ::v-deep .no-gutters > .col,
     ::v-deep .form_container > .row,
-    ::v-deep .form_container > .row > [class*="col-"] {
+    ::v-deep .form_container > .row > [class*='col-'] {
       height: 100%;
     }
   }

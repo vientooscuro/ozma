@@ -1,6 +1,9 @@
 export const formResizeKey = Symbol('formResize')
 
-const activeResizes = new WeakMap<Element, { count: number; callbacks: Map<object, () => void> }>()
+const activeResizes = new WeakMap<
+  Element,
+  { count: number; callbacks: Map<object, () => void> }
+>()
 
 export function beginFormResize(element: Element): void {
   const active = activeResizes.get(element)
@@ -15,8 +18,16 @@ export function endFormResize(element: Element): void {
   active.callbacks.forEach((callback) => callback())
 }
 
-export function deferDuringFormResize(element: Element, owner: object, callback: () => void): boolean {
-  for (let current: Element | null = element; current; current = current.parentElement) {
+export function deferDuringFormResize(
+  element: Element,
+  owner: object,
+  callback: () => void,
+): boolean {
+  for (
+    let current: Element | null = element;
+    current;
+    current = current.parentElement
+  ) {
     const active = activeResizes.get(current)
     if (active) {
       active.callbacks.set(owner, callback)

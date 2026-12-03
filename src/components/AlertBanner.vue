@@ -59,11 +59,11 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
+import { toNative, Vue, Component } from 'vue-facing-decorator'
 import sanitizeHtml from 'sanitize-html'
-import { namespace } from 'vuex-class'
+import { namespace } from '@/state/decorators'
 
-import { eventBus } from '@/main'
+import { eventBus } from '@/eventBus'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import { Button } from './buttons/buttons'
 import { CurrentSettings } from '@/state/settings'
@@ -84,7 +84,7 @@ const settings = namespace('settings')
 const auth = namespace('auth')
 
 @Component({ components: { ButtonItem } })
-export default class AlertBanner extends Vue {
+export class AlertBanner extends Vue {
   @settings.State('current') settings!: CurrentSettings
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
 
@@ -105,7 +105,7 @@ export default class AlertBanner extends Vue {
     return message
   }
 
-  private get messageHtml() {
+  get messageHtml() {
     return sanitize(this.message)
   }
 
@@ -136,7 +136,7 @@ export default class AlertBanner extends Vue {
     )
   }
 
-  private get contactButton(): Button {
+  get contactButton(): Button {
     const language = this.$i18n.locale
     let url = 'https://ozma.io/get-started/'
     if (['ru'].includes(language)) {
@@ -150,7 +150,7 @@ export default class AlertBanner extends Vue {
     }
   }
 
-  private get inviteButton() {
+  get inviteButton() {
     return {
       icon: 'person_add',
       caption: this.$t('invite_user').toString(),
@@ -160,7 +160,7 @@ export default class AlertBanner extends Vue {
     }
   }
 
-  private get signUpButton() {
+  get signUpButton() {
     const language = this.$i18n.locale
     const url = `https://onboard.ozma.io/${Api.instanceName}/${language}`
     return {
@@ -176,6 +176,8 @@ export default class AlertBanner extends Vue {
     this.refreshKey++ // To refresh `message` computated property
   }
 }
+
+export default toNative(AlertBanner)
 </script>
 
 <style lang="scss" scoped>

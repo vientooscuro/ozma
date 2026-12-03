@@ -180,10 +180,10 @@
         v-else-if="markdownHint && !empty"
         ref="value"
         class="inline-field-value inline-field-markdown"
-        :role="editable ? 'button' : null"
-        :tabindex="editable ? 0 : null"
-        :aria-label="editable ? valueLabel : null"
-        :aria-keyshortcuts="editable ? 'Enter F2' : null"
+        :role="editable ? 'button' : undefined"
+        :tabindex="editable ? 0 : undefined"
+        :aria-label="editable ? valueLabel : undefined"
+        :aria-keyshortcuts="editable ? 'Enter F2' : undefined"
         @click="editable && onValueClick($event)"
         @dblclick="editable && onValueDoubleClick($event)"
         @keydown.enter.self.prevent="editable && open()"
@@ -229,27 +229,26 @@
       {{ validationError }}
     </div>
 
-    <Portal v-if="active && $isMobile && !markdownHint" to="input-popup-portal">
-      <InlineFieldSheet
-        :label="label"
-        :apply-label="$t('save').toString()"
-        :cancel-label="$t('cancel').toString()"
-        :error="validationError"
-        @accept="$emit('accept')"
-        @cancel="$emit('cancel')"
-        @editor-keydown="onEditorKeydown"
-      >
-        <template #default="sheet">
-          <slot :autofocus="sheet.autofocus" :modal="true" />
-        </template>
-      </InlineFieldSheet>
-    </Portal>
+    <InlineFieldSheet
+      v-if="active && $isMobile && !markdownHint"
+      :label="label"
+      :apply-label="$t('save').toString()"
+      :cancel-label="$t('cancel').toString()"
+      :error="validationError"
+      @accept="$emit('accept')"
+      @cancel="$emit('cancel')"
+      @editor-keydown="onEditorKeydown"
+    >
+      <template #default="sheet">
+        <slot :autofocus="sheet.autofocus" :modal="true" />
+      </template>
+    </InlineFieldSheet>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
-import { Portal } from 'portal-vue'
+import { defineAsyncComponent } from 'vue'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
 import type { Link } from '@/links'
 import type { ColorVariantAttribute } from '@/utils_colors'
 import {
@@ -281,12 +280,12 @@ export interface IInlineField {
 @Component({
   components: {
     InlineFieldSheet,
-    Portal,
-    MarkdownEditor: () =>
-      import('@/components/editors/MarkdownEditor.vue') as any,
+    MarkdownEditor: defineAsyncComponent(
+      () => import('@/components/editors/MarkdownEditor.vue'),
+    ),
   },
 })
-export default class InlineField extends Vue {
+export class InlineField extends Vue {
   @Prop({ type: String, required: true }) label!: string
   @Prop({ type: String, required: true }) text!: string
   @Prop({ type: Object }) link!: Link | null
@@ -311,16 +310,16 @@ export default class InlineField extends Vue {
   private restoreEditorFocus = true
   private linkClickTimer: number | null = null
   private previousTap: { area: 'caption' | 'value'; time: number } | null = null
-  private markdownRaw = false
+  markdownRaw = false
   private markdownTapTimer: number | null = null
 
-  private get showSwitch(): boolean {
+  get showSwitch(): boolean {
     return (
       this.booleanField && this.editMode && this.editable && !this.$isMobile
     )
   }
 
-  private get showLongText(): boolean {
+  get showLongText(): boolean {
     return (
       this.longText &&
       (!this.empty ||
@@ -331,32 +330,32 @@ export default class InlineField extends Vue {
     )
   }
 
-  private get captionId(): string {
+  get captionId(): string {
     return `${this.uid}-caption`
   }
 
-  private get variantClass(): string | null {
+  get variantClass(): string | null {
     return this.variant ? getColorVariantAttributeClassName(this.variant) : null
   }
 
-  private get valueStyle() {
+  get valueStyle() {
     const variables = this.variant
       ? getColorVariantAttributeVariables(this.variant)
       : null
     return { ...variables, backgroundColor: this.backgroundColor ?? undefined }
   }
 
-  private get valueText(): string {
+  get valueText(): string {
     if (this.empty) return this.required ? this.$t('missing').toString() : ''
 
     return this.text
   }
 
-  private get valueLabel(): string {
+  get valueLabel(): string {
     return `${this.label}: ${this.valueText || this.$t('empty')}`
   }
 
-  private get valueTitle(): string | undefined {
+  get valueTitle(): string | undefined {
     return !this.longText && !this.empty ? this.valueText : undefined
   }
 
@@ -382,7 +381,7 @@ export default class InlineField extends Vue {
     }
   }
 
-  private get status(): string | null {
+  get status(): string | null {
     if (this.error) return 'save_error'
     if (this.saving) return 'saving'
     if (this.pending) return 'pending'
@@ -390,7 +389,7 @@ export default class InlineField extends Vue {
     return null
   }
 
-  private onValueClick(event: MouseEvent) {
+  onValueClick(event: MouseEvent) {
     if (
       event.target instanceof Element &&
       event.target.closest('.inline-field-markdown a')
@@ -427,7 +426,7 @@ export default class InlineField extends Vue {
     }
   }
 
-  private onValueDoubleClick(event: MouseEvent) {
+  onValueDoubleClick(event: MouseEvent) {
     if (
       event.target instanceof Element &&
       event.target.closest('.inline-field-markdown a')
@@ -437,7 +436,7 @@ export default class InlineField extends Vue {
     if (!this.doubleTap || !this.isTouchClick(event)) this.open()
   }
 
-  private onCaptionClick(event: MouseEvent) {
+  onCaptionClick(event: MouseEvent) {
     if (!this.editable) return
     if (this.doubleTap && this.isTouchClick(event)) this.handleTap('caption')
     else if (this.$isMobile) this.open()
@@ -450,13 +449,13 @@ export default class InlineField extends Vue {
     }
   }
 
-  private open() {
+  open() {
     this.previousTap = null
     this.cancelPendingLinkClick()
     this.$emit('open')
   }
 
-  private onLinkClick(event: MouseEvent, navigate: () => void) {
+  onLinkClick(event: MouseEvent, navigate: () => void) {
     const touch = this.isTouchClick(event)
     if (!this.editable || (touch && !this.doubleTap) || event.detail === 0) {
       navigate()
@@ -477,7 +476,7 @@ export default class InlineField extends Vue {
     }
   }
 
-  private onContentDoubleClick(event: MouseEvent) {
+  onContentDoubleClick(event: MouseEvent) {
     if (
       this.editable &&
       !this.isTouchClick(event) &&
@@ -493,14 +492,14 @@ export default class InlineField extends Vue {
     }
   }
 
-  private onContentF2(event: KeyboardEvent) {
+  onContentF2(event: KeyboardEvent) {
     if (this.editable && !this.showSwitch) {
       event.preventDefault()
       this.open()
     }
   }
 
-  private onEditorKeydown(event: KeyboardEvent) {
+  onEditorKeydown(event: KeyboardEvent) {
     if (event.isComposing) return
 
     if (event.key === 'Escape') {
@@ -518,7 +517,7 @@ export default class InlineField extends Vue {
     }
   }
 
-  private onEditorFocusout(event: FocusEvent) {
+  onEditorFocusout(event: FocusEvent) {
     if (
       !this.commitOnBlur ||
       (!this.markdownHint && !(event.target instanceof HTMLInputElement)) ||
@@ -574,18 +573,21 @@ export default class InlineField extends Vue {
 
       const control =
         (this.$refs.value as HTMLElement | undefined) ??
-        this.$el.querySelector<HTMLElement>('.inline-field-link')
+        (this.$el as HTMLElement).querySelector<HTMLElement>(
+          '.inline-field-link',
+        )
       control?.focus({ preventScroll: true })
     })
   }
 
-  private beforeDestroy() {
+  private beforeUnmount() {
     document.removeEventListener('pointerdown', this.onMarkdownOutside, true)
     this.cancelPendingLinkClick()
     if (this.markdownTapTimer !== null)
       window.clearTimeout(this.markdownTapTimer)
   }
 }
+export default toNative(InlineField)
 </script>
 
 <style lang="scss" scoped>

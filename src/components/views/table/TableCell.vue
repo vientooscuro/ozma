@@ -199,7 +199,7 @@
 
             <div
               v-if="treeHasChildren"
-              :class="['tree-toggle-expand', { down: tree.arrowDown }]"
+              :class="['tree-toggle-expand', { down: tree?.arrowDown }]"
               @click.stop="toggleChildren"
               @dblclick.stop
             >
@@ -217,7 +217,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToHsla, parseToRgba } from 'color2k'
 
@@ -333,12 +333,22 @@ const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
 }
 
 @Component({
+  emits: [
+    'cell-click',
+    'cell-mousedown',
+    'cell-mouseover',
+    'cell-mouseup',
+    'cell-contextmenu',
+    'toggle-children',
+    'add-child',
+    'goto',
+  ],
   components: {
     Checkbox,
     ButtonItem,
   },
 })
-export default class TableCell extends Vue {
+export class TableCell extends Vue {
   private cellHasAlphaColorByComputedStyle = false
 
   // We don't bother to set types here properly, they matter no more than for TableRow.
@@ -412,7 +422,10 @@ export default class TableCell extends Vue {
       return colorVariantFromCellColor(cellColor)
     } else if (typeof backgroundColor === 'string') {
       return colorVariantFromCellColor(backgroundColor)
-    } else if (typeof backgroundColor === 'object' && backgroundColor !== null) {
+    } else if (
+      typeof backgroundColor === 'object' &&
+      backgroundColor !== null
+    ) {
       return colorVariantFromAttribute(backgroundColor)
     } else if (typeof background === 'string') {
       return colorVariantFromCellColor(background)
@@ -440,7 +453,10 @@ export default class TableCell extends Vue {
 
   get paymentDirection(): 'incoming' | 'outgoing' | null {
     const columns = this.uv.attributes['editorial_direction_columns']
-    if (!Array.isArray(columns) || !columns.includes(this.column.columnInfo.name)) {
+    if (
+      !Array.isArray(columns) ||
+      !columns.includes(this.column.columnInfo.name)
+    ) {
       return null
     }
     for (const value of [
@@ -478,7 +494,9 @@ export default class TableCell extends Vue {
       isStage ||
       /(?:^|_)status(?:_|$)/iu.test(name) ||
       /^(?:статус|status)(?:\s|$)/iu.test(caption)
-    const configuredTone = statusToneFromAttribute(this.getCellAttr('status_tone'))
+    const configuredTone = statusToneFromAttribute(
+      this.getCellAttr('status_tone'),
+    )
     const option = this.optionColorVariantAttribute
     const optionTone = toneFromVariant(option)
     if (statusDot !== true && !isStatus && configuredTone === null) {
@@ -490,18 +508,24 @@ export default class TableCell extends Vue {
       const hasCustomOption =
         option.type === 'inline' ||
         !['', 'option', 'default', 'transparent'].includes(option.className)
-      return hasCustomOption ? optionTone ?? 'neutral' : null
+      return hasCustomOption ? (optionTone ?? 'neutral') : null
     }
 
     return (
-      configuredTone ?? optionTone ?? toneFromVariant(this.cellColorVariantAttribute) ?? 'neutral'
+      configuredTone ??
+      optionTone ??
+      toneFromVariant(this.cellColorVariantAttribute) ??
+      'neutral'
     )
   }
 
   get isStudentClient(): boolean {
     const columns = this.uv.attributes['editorial_compact_boolean_columns']
-    return this.studentsList && Array.isArray(columns) &&
+    return (
+      this.studentsList &&
+      Array.isArray(columns) &&
       columns.includes(this.column.columnInfo.name)
+    )
   }
 
   get showEditorialBoolean(): boolean {
@@ -576,16 +600,20 @@ export default class TableCell extends Vue {
   }
 
   get studentsSurnameLink() {
-    return this.studentsList && this.column.columnInfo.name ===
-      this.uv.attributes['editorial_avatar_column']
+    return this.studentsList &&
+      this.column.columnInfo.name ===
+        this.uv.attributes['editorial_avatar_column']
       ? this.row.extra.link
       : null
   }
 
   get editorialCellStyle(): string | undefined {
     const styles = this.uv.attributes['editorial_column_styles']
-    if (!this.studentsList || !styles || typeof styles !== 'object') return undefined
-    const style = (styles as Record<string, unknown>)[this.column.columnInfo.name]
+    if (!this.studentsList || !styles || typeof styles !== 'object')
+      return undefined
+    const style = (styles as Record<string, unknown>)[
+      this.column.columnInfo.name
+    ]
     return typeof style === 'string' ? style : undefined
   }
 
@@ -613,12 +641,18 @@ export default class TableCell extends Vue {
 
   get studentsInitials(): string {
     const columns = this.uv.attributes['editorial_avatar_initial_columns']
-    if (!Array.isArray(columns)) return this.studentsSurname.charAt(0).toLocaleUpperCase()
-    return columns.map((column) => {
-      const index = this.uv.info.columns.findIndex(({ name }) => name === column)
-      const value = index < 0 ? null : currentValue(this.row.values[index])
-      return typeof value === 'string' ? value.trim().charAt(0) : ''
-    }).join('').toLocaleUpperCase()
+    if (!Array.isArray(columns))
+      return this.studentsSurname.charAt(0).toLocaleUpperCase()
+    return columns
+      .map((column) => {
+        const index = this.uv.info.columns.findIndex(
+          ({ name }) => name === column,
+        )
+        const value = index < 0 ? null : currentValue(this.row.values[index])
+        return typeof value === 'string' ? value.trim().charAt(0) : ''
+      })
+      .join('')
+      .toLocaleUpperCase()
   }
 
   get studentsAvatarTone(): number {
@@ -694,7 +728,7 @@ export default class TableCell extends Vue {
     this.$emit('toggle-children', !this.tree!.arrowDown)
   }
 
-  private getCellAttr(name: string) {
+  getCellAttr(name: string) {
     return tableCellAttr(this.uv, this.row, this.columnIndex, name)
   }
 
@@ -716,7 +750,8 @@ export default class TableCell extends Vue {
     }
 
     if (this.verticalAlignment != null) {
-      style['vertical-align'] = this.verticalAlignment === 'center' ? 'middle' : this.verticalAlignment
+      style['vertical-align'] =
+        this.verticalAlignment === 'center' ? 'middle' : this.verticalAlignment
     }
 
     if (this.fixedLeft !== undefined) {
@@ -760,7 +795,9 @@ export default class TableCell extends Vue {
     }
     if (normalized.endsWith('%')) {
       const percent = Number(normalized.slice(0, -1))
-      return Number.isFinite(percent) ? Math.max(0, Math.min(1, percent / 100)) : null
+      return Number.isFinite(percent)
+        ? Math.max(0, Math.min(1, percent / 100))
+        : null
     }
     const value = Number(normalized)
     return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : null
@@ -872,13 +909,17 @@ export default class TableCell extends Vue {
       computedStyle.getPropertyValue('--backgroundColor'),
       computedStyle.getPropertyValue('--cell-backgroundColor'),
     ]
-      .map((color) => this.resolveCssColor(color, computedStyle) ?? color.trim())
+      .map(
+        (color) => this.resolveCssColor(color, computedStyle) ?? color.trim(),
+      )
       .some((color) => this.hasAlphaChannel(color))
     if (hasAlpha !== this.cellHasAlphaColorByComputedStyle) {
       this.cellHasAlphaColorByComputedStyle = hasAlpha
     }
   }
 }
+
+export default toNative(TableCell)
 </script>
 
 <style lang="scss" scoped>
@@ -976,9 +1017,9 @@ export default class TableCell extends Vue {
 .table-td {
   position: relative;
   padding-top: var(--td-vertical-padding, 1rem);
+  padding-right: 0.5rem;
   padding-bottom: var(--td-vertical-padding, 1rem);
   padding-left: 0.5rem;
-  padding-right: 0.5rem;
   touch-action: manipulation;
   font-size: 0.875rem;
   user-select: none;
@@ -995,21 +1036,21 @@ export default class TableCell extends Vue {
 
 .table-td.cell-alpha-blur::before,
 .table-td.fixed-cell::before {
-  content: '';
   position: absolute;
-  inset: 0;
   z-index: 0;
-  background-color: var(--cell-backgroundColor, var(--table-backgroundColor));
-  pointer-events: none;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  inset: 0;
+  background-color: var(--cell-backgroundColor, var(--table-backgroundColor));
+  pointer-events: none;
+  content: '';
 }
 
 .table-td.cell-alpha-blur,
 .table-td.fixed-cell {
-  isolation: isolate;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  isolation: isolate;
 }
 
 .table-td.cell-alpha-blur > .td-content,

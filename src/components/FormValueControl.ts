@@ -1,12 +1,10 @@
-import Vue from 'vue'
+import { defineComponent, h, resolveComponent } from 'vue'
 
 import { currentValue, ICombinedValue } from '@/user_views/combined'
-import { vueEmit } from '@/utils'
 import { isOptionalUserString } from '@/state/translations'
 
-export default Vue.extend({
+export default defineComponent({
   name: 'FormValueControl',
-  functional: true,
   props: {
     value: { type: Object, required: true },
     locked: { type: Boolean },
@@ -32,37 +30,37 @@ export default Vue.extend({
     inlineSaving: { type: Boolean },
     inlineError: { type: Boolean },
   },
-  render(createElement, context) {
-    const value = context.props.value as ICombinedValue
-    const isNullable =
-      value.info === undefined ||
-      value.info.field === null ||
-      value.info.field.isNullable
-    const locked = Boolean(context.props.locked || !value.info?.field)
-    const passHandler =
-      (name: string) =>
-      (...args: unknown[]) =>
-        vueEmit(context, name, ...args)
-    return createElement('FormControl', {
-      attrs: {
-        ...context.props,
+  emits: [
+    'update',
+    'close-modal-input',
+    'goto',
+    'blur',
+    'inline-open',
+    'inline-close',
+    'inline-cancel',
+  ],
+  setup(props, { emit }) {
+    const control = resolveComponent('FormControl')
+    return () => {
+      const value = props.value as ICombinedValue
+      return h(control, {
+        ...props,
         value: currentValue(value),
         pun: value.pun ?? undefined,
-        isNullable,
+        isNullable:
+          value.info === undefined ||
+          value.info.field === null ||
+          value.info.field.isNullable,
         fieldRef: value.info?.fieldRef,
         rowId: value.info?.id,
         fieldType: value.info?.field?.fieldType,
-        locked,
-      },
-      on: {
-        update: passHandler('update'),
-        'close-modal-input': passHandler('close-modal-input'),
-        goto: passHandler('goto'),
-        blur: passHandler('blur'),
-        'inline-open': passHandler('inline-open'),
-        'inline-close': passHandler('inline-close'),
-        'inline-cancel': passHandler('inline-cancel'),
-      },
-    })
+        locked: Boolean(props.locked || !value.info?.field),
+        onUpdate: (...args: unknown[]) => emit('update', ...args),
+        onCloseModalInput: (...args: unknown[]) =>
+          emit('close-modal-input', ...args),
+        onGoto: (...args: unknown[]) => emit('goto', ...args),
+        onBlur: (...args: unknown[]) => emit('blur', ...args),
+      })
+    }
   },
 })

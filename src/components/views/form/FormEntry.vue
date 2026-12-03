@@ -55,7 +55,7 @@
           </FormGrid>
           <!-- FIXME FIXME FIXME look at permissions! -->
           <div
-            v-if="showDelete && row.mainId !== undefined"
+            v-if="showDelete && 'mainId' in row && row.mainId !== undefined"
             class="delete-block"
           >
             <b-button variant="outline-danger" @click="$emit('delete')">
@@ -81,7 +81,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import FormGrid from '@/components/form/FormGrid.vue'
 import FormField from './FormField.vue'
 import type { RowRef } from '@/user_views/combined'
@@ -95,8 +95,11 @@ const isNumberWithSuffix = (str: string, suffix: string): boolean =>
   str.slice(-suffix.length) === suffix &&
   !Number.isNaN(Number(str.slice(0, suffix.length)))
 
-@Component({ components: { FormGrid, FormField } })
-export default class FormEntry extends Vue {
+@Component({
+  components: { FormGrid, FormField },
+  emits: ['update', 'delete', 'goto', 'select'],
+})
+export class FormEntry extends Vue {
   @Prop({ type: Object, required: true }) uv!: IFormCombinedUserView
   @Prop({ type: Array, required: true }) blocks!: FormGridElement[]
   @Prop({ type: Object, required: true }) row!: IFormExtendedRowCommon
@@ -107,7 +110,7 @@ export default class FormEntry extends Vue {
   @Prop({ type: String, required: true }) scope!: string
   @Prop({ type: Number, required: true }) level!: number
   @Prop({ type: Boolean, default: true }) isTopLevel!: boolean
-  @Prop({ type: Boolean, default: true }) showDelete!: number
+  @Prop({ type: Boolean, default: true }) showDelete!: boolean
 
   get maxWidth(): string {
     if (!this.isTopLevel) return '100%'
@@ -128,6 +131,8 @@ export default class FormEntry extends Vue {
     }
   }
 }
+
+export default toNative(FormEntry)
 </script>
 
 <style scoped>

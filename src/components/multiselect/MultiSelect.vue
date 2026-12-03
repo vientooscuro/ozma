@@ -299,8 +299,11 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
-import InfiniteLoading, { StateChanger } from 'vue-infinite-loading'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
+import InfiniteLoading, {
+  type StateChanger,
+  type InfiniteLoader,
+} from '@/components/common/InfiniteLoading.vue'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import {
@@ -352,7 +355,7 @@ export type LoadingResult = ILoadedOptions | IErrorOptions
 @Component({
   components: { Popper, InfiniteLoading, InputPopup },
 })
-export default class MultiSelect extends Vue {
+export class MultiSelect extends Vue {
   @Prop({ required: true }) value!: number | number[] | null
   @Prop({ type: Array, default: () => [] }) options!: ISelectOption<unknown>[]
   @Prop({ type: Boolean, default: false }) single!: boolean
@@ -454,7 +457,7 @@ export default class MultiSelect extends Vue {
 
   @Watch('loadingState', { immediate: true })
   loadingStateChanged(newValue: LoadingState) {
-    const loader = this.$refs['infiniteLoading'] as InfiniteLoading | undefined
+    const loader = this.$refs['infiniteLoading'] as InfiniteLoader | undefined
     if (!loader) return
 
     const oldValue = this.oldLoadingState
@@ -538,7 +541,9 @@ export default class MultiSelect extends Vue {
   @Watch('visibleOptions')
   updatePopupPosition() {
     void nextRender().then(() =>
-      (this.$refs.popup as InputPopup | undefined)?.updatePopper(),
+      (
+        this.$refs.popup as InstanceType<typeof InputPopup> | undefined
+      )?.updatePopper(),
     )
   }
 
@@ -555,7 +560,7 @@ export default class MultiSelect extends Vue {
 
     if (this.loadingState.status === 'ok') {
       ;(
-        this.$refs['infiniteLoading'] as InfiniteLoading | undefined
+        this.$refs['infiniteLoading'] as InfiniteLoader | undefined
       )?.stateChanger.reset()
     }
   }
@@ -672,9 +677,11 @@ export default class MultiSelect extends Vue {
       this.hoveredOptionIndex = null
       this.$emit('popup-opened')
       await nextRender()
-      ;(this.$refs.popup as InputPopup | undefined)?.updatePopper()
       ;(
-        this.$refs['infiniteLoading'] as InfiniteLoading | undefined
+        this.$refs.popup as InstanceType<typeof InputPopup> | undefined
+      )?.updatePopper()
+      ;(
+        this.$refs['infiniteLoading'] as InfiniteLoader | undefined
       )?.stateChanger.reset()
 
       // On-screen keyboard disturbs if there are not so many options to filter.
@@ -794,6 +801,8 @@ export default class MultiSelect extends Vue {
     }
   }
 }
+
+export default toNative(MultiSelect)
 </script>
 
 <style lang="scss" scoped>

@@ -3,12 +3,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import BaseEntriesView from '@/components/BaseEntriesView'
 import type { EntriesRef } from '@/state/entries'
 
 @Component
-export default class TableFilterValue extends BaseEntriesView {
+export class TableFilterValue extends BaseEntriesView {
   @Prop({ required: true }) value!: number | number[]
   @Prop({ type: Object, required: true }) entries!: EntriesRef
 
@@ -42,4 +42,6 @@ export default class TableFilterValue extends BaseEntriesView {
     void this.loadLabels()
   }
 }
+
+export default toNative(TableFilterValue)
 </script>

@@ -1,16 +1,17 @@
 <template>
-  <VueModal
-    ref="modal"
+  <ModalDialog
+    show
     class="inline-field-sheet-modal"
-    :name="uid"
+    :name="headingId"
+    :label="label"
     width="100%"
     height="auto"
-    :pivot-y="1"
+    :shift-x="0"
+    :shift-y="0"
     focus-trap
     @before-close="onBeforeClose"
   >
     <section
-      v-if="ready"
       class="inline-field-sheet"
       :aria-labelledby="headingId"
       @keydown.capture="$emit('editor-keydown', $event)"
@@ -32,54 +33,36 @@
         </b-button>
       </footer>
     </section>
-  </VueModal>
+  </ModalDialog>
 </template>
 
-<script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator'
-import { OverlayLayer } from '@/utils/overlay_stack'
+<script setup lang="ts">
+import { useId } from 'vue'
+import ModalDialog from '@/components/modal/ModalDialog.vue'
 
-@Component
-export default class InlineFieldSheet extends Vue {
-  @Prop({ type: String, required: true }) label!: string
-  @Prop({ type: String, required: true }) applyLabel!: string
-  @Prop({ type: String, required: true }) cancelLabel!: string
-  @Prop({ type: String, default: null }) error!: string | null
+defineProps<{
+  label: string
+  applyLabel: string
+  cancelLabel: string
+  error?: string | null
+}>()
 
-  private overlayLayer = new OverlayLayer()
-  private ready = false
+const emit = defineEmits<{
+  accept: []
+  cancel: []
+  'editor-keydown': [event: KeyboardEvent]
+}>()
 
-  private get headingId(): string {
-    return `${this.uid}-heading`
-  }
+const headingId = useId()
 
-  private async mounted() {
-    this.$modal.show(this.uid)
-    await this.$nextTick()
-
-    const container = (this.$refs.modal as Vue | undefined)?.$el
-    if (!(container instanceof HTMLElement)) return
-
-    this.overlayLayer.raise(container)
-    container
-      .querySelector('.vm--modal')
-      ?.setAttribute('aria-labelledby', this.headingId)
-    this.ready = true
-  }
-
-  private beforeDestroy() {
-    this.overlayLayer.release()
-  }
-
-  private onBeforeClose(event: { cancel: () => void }) {
-    event.cancel()
-    this.$emit('cancel')
-  }
+function onBeforeClose(event: { cancel: () => void }) {
+  event.cancel()
+  emit('cancel')
 }
 </script>
 
 <style lang="scss" scoped>
-.inline-field-sheet-modal ::v-deep > .vm--modal {
+.inline-field-sheet-modal > :deep(.vm--modal) {
   top: auto !important;
   bottom: 0;
   left: 0 !important;

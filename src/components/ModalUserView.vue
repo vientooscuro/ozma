@@ -110,8 +110,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 
 import type { IQuery } from '@/state/query'
 import { queryLocation } from '@/state/query'
@@ -129,7 +129,7 @@ import { interfaceButtonVariant } from '@/utils_colors'
 import { convertToWords } from '@/utils'
 import type { IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
-import type UserView from '@/components/UserView.vue'
+import type { UserView } from '@/components/UserView.vue'
 import { ErrorKey } from '@/state/errors'
 import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
@@ -139,8 +139,11 @@ const errors = namespace('errors')
 const auth = namespace('auth')
 const settings = namespace('settings')
 
-@Component({ components: { ModalPortal, HeaderPanel, ButtonsPanel } })
-export default class ModalUserView extends Vue {
+@Component({
+  components: { ModalPortal, HeaderPanel, ButtonsPanel },
+  emits: ['close', 'go-back', 'goto', 'goto-previous', 'save', 'select'],
+})
+export class ModalUserView extends Vue {
   @auth.State('protectedCalls') protectedCalls!: number
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @staging.State('current') changes!: CurrentChanges
@@ -159,16 +162,16 @@ export default class ModalUserView extends Vue {
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
   @Prop({ type: Boolean, default: false }) savingRecord!: boolean
 
-  private title: UserString | null = null
-  private buttons: Button[] = []
+  title: UserString | null = null
+  buttons: Button[] = []
 
-  private enableFilter = false
-  private filterString = ''
-  private isUserViewLoading = false
-  private isFormView = false
-  private isTableView = false
-  private isMenuView = false
-  private rowCount: number | null = null
+  enableFilter = false
+  filterString = ''
+  isUserViewLoading = false
+  isFormView = false
+  isTableView = false
+  isMenuView = false
+  rowCount: number | null = null
 
   get useEditorialTableLayout(): boolean {
     return this.isTableView && isEditorialTheme(this.currentThemeRef)
@@ -179,8 +182,8 @@ export default class ModalUserView extends Vue {
     return view?.finishFieldEditing() ?? true
   }
 
-  private argumentEditorProps: IArgumentEditorProps | null = null
-  private overlayBlurEnabled = true
+  argumentEditorProps: IArgumentEditorProps | null = null
+  overlayBlurEnabled = true
 
   private savedRecently: { show: boolean; timeoutId: NodeJS.Timeout | null } = {
     show: false,
@@ -247,12 +250,11 @@ export default class ModalUserView extends Vue {
       variant: interfaceButtonVariant,
       callback: () => {
         this.overlayBlurEnabled = !this.overlayBlurEnabled
-        this.applyCurrentOverlayBlurState()
       },
     }
   }
 
-  private get headerButtons(): Button[] {
+  get headerButtons(): Button[] {
     return this.blurInMenu
       ? [
           ...this.buttons,
@@ -261,7 +263,7 @@ export default class ModalUserView extends Vue {
       : this.buttons
   }
 
-  private get mainButtons(): Button[] {
+  get mainButtons(): Button[] {
     const backButton: Button = {
       type: 'callback',
       icon: 'arrow_back',
@@ -275,47 +277,12 @@ export default class ModalUserView extends Vue {
     void router.push(queryLocation(this.view))
   }
 
-  private findModalOverlayElement(): HTMLElement | null {
-    const exact = document.body.querySelector(
-      `.vm--overlay[data-modal="${this.uid}"]`,
-    ) as HTMLElement | null
-    if (exact) return exact
-
-    const root = this.$el
-    if (!(root instanceof HTMLElement)) return null
-
-    const container = root.closest('.vm--container')
-    if (!container) return null
-
-    return container.querySelector('.vm--overlay') as HTMLElement | null
-  }
-
-  private applyCurrentOverlayBlurState() {
-    const overlayEl = this.findModalOverlayElement()
-    if (!overlayEl) return
-
-    if (this.overlayBlurEnabled) {
-      overlayEl.style.removeProperty('backdrop-filter')
-      overlayEl.style.removeProperty('-webkit-backdrop-filter')
-      return
-    }
-
-    overlayEl.style.setProperty('backdrop-filter', 'none')
-    overlayEl.style.setProperty('-webkit-backdrop-filter', 'none')
-  }
-
-  private mounted() {
-    this.$nextTick(() => {
-      this.applyCurrentOverlayBlurState()
-    })
-  }
-
-  private destroyed() {
-    this.overlayBlurEnabled = true
-    this.applyCurrentOverlayBlurState()
+  private unmounted() {
     void this.clearAdded({ scope: this.uid })
   }
 }
+
+export default toNative(ModalUserView)
 </script>
 
 <style lang="scss" scoped>

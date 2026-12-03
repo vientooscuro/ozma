@@ -8,7 +8,8 @@ export const editorialSignedAmount = (
     !Number.isFinite(amount) ||
     explicitNumberSign ||
     (sign !== 'positive' && sign !== 'negative')
-  ) return null
+  )
+    return null
   if (amount <= 0) return amount
   return sign === 'negative' ? -amount : amount
 }

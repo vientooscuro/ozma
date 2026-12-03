@@ -1,9 +1,12 @@
-import { VNode } from 'vue'
+import type { Slot } from 'vue'
 
 export interface IModalTab {
   key: string
+  order: number
   autofocus: boolean
   overlayBlurEnabled: boolean
-  header: VNode | VNode[] | null
-  content: VNode | VNode[]
+  header: Slot
+  content: Slot
+  close(): void
+  goBack(): void
 }

@@ -6,10 +6,10 @@
       'menu-item-column--editorial': editorialMenu,
       'menu-item-column--editorial-grid': editorialGrid,
       'menu-item-column--editorial-group':
-        editorialGrid && entry.content && !$ustOrEmpty(entry.name),
+        editorialGrid && 'content' in entry && !$ustOrEmpty(entry.name),
     }"
   >
-    <template v-if="entry.content">
+    <template v-if="'content' in entry">
       <div
         :class="[
           'menu_category_block',
@@ -102,7 +102,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator'
+import { toNative, Component, Prop, Vue } from 'vue-facing-decorator'
 
 import MenuHeading from '@/components/menu/MenuHeading.vue'
 import { getIconType } from '@/utils'
@@ -116,7 +116,7 @@ const initialSize = 50
 const scaleFactor = 0.85
 
 @Component({ name: 'MenuEntry', components: { MenuHeading } })
-export default class MenuEntry extends Vue {
+export class MenuEntry extends Vue {
   @Prop({ type: Number, required: false, default: 0 }) level!: number
   @Prop({ type: Object, required: true }) entry!: MenuValue
   @Prop({ type: Boolean, default: false }) editorialMenu!: boolean
@@ -132,7 +132,7 @@ export default class MenuEntry extends Vue {
     return { fontSize: `${fontSize}px` }
   }
 
-  private getIconType(str: string | undefined | null) {
+  getIconType(str: string | undefined | null) {
     return getIconType(str)
   }
 
@@ -148,7 +148,7 @@ export default class MenuEntry extends Vue {
     return this.isMenuCategory(entry) && entry.content.length === 0
   }
 
-  private get twoLevelsMax() {
+  get twoLevelsMax() {
     if (this.level > 0) return false
     if (
       this.isMenuCategory(this.entry) &&
@@ -159,20 +159,22 @@ export default class MenuEntry extends Vue {
     return true
   }
 
-  private get badgeVariantClassName(): string | null {
+  get badgeVariantClassName(): string | null {
     if (!this.isMenuLink(this.entry)) return null
     if (!this.entry.badge) return null
 
     return getColorVariantAttributeClassName(this.entry.badge.variant)
   }
 
-  private get badgeVariantVariables(): Record<string, string> | null {
+  get badgeVariantVariables(): Record<string, string> | null {
     if (!this.isMenuLink(this.entry)) return null
     if (!this.entry.badge) return null
 
     return getColorVariantAttributeVariables(this.entry.badge.variant)
   }
 }
+
+export default toNative(MenuEntry)
 </script>
 
 <style lang="scss" scoped>
@@ -227,7 +229,9 @@ export default class MenuEntry extends Vue {
   & {
     display: flex;
     align-items: center;
+    transform: none;
     margin-bottom: 0.25rem;
+    box-shadow: none;
     border-color: transparent;
     border-radius: 0.25rem;
     background: transparent;
@@ -238,16 +242,14 @@ export default class MenuEntry extends Vue {
     max-width: 100%;
     color: var(--menuEntry-foregroundColor);
     text-decoration: none;
-    box-shadow: none;
-    transform: none;
   }
 
   &:hover:not(.disabled),
   &:focus:not(.disabled),
   &:focus-visible:not(.disabled),
   &:active:not(.disabled) {
-    box-shadow: none;
     transform: none;
+    box-shadow: none;
   }
 
   .icon {
@@ -344,10 +346,10 @@ export default class MenuEntry extends Vue {
     margin: 0;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
-    overflow: hidden;
     background: var(--surface-card);
     padding: 0;
     height: auto;
+    overflow: hidden;
   }
 
   .menu-category-heading {
@@ -371,7 +373,9 @@ export default class MenuEntry extends Vue {
     padding: 5px !important;
   }
 
-  &:not(.menu-item-column--editorial-grid) > .menu_category_block > .menu_entries {
+  &:not(.menu-item-column--editorial-grid)
+    > .menu_category_block
+    > .menu_entries {
     > .menu-item-column:has(> .menu_category_block) {
       padding: 5px;
     }

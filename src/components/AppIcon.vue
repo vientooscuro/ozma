@@ -1,20 +1,18 @@
 <template>
-  <!-- eslint-disable vue/no-deprecated-dollar-listeners-api -->
   <!-- Static SVG markup comes from the local icon map. -->
   <!-- eslint-disable vue/no-v-html -->
   <span
     v-if="lucideMarkup"
     class="material-icons app-icon-lucide"
     aria-hidden="true"
-    v-on="$listeners"
     v-html="lucideMarkup"
   />
-  <span v-else class="material-icons" v-on="$listeners">{{ name }}</span>
+  <span v-else class="material-icons">{{ name }}</span>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Prop, Vue } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 
 import type { IThemeRef } from '@/utils_colors'
 import { isGlass2Theme } from '@/utils/glass2'
@@ -27,7 +25,7 @@ const settings = namespace('settings')
 // other themes fall back to the Material ligature span, so DB-provided
 // names degrade gracefully (§5).
 @Component
-export default class AppIcon extends Vue {
+export class AppIcon extends Vue {
   @Prop({ type: String, required: true }) name!: string
 
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
@@ -41,13 +39,15 @@ export default class AppIcon extends Vue {
     return lucideMarkupForMaterialName(this.name)
   }
 }
+
+export default toNative(AppIcon)
 </script>
 
 <style lang="scss" scoped>
 .app-icon-lucide {
   display: inline-flex;
-  align-items: center;
   justify-content: center;
+  align-items: center;
 
   ::v-deep svg {
     display: block;

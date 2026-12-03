@@ -16,7 +16,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
 
 interface ICellCoords {
   x: number
@@ -24,7 +24,7 @@ interface ICellCoords {
 }
 
 @Component
-export default class TableCellEdit extends Vue {
+export class TableCellEdit extends Vue {
   @Prop({ type: Number }) x!: number | undefined
   @Prop({ type: Number }) y!: number | undefined
   @Prop() width!: number
@@ -35,7 +35,7 @@ export default class TableCellEdit extends Vue {
 
   /* TableCellEdit can be bigger than cell it represents, but we need to constrain it's max-height by screen height.
    * We can't do it by CSS, so we update it in JS */
-  private maxHeight = 0
+  maxHeight = 0
 
   /* TableCellEdit's height can be changed by editing
    * and to keep it's position updated we need to observe it by ResizeObserver */
@@ -128,7 +128,7 @@ export default class TableCellEdit extends Vue {
     /* eslint-enable @typescript-eslint/unbound-method */
   }
 
-  private beforeDestroy() {
+  private beforeUnmount() {
     this.resizeObserver?.disconnect()
     /* eslint-disable @typescript-eslint/unbound-method */
     window.removeEventListener('resize', this.updateMaxHeight)
@@ -148,7 +148,7 @@ export default class TableCellEdit extends Vue {
     return this.movedCellCoords ?? this.sourceCoords
   }
 
-  private get renderedCellCoords(): ICellCoords {
+  get renderedCellCoords(): ICellCoords {
     const coords = this.cellCoords
     const containingBlock = this.getFixedContainingBlock()
 
@@ -163,6 +163,8 @@ export default class TableCellEdit extends Vue {
     }
   }
 }
+
+export default toNative(TableCellEdit)
 </script>
 
 <style lang="scss" scoped>
@@ -201,7 +203,9 @@ export default class TableCellEdit extends Vue {
   background: var(--surface-card);
   padding: 3px 5px;
 
-  ::v-deep .input-slot :is(.input-group, .select-container, .textarea-field_cell-edit) {
+  ::v-deep
+    .input-slot
+    :is(.input-group, .select-container, .textarea-field_cell-edit) {
     box-shadow: none !important;
     border: 1px solid var(--border-subtle) !important;
     border-radius: 6px;
@@ -222,9 +226,9 @@ export default class TableCellEdit extends Vue {
   }
 
   ::v-deep .indicator-container.cell-edit {
-    z-index: 1;
     top: 0;
     left: auto;
+    z-index: 1;
     inset-inline-end: 1px;
     border: 0;
     background: transparent;
@@ -234,9 +238,13 @@ export default class TableCellEdit extends Vue {
   }
 }
 
-.editorial-table > .table-cell-edit:has(
-  > :is(.form-control--editorial-table-text, .form-control--editorial-table-calendar)
-) {
+.editorial-table
+  > .table-cell-edit:has(
+    > :is(
+        .form-control--editorial-table-text,
+        .form-control--editorial-table-calendar
+      )
+  ) {
   width: var(--table-cell-edit-width);
   min-width: 0;
 

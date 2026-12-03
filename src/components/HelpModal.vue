@@ -60,20 +60,20 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop } from 'vue-facing-decorator'
 
 import ModalWindow from './modal/ModalWindow.vue'
 import EmbeddedContainer from './EmbeddedContainer.vue'
 
 @Component({ components: { ModalWindow, EmbeddedContainer } })
-export default class HelpModal extends Vue {
+export class HelpModal extends Vue {
   @Prop({ type: String, required: true }) markup!: string
 
-  private get modalWidth() {
+  get modalWidth() {
     return this.$isMobile ? '95%' : '800px'
   }
 
-  private get modalHeight() {
+  get modalHeight() {
     return this.$isMobile ? '95%' : '800px'
   }
 
@@ -81,12 +81,12 @@ export default class HelpModal extends Vue {
     this.$modal.show(this.uid)
   }
 
-  private dismissAll() {
+  dismissAll() {
     this.$emit('dismiss-all')
     this.close()
   }
 
-  private dismiss() {
+  dismiss() {
     this.$emit('dismiss')
     this.close()
   }
@@ -95,11 +95,13 @@ export default class HelpModal extends Vue {
     this.$modal.hide(this.uid)
   }
 
-  private onClose() {
+  onClose() {
     this.$emit('dismiss')
     this.$emit('closed')
   }
 }
+
+export default toNative(HelpModal)
 </script>
 
 <style lang="scss" scoped>
@@ -117,14 +119,14 @@ export default class HelpModal extends Vue {
     transition: all 1s ease-out;
   }
 
-  .help-modal-transition-enter,
+  .help-modal-transition-enter-from,
   .help-modal-transition-leave-to {
     transform: translateY(100%);
     opacity: 0;
   }
 
   .help-modal-transition-enter-to,
-  .help-modal-transition-leave {
+  .help-modal-transition-leave-from {
     opacity: 1;
   }
 }
