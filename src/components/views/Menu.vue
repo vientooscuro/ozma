@@ -45,8 +45,7 @@
 </template>
 
 <script lang="ts">
-import { Component } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
+import { toNative, Component } from 'vue-facing-decorator'
 import * as R from 'ramda'
 
 import { tryDicts, mapMaybe } from '@/utils'
@@ -55,7 +54,11 @@ import {
   bootstrapVariantAttribute,
 } from '@/utils_colors'
 import { UserView } from '@/components'
-import BaseUserView, { EmptyBaseUserView } from '@/components/BaseUserView'
+import BaseUserView, {
+  type IBaseValueExtra,
+  type IBaseRowExtra,
+  type IBaseViewExtra,
+} from '@/components/BaseUserView'
 import MenuEntry, {
   MenuValue,
   IMenuLink,
@@ -67,9 +70,11 @@ import { rawToUserString, UserString } from '@/state/translations'
 
 @UserView()
 @Component({ components: { MenuEntry } })
-export default class UserViewMenu extends mixins<EmptyBaseUserView>(
-  BaseUserView,
-) {
+export class UserViewMenu extends BaseUserView<
+  IBaseValueExtra,
+  IBaseRowExtra,
+  IBaseViewExtra
+> {
   get linkOpts(): IAttrToLinkOpts {
     return {
       homeSchema: this.uv.homeSchema ?? undefined,
@@ -77,7 +82,7 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
     }
   }
 
-  private get isCentered(): boolean {
+  get isCentered(): boolean {
     if (this.$isMobile) {
       return false
     }
@@ -248,6 +253,8 @@ export default class UserViewMenu extends mixins<EmptyBaseUserView>(
     }
   }
 }
+
+export default toNative(UserViewMenu)
 </script>
 
 <style lang="scss" scoped>

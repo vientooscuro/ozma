@@ -33,7 +33,7 @@
     <TableCell
       v-for="(i, tableColI) in columnIndexes"
       :key="i"
-      ref="cells"
+      :ref="`cell-${i}`"
       :uv="uv"
       :row="row"
       :value="row.values[i]"
@@ -49,18 +49,25 @@
       :min-height="minHeight"
       :vertical-alignment="verticalAlignment"
       :show-add-child="Boolean(uv.emptyRow)"
-      @cell-click="$emit('cell-click', tableColI, arguments[0], arguments[1])"
+      @cell-click="
+        (cell: HTMLElement, event: MouseEvent) =>
+          $emit('cell-click', tableColI, cell, event)
+      "
       @cell-mousedown="
-        $emit('cell-mousedown', tableColI, arguments[0], arguments[1])
+        (cell: HTMLElement, event: MouseEvent) =>
+          $emit('cell-mousedown', tableColI, cell, event)
       "
       @cell-mouseover="
-        $emit('cell-mouseover', tableColI, arguments[0], arguments[1])
+        (cell: HTMLElement, event: MouseEvent) =>
+          $emit('cell-mouseover', tableColI, cell, event)
       "
       @cell-mouseup="
-        $emit('cell-mouseup', tableColI, arguments[0], arguments[1])
+        (cell: HTMLElement, event: MouseEvent) =>
+          $emit('cell-mouseup', tableColI, cell, event)
       "
       @cell-contextmenu="
-        $emit('cell-contextmenu', tableColI, arguments[0], arguments[1])
+        (cell: HTMLElement, event: MouseEvent) =>
+          $emit('cell-contextmenu', tableColI, cell, event)
       "
       @toggle-children="$emit('toggle-children', $event)"
       @add-child="$emit('add-child')"
@@ -70,7 +77,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import type { CSSProperties } from 'vue'
 
 import TableCell from '@/components/views/table/TableCell.vue'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
@@ -81,12 +89,23 @@ import type {
 } from '@/components/views/Table.vue'
 
 @Component({
+  emits: [
+    'select',
+    'cell-click',
+    'cell-mousedown',
+    'cell-mouseover',
+    'cell-mouseup',
+    'cell-contextmenu',
+    'toggle-children',
+    'add-child',
+    'goto',
+  ],
   components: {
     TableCell,
     Checkbox,
   },
 })
-export default class TableRow extends Vue {
+export class TableRow extends Vue {
   // The reason this is not a functional component is because of performance.
   // See https://forum.vuejs.org/t/performance-for-large-numbers-of-components/13545/10
   @Prop({ type: Object, required: true }) row!: ITableExtendedRowCommon
@@ -108,7 +127,7 @@ export default class TableRow extends Vue {
   }
 
   get style() {
-    const style: Record<string, unknown> = {}
+    const style: CSSProperties = {}
 
     if (this.height !== null) {
       style['white-space'] = 'nowrap'
@@ -120,7 +139,8 @@ export default class TableRow extends Vue {
     }
 
     if (this.verticalAlignment !== null) {
-      style['--td-vertical-align'] = this.verticalAlignment === 'center' ? 'middle' : this.verticalAlignment
+      style['--td-vertical-align'] =
+        this.verticalAlignment === 'center' ? 'middle' : this.verticalAlignment
     }
 
     return style
@@ -153,7 +173,7 @@ export default class TableRow extends Vue {
     }
   }
 
-  get verticalAlignment(): string | null {
+  get verticalAlignment(): 'top' | 'center' | 'bottom' | null {
     const raw = this.getRowAttr('vertical_alignment')
     if (raw === 'top' || raw === 'center' || raw === 'bottom') {
       return raw
@@ -162,6 +182,8 @@ export default class TableRow extends Vue {
     }
   }
 }
+
+export default toNative(TableRow)
 </script>
 
 <style lang="scss" scoped>
@@ -204,15 +226,15 @@ td {
 .select-row-cell {
   height: 100%;
   .cell-wrapper {
-    height: 100%;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
+    height: 100%;
   }
   ::v-deep .checkbox {
-    height: auto;
-    padding-top: 0;
     justify-content: center;
+    padding-top: 0;
+    height: auto;
   }
 }
 

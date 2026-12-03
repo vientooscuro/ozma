@@ -31,63 +31,75 @@
 </i18n>
 
 <template>
-  <fragment>
-    <popper
-      ref="popup"
-      trigger="clickToOpen"
-      transition="ozma-popover"
-      enter-active-class="ozma-popover-enter-active"
-      leave-active-class="ozma-popover-leave-active"
-      :visible-arrow="false"
-      :options="{
-        placement: 'bottom-end',
-        positionFixed: true,
-        modifiers: {
-          offset: { offset: '0, 10' },
-          preventOverflow: { enabled: true, boundariesElement: 'viewport' },
-          hide: { enabled: true },
-          computeStyle: { gpuAcceleration: false },
-        },
-      }"
-      :disabled="!visible"
-      :force-show="visible"
-      @document-click="visible = false"
-    >
-      <div class="popper shadow">
-        <div class="sort-editor">
-          <div class="sort-editor-body">
-            <div class="sort-field">
-              <label class="sort-label">{{ $t('column') }}</label>
-              <select v-model="selectedColumn" class="sort-select form-control form-control-sm" @change="onColumnChange">
-                <option :value="null">{{ $t('no_sort') }}</option>
-                <option v-for="col in columns" :key="col.index" :value="col.index">
-                  {{ $ustOrEmpty(col.caption) }}
-                </option>
-              </select>
-            </div>
-            <div v-if="selectedColumn !== null" class="sort-field">
-              <label class="sort-label">{{ $t('direction') }}</label>
-              <select v-model="selectedAsc" class="sort-select form-control form-control-sm" @change="onAscChange">
-                <option :value="true">{{ $t('asc') }}</option>
-                <option :value="false">{{ $t('desc') }}</option>
-              </select>
-            </div>
+  <popper
+    ref="popup"
+    trigger="clickToOpen"
+    transition="ozma-popover"
+    enter-active-class="ozma-popover-enter-active"
+    leave-active-class="ozma-popover-leave-active"
+    :visible-arrow="false"
+    :options="{
+      placement: 'bottom-end',
+      positionFixed: true,
+      modifiers: {
+        offset: { offset: '0, 10' },
+        preventOverflow: { enabled: true, boundariesElement: 'viewport' },
+        hide: { enabled: true },
+        computeStyle: { gpuAcceleration: false },
+      },
+    }"
+    :disabled="!visible"
+    :force-show="visible"
+    @document-click="visible = false"
+    @escape="visible = false"
+  >
+    <div class="popper shadow">
+      <div class="sort-editor">
+        <div class="sort-editor-body">
+          <div class="sort-field">
+            <label class="sort-label">{{ $t('column') }}</label>
+            <select
+              v-model="selectedColumn"
+              class="sort-select form-control form-control-sm"
+              @change="onColumnChange"
+            >
+              <option :value="null">{{ $t('no_sort') }}</option>
+              <option
+                v-for="col in columns"
+                :key="col.index"
+                :value="col.index"
+              >
+                {{ $ustOrEmpty(col.caption) }}
+              </option>
+            </select>
           </div>
-          <div class="footer">
-            <b-button variant="outline-secondary" size="sm" @click="reset">
-              {{ $t('reset') }}
-            </b-button>
+          <div v-if="selectedColumn !== null" class="sort-field">
+            <label class="sort-label">{{ $t('direction') }}</label>
+            <select
+              v-model="selectedAsc"
+              class="sort-select form-control form-control-sm"
+              @change="onAscChange"
+            >
+              <option :value="true">{{ $t('asc') }}</option>
+              <option :value="false">{{ $t('desc') }}</option>
+            </select>
           </div>
         </div>
+        <div class="footer">
+          <b-button variant="outline-secondary" size="sm" @click="reset">
+            {{ $t('reset') }}
+          </b-button>
+        </div>
       </div>
-      <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-      <ButtonItem slot="reference" class="sort-button" :button="button" />
-    </popper>
-  </fragment>
+    </div>
+    <template #reference>
+      <ButtonItem class="sort-button" :button="button" />
+    </template>
+  </popper>
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop, Watch } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop, Watch } from 'vue-facing-decorator'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import { outlinedInterfaceButtonVariant } from '@/utils_colors'
@@ -108,12 +120,12 @@ export interface ISortEditorProps {
 }
 
 @Component({ components: { ButtonItem, Popper } })
-export default class SortEditor extends Vue {
+export class SortEditor extends Vue {
   @Prop({ type: Object, required: true }) sortEditorProps!: ISortEditorProps
 
-  private visible = false
-  private selectedColumn: number | null = null
-  private selectedAsc = true
+  visible = false
+  selectedColumn: number | null = null
+  selectedAsc = true
 
   get columns() {
     return this.sortEditorProps.columns
@@ -148,7 +160,7 @@ export default class SortEditor extends Vue {
     }
   }
 
-  private get button(): Button {
+  get button(): Button {
     return {
       type: 'callback',
       variant: outlinedInterfaceButtonVariant,
@@ -161,12 +173,14 @@ export default class SortEditor extends Vue {
     }
   }
 
-  private reset() {
+  reset() {
     this.selectedColumn = null
     this.selectedAsc = true
     this.sortEditorProps.onSort(null, true)
   }
 }
+
+export default toNative(SortEditor)
 </script>
 
 <style lang="scss" scoped>
@@ -178,8 +192,8 @@ export default class SortEditor extends Vue {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  width: min(20rem, 90vw);
   padding: 1.25rem 0.75rem 1rem;
+  width: min(20rem, 90vw);
 }
 
 .sort-editor-body {
@@ -195,9 +209,9 @@ export default class SortEditor extends Vue {
 }
 
 .sort-label {
-  font-size: 0.8rem;
-  color: var(--default-foregroundDarkerColor);
   margin: 0;
+  color: var(--default-foregroundDarkerColor);
+  font-size: 0.8rem;
 }
 
 .sort-select {

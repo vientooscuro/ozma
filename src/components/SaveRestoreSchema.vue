@@ -74,8 +74,11 @@
       <b-col cols="12" md="6">
         <h4>{{ $t('restore_schema') }}</h4>
 
-        <b-form-group :label="$t('from_file').toString()">
-          <b-form-file v-model="fileForRestore" />
+        <b-form-group
+          :label="$t('from_file').toString()"
+          label-for="schema-file"
+        >
+          <b-form-file id="schema-file" v-model="fileForRestore" />
         </b-form-group>
 
         <b-form-checkbox
@@ -105,16 +108,16 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator'
-import { Action } from 'vuex-class'
+import { toNative, Component, Vue } from 'vue-facing-decorator'
 import type {
   IRestoreSchemasOptions,
   ISaveSchemasOptions,
 } from '@ozma-io/ozmadb-js/client'
+import { Action } from '@/state/decorators'
 import type { ICallApi } from '@/state/auth'
 
 @Component
-export default class SaveRestoreSchema extends Vue {
+export class SaveRestoreSchema extends Vue {
   @Action('callApi') callApi!: ICallApi
 
   schema = ''
@@ -195,6 +198,8 @@ export default class SaveRestoreSchema extends Vue {
     }
   }
 }
+
+export default toNative(SaveRestoreSchema)
 </script>
 
 <style lang="scss" scoped>

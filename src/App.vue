@@ -32,7 +32,8 @@
     <div class="app-container">
       <ModalPortalTarget name="tabbed-modal" multiple />
 
-      <portal-target name="input-popup-portal" multiple />
+      <div id="ozma-modal-container" />
+      <BootstrapOverlays />
 
       <ReadonlyDemoInstanceModal
         v-if="isReadonlyDemoInstance"
@@ -62,10 +63,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Watch } from 'vue-property-decorator'
-import { namespace, Action } from 'vuex-class'
+import { defineAsyncComponent } from 'vue'
+import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
 import { IViewExprResult } from '@ozma-io/ozmadb-js/client'
 import moment from 'moment'
+import { namespace, Action } from '@/state/decorators'
+import { BootstrapOverlays } from '@/components/ui/bootstrap'
 
 // TODO: import all languages from instance settings
 import 'moment/locale/es'
@@ -86,7 +89,7 @@ import {
   IThemeRef,
   ITheme,
 } from '@/utils_colors'
-import { eventBus, IShowHelpModalArgs, ISelectionPanelArgs } from '@/main'
+import { eventBus, IShowHelpModalArgs, ISelectionPanelArgs } from '@/eventBus'
 import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import InviteUserModal from '@/components/InviteUserModal.vue'
 import { EntityRef } from '@/links'
@@ -108,14 +111,16 @@ import { setHeadMeta, setHeadLink } from '@/elements'
 @Component({
   components: {
     ModalPortalTarget,
+    BootstrapOverlays,
     InviteUserModal,
     ButtonsPanel,
-    ReadonlyDemoInstanceModal: () =>
-      import('@/components/ReadonlyDemoInstanceModal.vue'),
-    HelpModal: () => import('@/components/HelpModal.vue'),
+    ReadonlyDemoInstanceModal: defineAsyncComponent(
+      () => import('@/components/ReadonlyDemoInstanceModal.vue'),
+    ),
+    HelpModal: defineAsyncComponent(() => import('@/components/HelpModal.vue')),
   },
 })
-export default class App extends Vue {
+export class App extends Vue {
   @Action('callApi') callApi!: ICallApi
 
   selectionPanel: ISelectionPanelArgs | null = null
@@ -164,7 +169,7 @@ export default class App extends Vue {
     /* eslint-enable @typescript-eslint/unbound-method */
   }
 
-  destroyed() {
+  unmounted() {
     /* eslint-disable @typescript-eslint/unbound-method */
     document.removeEventListener('copy', this.onCopy)
     document.removeEventListener('cut', this.onCut)
@@ -182,15 +187,15 @@ export default class App extends Vue {
   }
 
   private onCopy(event: ClipboardEvent) {
-    this.$root.$emit('copy', event)
+    eventBus.emit('copy', event)
   }
 
   private onCut(event: ClipboardEvent) {
-    this.$root.$emit('cut', event)
+    eventBus.emit('cut', event)
   }
 
   private onPaste(event: ClipboardEvent) {
-    this.$root.$emit('paste', event)
+    eventBus.emit('paste', event)
   }
 
   get isReadonlyDemoInstance() {
@@ -299,7 +304,7 @@ export default class App extends Vue {
 
   @Watch('language', { immediate: true })
   private updateLanguage() {
-    this.$root.$i18n.locale = this.language
+    this.$i18n.locale = this.language
   }
 
   @Watch('$i18n.locale', { immediate: true })
@@ -644,10 +649,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         currSettings[`--${name}`] = value
         return currSettings
       },
-      {} as Record<string, unknown>,
+      {} as Record<string, string>,
     )
   }
 }
+
+export default toNative(App)
 </script>
 
 <style lang="scss" scoped>
@@ -663,7 +670,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   ) !important;
   --MainBorderColor: var(--borderColor, var(--OldMainBorderColor)) !important;
 
-  --userview-background-color: var(--userview-background, var(--default-backgroundDarker1Color, #f2f4f7));
+  --userview-background-color: var(
+    --userview-background,
+    var(--default-backgroundDarker1Color, #f2f4f7)
+  );
 
   background-color: var(--backgroundColor);
   color: var(--foregroundColor);
@@ -706,10 +716,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 .selection-panel-fade-enter-active,
 .selection-panel-fade-leave-active {
-  transition: opacity 0.4s, transform 0.4s;
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
 }
 
-.selection-panel-fade-enter,
+.selection-panel-fade-enter-from,
 .selection-panel-fade-leave-to {
   transform: translate(-50%, 1rem);
   opacity: 0;

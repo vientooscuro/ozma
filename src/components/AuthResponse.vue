@@ -33,10 +33,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator'
+import { toNative, Component, Vue } from 'vue-facing-decorator'
 
 @Component
-export default class AuthResponse extends Vue {}
+export class AuthResponse extends Vue {}
+
+export default toNative(AuthResponse)
 </script>
 
 <style lang="scss" scoped>

@@ -23,98 +23,98 @@
 
 // TODO: popper closes when "Clear" button in multiselect clicked.
 <template>
-  <fragment>
-    <!-- eslint-disable vue/v-on-event-hyphenation -->
-    <popper
-      v-if="button"
-      ref="popup"
-      trigger="clickToOpen"
-      transition="ozma-popover"
-      enter-active-class="ozma-popover-enter-active"
-      leave-active-class="ozma-popover-leave-active"
-      :visible-arrow="false"
-      :options="{
-        placement: 'bottom-end',
-        positionFixed: true,
-        modifiers: {
-          offset: { offset: '0, 10' },
-          preventOverflow: { enabled: true, boundariesElement: 'viewport' },
-          hide: { enabled: true },
-          computeStyle: {
-            // GPU Acceleration breaks inner modals we use for selects on small devices.
-            gpuAcceleration: false,
-          },
+  <!-- eslint-disable vue/v-on-event-hyphenation -->
+  <popper
+    v-if="button"
+    ref="popup"
+    trigger="clickToOpen"
+    transition="ozma-popover"
+    enter-active-class="ozma-popover-enter-active"
+    leave-active-class="ozma-popover-leave-active"
+    :visible-arrow="false"
+    :options="{
+      placement: 'bottom-end',
+      positionFixed: true,
+      modifiers: {
+        offset: { offset: '0, 10' },
+        preventOverflow: { enabled: true, boundariesElement: 'viewport' },
+        hide: { enabled: true },
+        computeStyle: {
+          // GPU Acceleration breaks inner modals we use for selects on small devices.
+          gpuAcceleration: false,
         },
-      }"
-      :disabled="!visible"
-      :force-show="visible"
-      @document-click="onPopupDocumentClick"
-    >
-      <div class="popper shadow">
-        <div
-          class="arguments-editor"
-          @keyup.enter="apply"
-          @keyup.escape="updatedArguments = {}"
-        >
-          <b-container fluid>
-            <b-row class="no-gutters">
-              <b-col v-for="argument in args" :key="argument.name" cols="12">
-                <FormControl
-                  :value="currentArguments?.[argument.name] ?? null"
-                  :is-nullable="argument.isOptional"
-                  :field-type="argument.fieldType"
-                  :type="argument.valueType"
-                  :attributes="argument.attributes"
-                  :attribute-mappings="argument.attributeMappings"
-                  :caption="argument.caption"
-                  compact-mode
-                  :home-schema="userView.homeSchema"
-                  :level="0"
-                  @update="updateArgument(argument, $event)"
-                />
-              </b-col>
-            </b-row>
-          </b-container>
+      },
+    }"
+    :disabled="!visible"
+    :force-show="visible"
+    @document-click="onPopupDocumentClick"
+    @escape="visible = false"
+  >
+    <div class="popper shadow">
+      <div
+        class="arguments-editor"
+        @keyup.enter="apply"
+        @keyup.escape="updatedArguments = {}"
+      >
+        <b-container fluid>
+          <b-row class="no-gutters">
+            <b-col v-for="argument in args" :key="argument.name" cols="12">
+              <FormControl
+                :value="currentArguments?.[argument.name] ?? null"
+                :is-nullable="argument.isOptional"
+                :field-type="argument.fieldType"
+                :type="argument.valueType"
+                :attributes="argument.attributes"
+                :attribute-mappings="argument.attributeMappings"
+                :caption="argument.caption"
+                compact-mode
+                :home-schema="userView.homeSchema"
+                :level="0"
+                @update="updateArgument(argument, $event)"
+              />
+            </b-col>
+          </b-row>
+        </b-container>
 
-          <div v-if="!autoApply || canReset" class="footer">
-            <b-button
-              v-if="canReset"
-              block
-              variant="outline-secondary"
-              class="apply-button"
-              @click="resetToInitial"
-            >
-              {{ $t('reset') }}
-            </b-button>
-            <b-button
-              v-if="!autoApply"
-              block
-              variant="primary"
-              class="apply-button"
-              @click="apply"
-            >
-              {{ $t('apply') }}
-            </b-button>
-          </div>
+        <div v-if="!autoApply || canReset" class="footer">
+          <b-button
+            v-if="canReset"
+            block
+            variant="outline-secondary"
+            class="apply-button"
+            @click="resetToInitial"
+          >
+            {{ $t('reset') }}
+          </b-button>
+          <b-button
+            v-if="!autoApply"
+            block
+            variant="primary"
+            class="apply-button"
+            @click="apply"
+          >
+            {{ $t('apply') }}
+          </b-button>
         </div>
       </div>
-      <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-      <ButtonItem slot="reference" class="filters-button" :button="button" />
-    </popper>
-  </fragment>
+    </div>
+    <template #reference>
+      <ButtonItem class="filters-button" :button="button" />
+    </template>
+  </popper>
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop, Watch } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop, Watch } from 'vue-facing-decorator'
 import { Debounce } from 'vue-debounce-decorator'
-import { namespace } from 'vuex-class'
-
 import {
   ArgumentName,
   AttributesMap,
   FieldType,
   ValueType,
 } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
+
 import Popper from '@/components/common/OzmaPopper.vue'
 import {
   deserializeValueFunction,
@@ -158,7 +158,7 @@ export interface IArgumentEditorProps {
 const settings = namespace('settings')
 
 @Component({ components: { FormControl, ButtonItem, Popper } })
-export default class ArgumentEditor extends Vue {
+export class ArgumentEditor extends Vue {
   @Prop({ type: Object, required: true }) userView!: ICombinedUserViewAny
   @Prop({ type: Function, required: true }) applyArguments!: (
     params: IApplyArgumentsParams,
@@ -170,10 +170,10 @@ export default class ArgumentEditor extends Vue {
 
   @settings.Getter('developmentModeEnabled') developmentModeEnabled!: boolean
 
-  private visible = false
-  private updatedArguments: Record<ArgumentName, unknown> = {}
+  visible = false
+  updatedArguments: Record<ArgumentName, unknown> = {}
 
-  private onPopupDocumentClick(_popup: unknown, event?: MouseEvent) {
+  onPopupDocumentClick(_popup: unknown, event?: MouseEvent) {
     if (this.isClickInsideCalendar(event)) {
       return
     }
@@ -249,7 +249,7 @@ export default class ArgumentEditor extends Vue {
     }
   }
 
-  private get button(): Button | null {
+  get button(): Button | null {
     const visibleArgsCount = this.args.length
     if (visibleArgsCount === 0) {
       return null
@@ -344,22 +344,22 @@ export default class ArgumentEditor extends Vue {
     this.apply()
   }
 
-  private get autoApply() {
+  get autoApply() {
     return (
       this.userView.attributes['confirm_argument_changes'] === undefined ||
       !this.userView.attributes['confirm_argument_changes']
     )
   }
 
-  private updateArgument(argument: IArgumentInfo, rawValue: unknown) {
-    Vue.set(this.updatedArguments, argument.name, rawValue)
+  updateArgument(argument: IArgumentInfo, rawValue: unknown) {
+    this.updatedArguments[argument.name] = rawValue
 
     if (this.autoApply) {
       this.debouncedApply()
     }
   }
 
-  private get args(): IArgumentInfo[] {
+  get args(): IArgumentInfo[] {
     return mapMaybe((parameter) => {
       const attributes = this.userView.argumentAttributes[parameter.name] ?? {}
       if (attributes['visible'] === false) {
@@ -385,6 +385,8 @@ export default class ArgumentEditor extends Vue {
     }, this.userView.info.arguments)
   }
 }
+
+export default toNative(ArgumentEditor)
 </script>
 
 <style lang="scss" scoped>

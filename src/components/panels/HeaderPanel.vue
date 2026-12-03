@@ -101,10 +101,7 @@
         :buttons="headerButtons"
         @goto="$emit('goto', $event)"
       />
-      <SortEditor
-        v-if="sortEditorProps"
-        :sort-editor-props="sortEditorProps"
-      />
+      <SortEditor v-if="sortEditorProps" :sort-editor-props="sortEditorProps" />
       <ArgumentEditor
         v-if="argumentEditorProps"
         :userView="argumentEditorProps.userView"
@@ -116,7 +113,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import { debounceTillAnimationFrame } from '@/utils'
@@ -143,7 +140,7 @@ const isHelpButton = (button: Button) => button.icon === 'help_outline'
     SortEditor,
   },
 })
-export default class HeaderPanel extends Vue {
+export class HeaderPanel extends Vue {
   @Prop({ validator: isOptionalUserString }) title!: UserString | undefined
   @Prop({ type: Array, required: true }) buttons!: Button[]
   @Prop({ type: Boolean, required: true }) isEnableFilter!: boolean
@@ -186,7 +183,7 @@ export default class HeaderPanel extends Vue {
     }
   }
 
-  private useCompactLayout = false
+  useCompactLayout = false
   private panelResizeObserver: ResizeObserver | null = null
   private onPanelResize() {
     const breakpoint = 480
@@ -210,6 +207,8 @@ export default class HeaderPanel extends Vue {
     }
   }
 }
+
+export default toNative(HeaderPanel)
 </script>
 
 <style lang="scss" scoped>
@@ -346,6 +345,8 @@ export default class HeaderPanel extends Vue {
   margin-left: 0;
   overflow: hidden;
   color: var(--MainTextColor);
+  font-weight: 600;
+  font-size: 1.25rem;
   font-family:
     Manrope,
     -apple-system,
@@ -358,8 +359,6 @@ export default class HeaderPanel extends Vue {
     'Helvetica Neue',
     Arial,
     sans-serif;
-  font-weight: 600;
-  font-size: 1.25rem;
   text-overflow: ellipsis;
   white-space: pre;
 

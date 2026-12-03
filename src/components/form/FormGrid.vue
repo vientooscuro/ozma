@@ -7,8 +7,12 @@
         v-slot="slotProps"
         :block-content="block"
         :first-level="true"
-        :has-no-content="block.hasNoContent || false"
-        :single-user-view-section="block.singleUserViewSection || false"
+        :has-no-content="
+          block.type !== 'element' && Boolean(block.hasNoContent)
+        "
+        :single-user-view-section="
+          block.type === 'section' && Boolean(block.singleUserViewSection)
+        "
       >
         <slot :element="slotProps.element" />
       </FormGridBlock>
@@ -17,7 +21,7 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop } from 'vue-facing-decorator'
 
 import FormGridBlock from '@/components/form/FormGridBlock.vue'
 
@@ -51,12 +55,17 @@ export interface IGridSectionWithSubBlocks<T> extends IGridBase {
   hasNoContent?: boolean
 }
 
-export type GridElement<T> = IGridInput<T> | IGridSection<T> | IGridSectionWithSubBlocks<T>
+export type GridElement<T> =
+  | IGridInput<T>
+  | IGridSection<T>
+  | IGridSectionWithSubBlocks<T>
 
 @Component({ components: { FormGridBlock } })
-export default class FormGrid extends Vue {
+export class FormGrid extends Vue {
   @Prop({ type: Array }) gridContent!: GridElement<any>[]
 }
+
+export default toNative(FormGrid)
 </script>
 
 <style lang="scss" scoped>

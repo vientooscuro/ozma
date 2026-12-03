@@ -39,7 +39,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
 
 import {
   ISelectOption,
@@ -60,7 +60,7 @@ const NO_PENDING = undefined as unknown as undefined
     MultiSelect,
   },
 })
-export default class ValueSelect extends Vue {
+export class ValueSelect extends Vue {
   @Prop({ required: true }) value!: unknown[] | unknown | null
   @Prop({ type: Boolean, default: false }) single!: boolean
   @Prop({ type: Array, required: true }) options!: ISelectOption<unknown>[]
@@ -128,7 +128,7 @@ export default class ValueSelect extends Vue {
     })
   }
 
-  private updateValue(index: number | null) {
+  updateValue(index: number | null) {
     if (index === null) {
       this.pendingValue = null
     } else {
@@ -137,7 +137,7 @@ export default class ValueSelect extends Vue {
     this.scheduleEmit()
   }
 
-  private addValue(index: number) {
+  addValue(index: number) {
     const value = this.options[index]
     const base = this.currentBase()
     if (valueIsNull(base)) {
@@ -148,7 +148,7 @@ export default class ValueSelect extends Vue {
     this.scheduleEmit()
   }
 
-  private removeValue(index: number) {
+  removeValue(index: number) {
     const base = this.currentBase()
     if (base === null) return
 
@@ -159,9 +159,11 @@ export default class ValueSelect extends Vue {
     this.scheduleEmit()
   }
 
-  private clearValues() {
+  clearValues() {
     this.pendingValue = !this.required ? null : []
     this.scheduleEmit()
   }
 }
+
+export default toNative(ValueSelect)
 </script>

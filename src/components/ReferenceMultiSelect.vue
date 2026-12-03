@@ -42,7 +42,7 @@
       :autofocus="autofocus"
       show-filter
       :loading-state="loadingState"
-      :process-filter="(f) => processFilter(f)"
+      :process-filter="processFilter"
       :compact-mode="compactMode"
       :option-color-variant-attribute="optionColorVariantAttribute"
       :option-variant-mapping="optionVariantMapping"
@@ -125,8 +125,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 
 import type {
   IFieldRef,
@@ -209,7 +208,7 @@ export interface IReferenceValue {
     QRCodeScannerModal,
   },
 })
-export default class ReferenceMultiSelect extends mixins(BaseEntriesView) {
+export class ReferenceMultiSelect extends BaseEntriesView {
   @Prop({ required: true }) value!: IReferenceValue | IReferenceValue[] | null
   @Prop({ type: Boolean, default: false }) single!: boolean
   @Prop({ type: Boolean, default: false }) required!: boolean
@@ -228,7 +227,9 @@ export default class ReferenceMultiSelect extends mixins(BaseEntriesView) {
   @Prop({ validator: isOptionalUserString }) label!: UserString | undefined
   @Prop({ type: Boolean, default: false }) compactMode!: boolean
   @Prop({ type: Object }) optionColorVariantAttribute!: ColorVariantAttribute
-  @Prop({ type: Object }) optionVariantMapping!: IConvertedBoundMapping | undefined
+  @Prop({ type: Object }) optionVariantMapping!:
+    | IConvertedBoundMapping
+    | undefined
   @Prop({ type: Object }) referencingField!: IFieldRef | undefined
 
   selectedView: IQuery | null = null
@@ -240,9 +241,10 @@ export default class ReferenceMultiSelect extends mixins(BaseEntriesView) {
   }> = []
   private fallbackVariantDefault: unknown = undefined
   private entityFallbackVariantById: Record<number, unknown> = {}
-  private entityVariantCandidates:
-    | Array<{ fieldName: string; expression: string }>
-    | null = null
+  private entityVariantCandidates: Array<{
+    fieldName: string
+    expression: string
+  }> | null = null
   private entityVariantIdsKey: string | null = null
 
   mounted() {
@@ -282,7 +284,9 @@ export default class ReferenceMultiSelect extends mixins(BaseEntriesView) {
 
     const caseBody = extractOptionVariantCase(attributesText)
     if (caseBody === null) {
-      const staticMatch = attributesText.match(/option_variant\s*=\s*'([^']+)'/im)
+      const staticMatch = attributesText.match(
+        /option_variant\s*=\s*'([^']+)'/im,
+      )
       if (staticMatch) {
         this.fallbackVariantDefault = staticMatch[1]
       }
@@ -341,9 +345,7 @@ export default class ReferenceMultiSelect extends mixins(BaseEntriesView) {
     for (const match of whenThenMatches) {
       const condition = match[1]
       const variant = match[2]
-      const needles = Array.from(
-        condition.matchAll(/like\s*'%([^%']+)%'/gim),
-      )
+      const needles = Array.from(condition.matchAll(/like\s*'%([^%']+)%'/gim))
         .map((m) => m[1].toLowerCase())
         .filter((s) => s.length > 0)
 
@@ -444,7 +446,10 @@ export default class ReferenceMultiSelect extends mixins(BaseEntriesView) {
       return
     }
 
-    const idsKey = ids.slice().sort((a, b) => a - b).join(',')
+    const idsKey = ids
+      .slice()
+      .sort((a, b) => a - b)
+      .join(',')
     if (this.entityVariantIdsKey === idsKey) {
       return
     }
@@ -483,7 +488,8 @@ WHERE id = ANY($ids)
                 this.$store.dispatch(
                   'callApi',
                   {
-                    func: (api: any) => api.getAnonymousUserView(query, { ids }),
+                    func: (api: any) =>
+                      api.getAnonymousUserView(query, { ids }),
                   },
                   { root: true },
                 ),
@@ -523,14 +529,23 @@ WHERE id = ANY($ids)
       )
 
       const validCandidates = evaluatedCandidates.filter(
-        (x): x is { index: number; score: number; variantsById: Record<number, unknown> } => x !== null,
+        (
+          x,
+        ): x is {
+          index: number
+          score: number
+          variantsById: Record<number, unknown>
+        } => x !== null,
       )
-      const bestCandidate = validCandidates.reduce<
-        { index: number; score: number; variantsById: Record<number, unknown> } | null
-      >((best, current) => {
+      const bestCandidate = validCandidates.reduce<{
+        index: number
+        score: number
+        variantsById: Record<number, unknown>
+      } | null>((best, current) => {
         if (!best) return current
         if (current.score > best.score) return current
-        if (current.score === best.score && current.index < best.index) return current
+        if (current.score === best.score && current.index < best.index)
+          return current
         return best
       }, null)
 
@@ -544,7 +559,7 @@ WHERE id = ANY($ids)
   }
 
   openQRCodeScanner() {
-    ;(this.$refs.scanner as QRCodeScannerModal).scan()
+    ;(this.$refs.scanner as InstanceType<typeof QRCodeScannerModal>).scan()
   }
 
   @Watch('value', { immediate: true })
@@ -699,7 +714,10 @@ WHERE id = ANY($ids)
         : undefined) ??
       this.getHeuristicVariantByPun(pun) ??
       this.optionVariantMapping?.default
-    const colorVariant = rawVariant !== undefined ? colorVariantFromAttribute(rawVariant) : undefined
+    const colorVariant =
+      rawVariant !== undefined
+        ? colorVariantFromAttribute(rawVariant)
+        : undefined
     return {
       label: pun,
       value: {
@@ -910,6 +928,8 @@ WHERE id = ANY($ids)
     void this.fetchEntries(this.entries, filter, 20)
   }
 }
+
+export default toNative(ReferenceMultiSelect)
 </script>
 
 <style lang="scss" scoped>

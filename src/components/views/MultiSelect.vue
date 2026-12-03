@@ -33,13 +33,17 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
+import { toNative, Component, Prop } from 'vue-facing-decorator'
 import { RowId } from '@ozma-io/ozmadb-js/client'
+import { eventBus } from '@/eventBus'
 
 import { tryDicts, mapMaybe } from '@/utils'
 import { UserView } from '@/components'
-import BaseUserView, { EmptyBaseUserView } from '@/components/BaseUserView'
+import BaseUserView, {
+  type IBaseValueExtra,
+  type IBaseRowExtra,
+  type IBaseViewExtra,
+} from '@/components/BaseUserView'
 import ReferenceMultiSelect from '@/components/ReferenceMultiSelect.vue'
 import { ICombinedValue } from '@/user_views/combined'
 import { AddedRowId } from '@/state/staging_changes'
@@ -74,9 +78,11 @@ type SelectedValue =
 @Component({
   components: { ReferenceMultiSelect, Errorbox },
 })
-export default class UserViewMultiSelect extends mixins<EmptyBaseUserView>(
-  BaseUserView,
-) {
+export class UserViewMultiSelect extends BaseUserView<
+  IBaseValueExtra,
+  IBaseRowExtra,
+  IBaseViewExtra
+> {
   @Prop({ type: String }) backgroundColor!: string
 
   get reference() {
@@ -150,14 +156,14 @@ export default class UserViewMultiSelect extends mixins<EmptyBaseUserView>(
     return !this.uv.info.mainEntity?.forInsert
   }
 
-  private async addValue(id: RowId) {
+  async addValue(id: RowId) {
     await this.updateValue(
       { type: 'new', column: this.selectedValueColumn },
       id,
     )
   }
 
-  private async removeIndex(index: number) {
+  async removeIndex(index: number) {
     const row = this.selectedValuesWithPosition[index]
     if (row.type === 'existing') {
       await this.deleteEntry({
@@ -174,10 +180,12 @@ export default class UserViewMultiSelect extends mixins<EmptyBaseUserView>(
     }
   }
 
-  private onFocus() {
-    this.$root.$emit('form-input-focused')
+  onFocus() {
+    eventBus.emit('form-input-focused')
   }
 }
+
+export default toNative(UserViewMultiSelect)
 </script>
 
 <style lang="scss" scoped>

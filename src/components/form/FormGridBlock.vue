@@ -14,7 +14,8 @@
       :class="[
         {
           first_level_grid_block: firstLevel,
-          'has-sub-blocks': firstLevel && blockContent.type === 'section_with_sub_blocks',
+          'has-sub-blocks':
+            firstLevel && blockContent.type === 'section_with_sub_blocks',
           'has-no-content': hasNoContent,
           'only-nested-userview': singleUserViewSection,
         },
@@ -41,8 +42,15 @@
           <div
             v-if="subBlock.hasCard"
             :key="subBlockI"
-            :class="['form_sub_block', { 'form_sub_block--unstyled': !formSubBlocksEnabled }]"
-            :style="subBlock.color && formSubBlocksEnabled ? { '--sub-block-color': subBlock.color } : {}"
+            :class="[
+              'form_sub_block',
+              { 'form_sub_block--unstyled': !formSubBlocksEnabled },
+            ]"
+            :style="
+              subBlock.color && formSubBlocksEnabled
+                ? { '--sub-block-color': subBlock.color }
+                : {}
+            "
           >
             <div v-if="subBlock.title" class="form_sub_block__title">
               {{ subBlock.title }}
@@ -80,14 +88,14 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop } from 'vue-facing-decorator'
 
 import type { GridElement } from '@/components/form/FormGrid.vue'
 
 @Component({
   name: 'FormGridBlock',
 })
-export default class FormGridBlock extends Vue {
+export class FormGridBlock extends Vue {
   @Prop({ type: Object }) blockContent!: GridElement<any>
   @Prop({ type: Boolean, default: false }) firstLevel!: boolean
   @Prop({ type: Boolean, default: false }) hasNoContent!: boolean
@@ -109,6 +117,8 @@ export default class FormGridBlock extends Vue {
     )
   }
 }
+
+export default toNative(FormGridBlock)
 </script>
 
 <style lang="scss" scoped>
@@ -157,19 +167,19 @@ export default class FormGridBlock extends Vue {
   }
 
   &.has-sub-blocks {
-    background: transparent;
+    box-shadow: none;
     border: none;
     border-radius: 0;
-    box-shadow: none;
+    background: transparent;
     padding: 0;
   }
 }
 
 .form_inline_block {
+  margin-bottom: 0.75rem;
   border-radius: 0.75rem;
   background: var(--backgroundColor);
   padding: 1.25rem;
-  margin-bottom: 0.75rem;
 
   @include mobile {
     padding: 1.25rem 0.75rem 0.75rem 0.75rem;
@@ -181,18 +191,18 @@ export default class FormGridBlock extends Vue {
 }
 
 .form_sub_block {
+  margin-bottom: 0.75rem;
   border: 1px solid var(--default-borderColor);
   border-radius: 1.5rem;
   background: var(--sub-block-color, var(--backgroundColor)) !important;
   padding: 1.5rem;
-  margin-bottom: 0.75rem;
 
   &.form_sub_block--unstyled {
+    margin-bottom: 0;
     border: none;
     border-radius: 0;
     background: transparent !important;
     padding: 0;
-    margin-bottom: 0;
   }
 
   @include mobile {
@@ -208,8 +218,8 @@ export default class FormGridBlock extends Vue {
   margin-bottom: 1.25rem;
   padding-bottom: 0;
   color: var(--default-foregroundDarkerColor);
-  font-size: 0.75rem;
   font-weight: 700;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }

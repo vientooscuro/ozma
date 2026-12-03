@@ -91,9 +91,11 @@
             'option-local-variant',
             {
               option:
-                ((fieldTypeName == 'enum' || fieldTypeName == 'reference') ||
+                (fieldTypeName == 'enum' ||
+                  fieldTypeName == 'reference' ||
                   optionColorVariantAttribute.type === 'inline' ||
-                  (optionColorVariantAttribute.type === 'existing' && optionColorVariantAttribute.className !== 'option')) &&
+                  (optionColorVariantAttribute.type === 'existing' &&
+                    optionColorVariantAttribute.className !== 'option')) &&
                 valueHtml.length > 0,
               tree: showTree && column.treeUnfoldColumn,
               'date-time': valueType.type === 'datetime',
@@ -118,7 +120,7 @@
 
             <div
               v-if="treeHasChildren"
-              :class="['tree-toggle-expand', { down: tree.arrowDown }]"
+              :class="['tree-toggle-expand', { down: tree?.arrowDown }]"
               @click.stop="toggleChildren"
               @dblclick.stop
             >
@@ -136,7 +138,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToRgba } from 'color2k'
 
@@ -165,12 +167,22 @@ import { attrToLinkRef } from '@/links'
 import { formatValueToHtml } from '@/user_views/format'
 
 @Component({
+  emits: [
+    'cell-click',
+    'cell-mousedown',
+    'cell-mouseover',
+    'cell-mouseup',
+    'cell-contextmenu',
+    'toggle-children',
+    'add-child',
+    'goto',
+  ],
   components: {
     Checkbox,
     ButtonItem,
   },
 })
-export default class TableCell extends Vue {
+export class TableCell extends Vue {
   private cellHasAlphaColorByComputedStyle = false
 
   // We don't bother to set types here properly, they matter no more than for TableRow.
@@ -220,7 +232,10 @@ export default class TableCell extends Vue {
       return colorVariantFromCellColor(cellColor)
     } else if (typeof backgroundColor === 'string') {
       return colorVariantFromCellColor(backgroundColor)
-    } else if (typeof backgroundColor === 'object' && backgroundColor !== null) {
+    } else if (
+      typeof backgroundColor === 'object' &&
+      backgroundColor !== null
+    ) {
       return colorVariantFromAttribute(backgroundColor)
     } else if (typeof background === 'string') {
       return colorVariantFromCellColor(background)
@@ -355,7 +370,8 @@ export default class TableCell extends Vue {
     }
 
     if (this.verticalAlignment != null) {
-      style['vertical-align'] = this.verticalAlignment === 'center' ? 'middle' : this.verticalAlignment
+      style['vertical-align'] =
+        this.verticalAlignment === 'center' ? 'middle' : this.verticalAlignment
     }
 
     if (this.fixedLeft !== undefined) {
@@ -399,7 +415,9 @@ export default class TableCell extends Vue {
     }
     if (normalized.endsWith('%')) {
       const percent = Number(normalized.slice(0, -1))
-      return Number.isFinite(percent) ? Math.max(0, Math.min(1, percent / 100)) : null
+      return Number.isFinite(percent)
+        ? Math.max(0, Math.min(1, percent / 100))
+        : null
     }
     const value = Number(normalized)
     return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : null
@@ -511,13 +529,17 @@ export default class TableCell extends Vue {
       computedStyle.getPropertyValue('--backgroundColor'),
       computedStyle.getPropertyValue('--cell-backgroundColor'),
     ]
-      .map((color) => this.resolveCssColor(color, computedStyle) ?? color.trim())
+      .map(
+        (color) => this.resolveCssColor(color, computedStyle) ?? color.trim(),
+      )
       .some((color) => this.hasAlphaChannel(color))
     if (hasAlpha !== this.cellHasAlphaColorByComputedStyle) {
       this.cellHasAlphaColorByComputedStyle = hasAlpha
     }
   }
 }
+
+export default toNative(TableCell)
 </script>
 
 <style lang="scss" scoped>
@@ -615,9 +637,9 @@ export default class TableCell extends Vue {
 .table-td {
   position: relative;
   padding-top: var(--td-vertical-padding, 1rem);
+  padding-right: 0.5rem;
   padding-bottom: var(--td-vertical-padding, 1rem);
   padding-left: 0.5rem;
-  padding-right: 0.5rem;
   touch-action: manipulation;
   font-size: 0.875rem;
   user-select: none;
@@ -635,21 +657,21 @@ export default class TableCell extends Vue {
 
 .table-td.cell-alpha-blur::before,
 .table-td.fixed-cell::before {
-  content: '';
   position: absolute;
-  inset: 0;
   z-index: 0;
-  background-color: var(--cell-backgroundColor, var(--table-backgroundColor));
-  pointer-events: none;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  inset: 0;
+  background-color: var(--cell-backgroundColor, var(--table-backgroundColor));
+  pointer-events: none;
+  content: '';
 }
 
 .table-td.cell-alpha-blur,
 .table-td.fixed-cell {
-  isolation: isolate;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  isolation: isolate;
 }
 
 .table-td.cell-alpha-blur > .td-content,

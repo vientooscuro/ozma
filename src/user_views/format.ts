@@ -98,7 +98,7 @@ export const formatValueToHtmlWithInfo = (
   let hasLinks = false
   if (typeof value.pun === 'string' || typeof value.value === 'string') {
     if (valueHtml.length > 1000) {
-      valueHtml = valueHtml.slice(0, 1000) + i18n.tc('ellipsis')
+      valueHtml = valueHtml.slice(0, 1000) + i18n.t('ellipsis')
     }
     const { result, hasLinks: resultHasLinks } =
       replaceHtmlLinksWithInfo(valueHtml)

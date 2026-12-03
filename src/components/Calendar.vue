@@ -48,36 +48,35 @@
       @show="onOpenPopup"
       @hide="onClosePopup"
     >
-      <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-      <!-- TODO: Find or make not deprecated popper.js wrapper -->
-      <div slot="reference" class="calendar_container" @click="openPopup">
-        <!-- eslint-enable vue/no-deprecated-slot-attribute -->
-        <div class="main-input">
-          <b-input-group class="focus-entire">
-            <b-input
-              ref="control"
-              type="text"
-              class="calendar-input"
-              :style="{ backgroundColor }"
-              :value="textValue"
-              :disabled="disabled"
-              @input="$emit('update:value', $event)"
-              @keypress.enter.prevent.stop="onPressEnter"
-              @keydown.esc.prevent.stop="closePopup"
-              @focus="onInputFocus"
-              @blur.prevent
-            />
-            <b-input-group-append>
-              <b-input-group-text
-                class="with-material-icon calendar-icon"
+      <template #reference>
+        <div class="calendar_container" @click="openPopup">
+          <div class="main-input">
+            <b-input-group class="focus-entire">
+              <b-input
+                ref="control"
+                type="text"
+                class="calendar-input"
                 :style="{ backgroundColor }"
-              >
-                <i class="material-icons">event</i>
-              </b-input-group-text>
-            </b-input-group-append>
-          </b-input-group>
+                :value="textValue"
+                :disabled="disabled"
+                @input="$emit('update:value', $event)"
+                @keypress.enter.prevent.stop="onPressEnter"
+                @keydown.esc.prevent.stop="closePopup"
+                @focus="onInputFocus"
+                @blur.prevent
+              />
+              <b-input-group-append>
+                <b-input-group-text
+                  class="with-material-icon calendar-icon"
+                  :style="{ backgroundColor }"
+                >
+                  <i class="material-icons">event</i>
+                </b-input-group-text>
+              </b-input-group-append>
+            </b-input-group>
+          </div>
         </div>
-      </div>
+      </template>
 
       <div class="popper calendar-popper border rounded overflow-hidden shadow">
         <div class="popper-inner">
@@ -129,12 +128,15 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
+import { nextTick } from 'vue'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
 import moment, { Moment } from 'moment'
 
 import Popper from '@/components/common/OzmaPopper.vue'
 import DatePicker from '@/components/calendar/DatePicker.vue'
-import TimePicker from '@/components/calendar/TimePicker.vue'
+import TimePicker, {
+  type TimePicker as TimePickerInstance,
+} from '@/components/calendar/TimePicker.vue'
 
 export interface ITime {
   hour: number
@@ -147,8 +149,9 @@ export interface ITime {
     TimePicker,
     Popper,
   },
+  emits: ['update:value', 'focus', 'blur', 'enter-pressed'],
 })
-export default class Calendar extends Vue {
+export class Calendar extends Vue {
   @Prop() value!: Moment | string | undefined | null
   @Prop({ type: Boolean }) error!: boolean
   @Prop({ type: Boolean }) required!: boolean
@@ -161,7 +164,7 @@ export default class Calendar extends Vue {
   @Prop({ type: String }) backgroundColor!: string
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
 
-  private isPopupOpen = false
+  isPopupOpen = false
   private documentMouseDownHandler = (event: MouseEvent) =>
     this.onDocumentMouseDown(event)
 
@@ -201,7 +204,7 @@ export default class Calendar extends Vue {
     }
   }
 
-  private async openPopup() {
+  async openPopup() {
     if (this.disabled) return
     const popupRef: any = this.$refs.popup
     if (!popupRef) return
@@ -209,42 +212,31 @@ export default class Calendar extends Vue {
     await popupRef.doShow()
   }
 
-  private async closePopup() {
+  async closePopup() {
     const popupRef: any = this.$refs.popup
     if (!popupRef) return
 
     await popupRef.doClose()
   }
 
-  private async onOpenPopup() {
+  async onOpenPopup() {
     this.$emit('focus')
     this.isPopupOpen = true
     document.addEventListener('mousedown', this.documentMouseDownHandler)
 
-    await Vue.nextTick()
+    await nextTick()
     this.focusInput()
-    ;(this.$refs.timePicker as TimePicker | undefined)?.scrollToValue()
+    ;(this.$refs.timePicker as TimePickerInstance | undefined)?.scrollToValue()
   }
 
-  private onClosePopup() {
+  onClosePopup() {
     this.$emit('blur')
     this.isPopupOpen = false
     document.removeEventListener('mousedown', this.documentMouseDownHandler)
   }
 
-  // eslint-disable-next-line vue/no-deprecated-destroyed-lifecycle
-  private beforeDestroy() {
-    document.removeEventListener('mousedown', this.documentMouseDownHandler)
-    const popupRef: any = this.$refs.popup
-    popupRef?.destroyPopper?.()
-  }
-
   private beforeUnmount() {
-    this.beforeDestroy()
-  }
-
-  private unmounted() {
-    this.beforeDestroy()
+    document.removeEventListener('mousedown', this.documentMouseDownHandler)
   }
 
   private focusInput() {
@@ -259,12 +251,12 @@ export default class Calendar extends Vue {
     }
   }
 
-  private selectValue(newValue: Moment | null) {
+  selectValue(newValue: Moment | null) {
     if (moment.isMoment(newValue) && newValue.isSame(this.value)) return
     this.$emit('update:value', newValue)
   }
 
-  private onPressEnter(event: KeyboardEvent) {
+  onPressEnter(event: KeyboardEvent) {
     const target = event.target! as HTMLInputElement
     this.$emit('update:value', target.value)
     target.blur()
@@ -272,7 +264,7 @@ export default class Calendar extends Vue {
     this.$emit('enter-pressed', event)
   }
 
-  private onInputFocus() {
+  onInputFocus() {
     // FIXME: this `blur()` fixes not good behavior on mobiles,
     // but it can broke some cases on smartphones with keyboard and it's just a little ugly fix.
     if (this.$isMobile && !this.isPopupOpen) {
@@ -335,24 +327,24 @@ export default class Calendar extends Vue {
     }
   }
 
-  private onDatePicked(val: Moment) {
+  onDatePicked(val: Moment) {
     this.updateDate(val, true)
   }
 
-  private updateMins(val: number) {
+  updateMins(val: number) {
     this.updatePart((newValue) => {
       newValue.minute(val)
       newValue.second(0)
     })
   }
 
-  private updateHours(val: number) {
+  updateHours(val: number) {
     this.updatePart((newValue) => {
       newValue.hour(val)
     })
   }
 
-  private setTimeNow(event: Event) {
+  setTimeNow(event: Event) {
     event.preventDefault()
     const time = moment()
     this.updatePart((newValue) => {
@@ -362,12 +354,14 @@ export default class Calendar extends Vue {
     })
   }
 
-  private setDateToday(event: Event) {
+  setDateToday(event: Event) {
     event.preventDefault()
     const time = moment()
     this.updateDate(time)
   }
 }
+
+export default toNative(Calendar)
 </script>
 
 <style lang="scss" scoped>

@@ -1,5 +1,6 @@
 import { IActionRef } from '@ozma-io/ozmadb-js/client'
 import { z } from 'zod'
+import { eventBus } from '@/eventBus'
 
 import { app } from '@/main'
 import {
@@ -230,7 +231,7 @@ export const attrToToastLink = (
   const title =
     rawToUserString(linkedAttr['title']) ??
     opts?.defaultToastTitle ??
-    i18n.tc('error')
+    i18n.t('error')
   const variant = String(linkedAttr['variant'] ?? 'danger')
   const next = attrToLink(linkedAttr['next'], opts)
   const noAutoHide = Boolean(linkedAttr['noAutoHide'])
@@ -442,7 +443,7 @@ export const linkHandler = (
       const ret = await saveAndRunAction(app.$store, action, args)
       const retLink = attrToLink(ret.result, {
         defaultTarget: 'root',
-        defaultToastTitle: i18n.tc('exception_in_action'),
+        defaultToastTitle: i18n.t('exception_in_action'),
       })
       if (retLink !== null) {
         await linkHandler(retLink, params).handler()
@@ -451,14 +452,14 @@ export const linkHandler = (
   } else if (link.type === 'qrcode') {
     // eslint-disable-next-line @typescript-eslint/require-await
     handler = async () => {
-      app.$emit('open-qrcode-scanner', link)
+      eventBus.emit('open-qrcode-scanner', link)
     }
   } else if (link.type === 'document') {
     const { template, filename, args } = link
     handler = async () => {
       if (documentGeneratorUrl === undefined) {
-        app.$bvToast.toast(i18n.tc('no_generator'), {
-          title: i18n.tc('generation_start_title'),
+        app.$bvToast.toast(i18n.t('no_generator'), {
+          title: i18n.t('generation_start_title'),
           solid: true,
         })
       }
@@ -474,8 +475,8 @@ export const linkHandler = (
       ).toString()
 
       const id = randomId()
-      app.$bvToast.toast(i18n.tc('generation_start_description'), {
-        title: i18n.tc('generation_start_title'),
+      app.$bvToast.toast(i18n.t('generation_start_description'), {
+        title: i18n.t('generation_start_title'),
         noAutoHide: true,
         solid: true,
         id,
@@ -503,7 +504,7 @@ export const linkHandler = (
               ? String(body.message)
               : res.statusText || 'Request failed'
           app.$bvToast.toast(message, {
-            title: i18n.tc('generation_fail'),
+            title: i18n.t('generation_fail'),
             variant: 'danger',
             solid: true,
             noAutoHide: true,
@@ -511,7 +512,7 @@ export const linkHandler = (
         }
       } catch (e) {
         app.$bvToast.toast(String(e), {
-          title: i18n.tc('generation_fail'),
+          title: i18n.t('generation_fail'),
           variant: 'danger',
           solid: true,
           noAutoHide: true,
