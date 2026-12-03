@@ -4,22 +4,11 @@ Editorial-specific behavior is opt-in through view, column, cell, and button att
 
 ## Forms
 
-`editorial_record_layout` is `wide` or `compact`. `editorial_edit_gesture = 'double'` enables double-click editing. `editorial_title` overrides the title in Editorial. `editorial_form_layout` is an object whose values override form attributes in Editorial; its `columns` object overrides attributes by result-column name. Existing `form_mode_overrides` are applied first.
+`editorial_record_layout` is `wide` or `compact`. `editorial_edit_gesture = 'double'` enables double-click editing. `editorial_title` overrides the title in Editorial.
 
-The layout also accepts `block_order` and `form_stack_blocks` arrays, and the following block/section maps: `form_sub_block_order`, `form_sub_block_shared`, `form_sub_block_collapsible`, `form_sub_block_inset_fields`, `form_sub_block_split_fields`, and `form_sub_block_shortcuts`. A shortcut contains target block indexes and takes its label from the first visible field in each target. Shortcuts appear when form sub-blocks are enabled.
+Form structure, field attributes, section titles, and ordering use the same view and column attributes in every theme. Existing `form_mode_overrides` apply independently of the selected theme. The legacy `editorial_form_layout` attribute is ignored.
 
-```sql
-select
-    @type = 'form',
-    @block_sizes = [12, 12, 12],
-    @editorial_record_layout = 'compact',
-    @editorial_form_layout = {
-        block_sizes: [12, 6, 6],
-        form_sub_block_shortcuts: { "0": { "0": [1, 2] } },
-        columns: { first_history: { form_block: 1 }, second_history: { form_block: 2 } }
-    },
-    ...
-```
+The common form attributes include `form_stack_blocks` and the block/section maps `form_sub_block_order`, `form_sub_block_shared`, `form_sub_block_collapsible`, `form_sub_block_inset_fields`, `form_sub_block_split_fields`, and `form_sub_block_shortcuts`. A shortcut contains target block indexes and takes its label from the first visible field in each target.
 
 ## Tables and buttons
 

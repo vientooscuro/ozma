@@ -263,10 +263,7 @@ import {
   currentFormMode,
   formModeAttributes,
 } from '@/components/views/form/form_modes'
-import {
-  editorialFormLayout,
-  pairedSubBlocks,
-} from '@/components/views/form/editorial_form_layout'
+import { pairedSubBlocks } from '@/components/views/form/editorial_form_layout'
 import { formResizeKey } from '@/components/views/form/form_resize'
 import type { FormResize } from '@/components/views/form/form_resize'
 import { attrToLink, Link } from '@/links'
@@ -1012,22 +1009,14 @@ export class UserViewForm extends BaseUserView<
   }
 
   private get formAttributes() {
-    return this.formLayout.attributes
-  }
-
-  private get formLayout() {
-    const attributes =
+    return (
       formModeAttributes(this.uv.attributes, this.formMode) ??
       this.uv.attributes
-    return editorialFormLayout(attributes, this.inlinePresentation)
+    )
   }
 
   private formColumnAttributes(index: number) {
-    const attributes = formModeAttributes(
-      this.uv.columnAttributes[index],
-      this.formMode,
-    )
-    return this.formLayout.column(this.uv.info.columns[index].name, attributes)
+    return formModeAttributes(this.uv.columnAttributes[index], this.formMode)
   }
 
   // Whether some nested user view is stretched across the whole form width.
@@ -1425,9 +1414,7 @@ export class UserViewForm extends BaseUserView<
       }
     })
 
-    return this.formLayout
-      .blockOrder(result.length)
-      .map((index) => result[index])
+    return result
   }
 
   private columnInFormMode(scope: unknown): boolean {
