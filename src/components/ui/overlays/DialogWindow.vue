@@ -40,7 +40,9 @@
                   ×
                 </button>
               </div>
-              <DialogTitle v-else class="oz:sr-only">{{ okTitle }}</DialogTitle>
+              <DialogTitle v-else class="oz:sr-only!">{{
+                okTitle
+              }}</DialogTitle>
 
               <DialogDescription
                 as="div"

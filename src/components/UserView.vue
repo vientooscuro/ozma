@@ -206,7 +206,7 @@
 </template>
 
 <script lang="ts">
-import { defineAsyncComponent, markRaw } from 'vue'
+import { defineAsyncComponent, markRaw, toRaw } from 'vue'
 import { toNative, Component, Prop, Watch, Vue } from 'vue-facing-decorator'
 import {
   AttributesMap,
@@ -872,9 +872,10 @@ export class UserView extends Vue {
     }
 
     // Drop the result if the view has been reloaded in the meantime.
-    if (this.state.state !== 'show' || this.state.uv !== uv) return
+    const current = this.state
+    if (current.state !== 'show' || toRaw(current.uv) !== uv) return
 
-    uv.attributes = { ...uv.attributes, ...attributes }
+    current.uv.attributes = { ...current.uv.attributes, ...attributes }
   }
 
   private reload(

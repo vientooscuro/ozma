@@ -71,9 +71,9 @@ import { hideToast } from '@/components/ui/overlays/services'
 import { namespace, Action } from '@/state/decorators'
 import { AppOverlays } from '@/components/ui/overlays'
 
-// TODO: import all languages from instance settings
-import 'moment/locale/es'
-import 'moment/locale/ru'
+// Load locales from the same ESM build Vite uses for Moment.
+import 'moment/dist/locale/es'
+import 'moment/dist/locale/ru'
 
 import * as Api from '@/api'
 import type { ICallApi } from '@/state/auth'

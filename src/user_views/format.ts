@@ -57,7 +57,7 @@ export const tryFormatRawValue = (
     moment.isMoment(rawValue) &&
     opts?.getCellAttr?.('show_seconds') === true
   ) {
-    return rawValue.local().format('L LTS')
+    return rawValue.clone().locale(i18n.locale).local().format('L LTS')
   }
 
   return null
