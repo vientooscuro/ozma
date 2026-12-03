@@ -636,7 +636,9 @@ export const getPreferredTheme = (
     if (themesSchema !== undefined && storedTheme.name in themesSchema) {
       return storedTheme
     }
-    console.error(`User theme ${storedTheme.schema}.${storedTheme.name} is not defined`)
+    console.error(
+      `User theme ${storedTheme.schema}.${storedTheme.name} is not defined`,
+    )
   }
 
   const myDefaultSchema = defaultSchema ?? 'user'

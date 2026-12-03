@@ -31,25 +31,22 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component } from 'vue-property-decorator'
-import { Action, namespace } from 'vuex-class'
+import { toNative, Vue, Component } from 'vue-facing-decorator'
 import type FunDBAPI from '@ozma-io/ozmadb-js/client'
 import type { IViewExprResult } from '@ozma-io/ozmadb-js/client'
+import { Action, namespace } from '@/state/decorators'
 
 import type { ICallApi } from '@/state/auth'
 import LoadingIndicator from '@/components/LoadingIndicator.vue'
 import { ErrorKey } from '@/state/errors'
-import {
-  snapshotColorThemes,
-  reinjectMissingColorThemes,
-} from '@/utils_colors'
+import { snapshotColorThemes, reinjectMissingColorThemes } from '@/utils_colors'
 
 const errors = namespace('errors')
 
 const initialInstance = 'https://x-admin.api.ozma.org'
 
 @Component({ components: { LoadingIndicator } })
-export default class ImportInitialInstance extends Vue {
+export class ImportInitialInstance extends Vue {
   @Action('callApi') callApi!: ICallApi
   @Action('reload') reload!: () => Promise<void>
   @errors.Mutation('pushError') pushError!: ({
@@ -118,7 +115,9 @@ export default class ImportInitialInstance extends Vue {
         await this.callApi({
           func: (api: FunDBAPI) =>
             api.runTransaction({
-              operations: [{ type: 'update', entity, id, fields: { value: '14' } }],
+              operations: [
+                { type: 'update', entity, id, fields: { value: '14' } },
+              ],
             }),
         })
       } else {
@@ -126,7 +125,11 @@ export default class ImportInitialInstance extends Vue {
           func: (api: FunDBAPI) =>
             api.runTransaction({
               operations: [
-                { type: 'insert', entity, fields: { name: 'font_size', value: '14' } },
+                {
+                  type: 'insert',
+                  entity,
+                  fields: { name: 'font_size', value: '14' },
+                },
               ],
             }),
         })
@@ -136,4 +139,6 @@ export default class ImportInitialInstance extends Vue {
     }
   }
 }
+
+export default toNative(ImportInitialInstance)
 </script>

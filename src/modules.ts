@@ -1,49 +1,27 @@
-import Vue from 'vue'
-import VueRouter from 'vue-router'
-import VueI18n from 'vue-i18n'
-import Vuex from 'vuex'
-import BootstrapVue from 'bootstrap-vue'
-import UniqueId from 'vue-unique-id'
-import vClickOutside from 'v-click-outside'
-import PortalVue from 'portal-vue'
-import VueJSModal from 'vue-js-modal'
-import { Fragment } from 'vue-frag'
-import VueHotkey from 'v-hotkey'
-import WrappedComponent from 'vue-wrapped-component'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { createI18n } from 'vue-i18n'
 
-import NotFound from '@/components/NotFound.vue'
-import AuthResponse from '@/components/AuthResponse.vue'
-import TopLevelUserView from '@/components/TopLevelUserView.vue'
-
-import 'bootstrap/dist/css/bootstrap.css'
-import 'bootstrap-vue/dist/bootstrap-vue.css'
-
-Vue.use(VueRouter)
-Vue.use(VueI18n)
-Vue.use(Vuex)
-Vue.use(BootstrapVue)
-Vue.use(UniqueId)
-// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-Vue.use(vClickOutside)
-Vue.use(PortalVue)
-Vue.component('Fragment', Fragment as any)
-Vue.use(VueJSModal, { componentName: 'VueModal' })
-Vue.use(VueHotkey)
-Vue.use(WrappedComponent)
-
-const routes = [
+const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'main',
     redirect: { name: 'view', params: { schema: 'user', name: 'main' } },
   },
-  { path: '/views/:schema/:name', name: 'view', component: TopLevelUserView },
+  {
+    path: '/views/:schema/:name',
+    name: 'view',
+    component: () => import('@/components/TopLevelUserView.vue'),
+  },
   {
     path: '/views/:schema/:name/new',
     name: 'view_create',
-    component: TopLevelUserView,
+    component: () => import('@/components/TopLevelUserView.vue'),
   },
-  { path: '/auth_response', name: 'auth_response', component: AuthResponse },
+  {
+    path: '/auth_response',
+    name: 'auth_response',
+    component: () => import('@/components/AuthResponse.vue'),
+  },
   {
     path: '/save_restore',
     name: 'save_restore',
@@ -59,7 +37,10 @@ const routes = [
     name: 'explain_domains',
     component: () => import('@/components/ExplainDomains.vue'),
   },
-  { path: '*', component: NotFound },
+  {
+    path: '/:pathMatch(.*)*',
+    component: () => import('@/components/NotFound.vue'),
+  },
 ]
 
 const globalMessages = {
@@ -116,8 +97,8 @@ const globalMessages = {
   },
 }
 
-export const router = new VueRouter({
-  mode: 'history',
+export const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 })
 
@@ -131,12 +112,16 @@ const initialLocale =
     ? browserLocale
     : 'en'
 
-export const i18n = new VueI18n({
+export const i18nPlugin = createI18n({
+  legacy: true,
+  fallbackLocale: 'en',
   locale: initialLocale,
   messages: globalMessages,
 })
 
-export type RouterQueryValues = string | (string | null)[]
+export const i18n = i18nPlugin.global
+
+export type RouterQueryValues = string | null | (string | null)[]
 export type RouterQuery = Record<string, RouterQueryValues>
 
 export const routerQueryValue = (values: RouterQueryValues): string | null => {
@@ -146,13 +131,8 @@ export const routerQueryValue = (values: RouterQueryValues): string | null => {
 
 export type RawLocation = Parameters<typeof router.push>[0]
 
-export const asyncPush = async (location: RawLocation) =>
-  new Promise((resolve, reject) => {
-    router.push(location, resolve, reject)
-  })
-
 export const getQueryValue = (name: string) => {
-  const value = router.currentRoute.query[name]
+  const value = router.currentRoute.value.query[name]
   if (value === undefined) {
     return null
   } else {

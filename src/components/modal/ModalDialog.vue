@@ -1,0 +1,340 @@
+<template>
+  <Teleport defer to="#ozma-modal-container">
+    <DialogRoot :open="open" :modal="focusTrap">
+      <div
+        v-show="present"
+        ref="container"
+        class="vm--container oz:fixed oz:inset-0"
+        :style="{ zIndex }"
+        v-bind="{ ...attrs, ...scopeAttribute }"
+      >
+        <Transition :name="overlayTransition" appear>
+          <div
+            v-if="open"
+            class="vm--overlay oz:absolute oz:inset-0"
+            :class="{ 'vm--overlay-no-blur': !overlayBlurEnabled }"
+            :data-modal="name"
+            @click.self="onBackdropClick"
+          />
+        </Transition>
+        <Transition
+          :name="transition"
+          appear
+          @after-enter="emit('opened')"
+          @after-leave="onClosed"
+        >
+          <DialogContent
+            v-if="open"
+            force-mount
+            :aria-describedby="undefined"
+            class="vm--modal"
+            :class="classes"
+            :style="[surfaceStyle, styles]"
+            @interact-outside.prevent
+            @escape-key-down="onEscape"
+            @pointerdown="onSurfacePointerDown"
+          >
+            <DialogTitle class="oz:sr-only">{{ label }}</DialogTitle>
+            <slot />
+            <div
+              v-if="$slots['top-right']"
+              class="vm--top-right oz:absolute oz:top-0 oz:right-0"
+            >
+              <slot name="top-right" />
+            </div>
+            <div
+              v-if="resizable"
+              class="vm--resize-handle"
+              aria-hidden="true"
+              @pointerdown.stop="startResize"
+            />
+          </DialogContent>
+        </Transition>
+      </div>
+    </DialogRoot>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import { DialogContent, DialogRoot, DialogTitle } from 'reka-ui'
+import {
+  computed,
+  getCurrentInstance,
+  inject,
+  onBeforeUnmount,
+  provide,
+  ref,
+  useAttrs,
+  watch,
+  watchEffect,
+} from 'vue'
+import { registerNamedModal } from './modalService'
+import {
+  closeOverlayLayer,
+  createOverlayLayer,
+  isTopOverlayLayer,
+  openOverlayLayer,
+  overlayParent,
+} from './overlayLayers'
+
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(
+  defineProps<{
+    name: string
+    show?: boolean
+    width?: string | number
+    height?: string | number
+    minWidth?: string | number
+    minHeight?: string | number
+    maxWidth?: string | number
+    maxHeight?: string | number
+    shiftX?: number
+    shiftY?: number
+    draggable?: boolean | string
+    resizable?: boolean
+    adaptive?: boolean
+    scrollable?: boolean
+    focusTrap?: boolean
+    reset?: boolean
+    clickToClose?: boolean
+    transition?: string
+    overlayTransition?: string
+    overlayBlurEnabled?: boolean
+    label?: string
+    classes?: string | string[] | Record<string, boolean>
+    styles?: string | Record<string, string | number>
+  }>(),
+  {
+    show: undefined,
+    width: 600,
+    height: 300,
+    shiftX: 0.5,
+    shiftY: 0.5,
+    clickToClose: true,
+    overlayBlurEnabled: true,
+    label: 'Dialog',
+  },
+)
+interface ModalEvent {
+  name: string
+  cancel: () => void
+}
+const emit = defineEmits<{
+  'before-open': [event: ModalEvent]
+  'before-close': [event: ModalEvent]
+  opened: []
+  closed: []
+}>()
+
+const attrs = useAttrs()
+const instance = getCurrentInstance()
+const ownerScope = instance?.vnode.scopeId ?? instance?.parent?.vnode.scopeId
+const scopeAttribute = ownerScope ? { [ownerScope]: '' } : {}
+const container = ref<HTMLElement | null>(null)
+const layer = createOverlayLayer(inject(overlayParent, undefined))
+provide(overlayParent, layer)
+const zIndex = ref(0)
+const localOpen = ref(false)
+const present = ref(false)
+const open = computed(() => props.show ?? localOpen.value)
+const frame = ref<{ x: number; y: number; width?: number; height?: number }>({
+  x: 0,
+  y: 0,
+})
+
+const cssLength = (value?: string | number) =>
+  typeof value === 'number' ? `${value}px` : value
+const surfaceStyle = computed(() => ({
+  width: cssLength(frame.value.width ?? props.width),
+  height: cssLength(frame.value.height ?? props.height),
+  minWidth: cssLength(props.minWidth),
+  minHeight: cssLength(props.minHeight),
+  maxWidth: cssLength(props.maxWidth) ?? (props.adaptive ? '100%' : undefined),
+  maxHeight:
+    cssLength(props.maxHeight) ?? (props.adaptive ? '100%' : undefined),
+  left: `clamp(0px, calc(${props.shiftX * 100}% + ${frame.value.x}px), 100%)`,
+  top: `clamp(0px, calc(${props.shiftY * 100}% + ${frame.value.y}px), 100%)`,
+  translate: `${-props.shiftX * 100}% ${-props.shiftY * 100}%`,
+  overflow: props.scrollable ? 'auto' : undefined,
+}))
+
+function transitionAllowed(event: 'before-open' | 'before-close'): boolean {
+  let allowed = true
+  const payload = {
+    name: props.name,
+    cancel: () => {
+      allowed = false
+    },
+  }
+  if (event === 'before-open') emit('before-open', payload)
+  else emit('before-close', payload)
+  return allowed
+}
+
+function setVisible(visible: boolean) {
+  if (open.value === visible) return
+  if (!transitionAllowed(visible ? 'before-open' : 'before-close')) return
+  localOpen.value = visible
+}
+
+function onBackdropClick() {
+  if (props.clickToClose && isTopOverlayLayer(layer)) setVisible(false)
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
+  event.preventDefault()
+  if (isTopOverlayLayer(layer)) setVisible(false)
+}
+
+let stopGesture: (() => void) | undefined
+function capturePointer(
+  event: PointerEvent,
+  apply: (x: number, y: number) => void,
+  dragThreshold = 0,
+) {
+  if (event.button !== 0) return
+  stopGesture?.()
+  const handle = event.currentTarget as HTMLElement
+  const pointerId = event.pointerId
+  let captured = false
+  if (dragThreshold === 0) event.preventDefault()
+
+  function move(next: PointerEvent) {
+    if (next.pointerId !== pointerId) return
+    const dx = next.clientX - event.clientX
+    const dy = next.clientY - event.clientY
+    if (!captured && Math.hypot(dx, dy) < dragThreshold) return
+    if (!captured) {
+      handle.setPointerCapture(pointerId)
+      captured = true
+    }
+    next.preventDefault()
+    apply(dx, dy)
+  }
+
+  function stop(next?: PointerEvent) {
+    if (next && next.pointerId !== pointerId) return
+    document.removeEventListener('pointermove', move)
+    document.removeEventListener('pointerup', stop)
+    document.removeEventListener('pointercancel', stop)
+    if (handle.hasPointerCapture(pointerId))
+      handle.releasePointerCapture(pointerId)
+    stopGesture = undefined
+  }
+
+  document.addEventListener('pointermove', move)
+  document.addEventListener('pointerup', stop)
+  document.addEventListener('pointercancel', stop)
+  stopGesture = stop
+}
+
+function onSurfacePointerDown(event: PointerEvent) {
+  if (!props.draggable || !(event.target instanceof Element)) return
+  if (
+    event.target.closest('button, input, textarea, select, a, [role="button"]')
+  )
+    return
+  if (
+    typeof props.draggable === 'string' &&
+    !event.target.closest(props.draggable)
+  )
+    return
+  const start = frame.value
+  capturePointer(
+    event,
+    (dx, dy) => {
+      frame.value = { ...start, x: start.x + dx, y: start.y + dy }
+    },
+    4,
+  )
+}
+
+function startResize(event: PointerEvent) {
+  const rect = container.value
+    ?.querySelector('.vm--modal')
+    ?.getBoundingClientRect()
+  if (!rect) return
+  capturePointer(event, (dx, dy) => {
+    frame.value = {
+      ...frame.value,
+      width: Math.max(0, rect.width + dx),
+      height: Math.max(0, rect.height + dy),
+    }
+  })
+}
+
+function onClosed() {
+  if (open.value) return
+  present.value = false
+  if (props.reset) frame.value = { x: 0, y: 0 }
+  emit('closed')
+}
+
+watch(
+  () => props.name,
+  (name, _previous, cleanup) => {
+    cleanup(registerNamedModal(name, setVisible))
+  },
+  { immediate: true },
+)
+
+watch(
+  open,
+  (visible) => {
+    if (visible) {
+      present.value = true
+      zIndex.value = openOverlayLayer(layer)
+    } else {
+      closeOverlayLayer(layer)
+      stopGesture?.()
+    }
+  },
+  { immediate: true, flush: 'sync' },
+)
+
+watchEffect(
+  () => {
+    layer.element = open.value ? (container.value ?? undefined) : undefined
+  },
+  { flush: 'post' },
+)
+
+onBeforeUnmount(() => {
+  closeOverlayLayer(layer)
+  stopGesture?.()
+})
+</script>
+
+<style lang="scss">
+.vm--overlay {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.vm--overlay.vm--overlay-no-blur {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.vm--modal {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  border-radius: 0.25rem;
+  background: var(--default-backgroundColor, white);
+  overflow: hidden;
+  color: var(--default-foregroundColor, #222);
+}
+
+.vm--resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  cursor: nwse-resize;
+  width: 1rem;
+  height: 1rem;
+  touch-action: none;
+}
+</style>

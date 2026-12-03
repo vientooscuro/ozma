@@ -132,7 +132,7 @@
 </template>
 
 <script lang="ts">
-import { Vue, Component, Prop } from 'vue-property-decorator'
+import { toNative, Vue, Component, Prop } from 'vue-facing-decorator'
 
 import TabbedModal from '@/components/modal/TabbedModal.vue'
 import Input from '@/components/form/Input.vue'
@@ -145,7 +145,7 @@ import type { UserString } from '@/state/translations'
 import { isUserString } from '@/state/translations'
 
 @Component({ components: { TabbedModal, Input } })
-export default class InputSlot extends Vue {
+export class InputSlot extends Vue {
   @Prop({ validator: isUserString, required: true }) label!: UserString
   // FIXME: remove this and style parent nodes instead.
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
@@ -164,8 +164,8 @@ export default class InputSlot extends Vue {
   @Prop({ type: Boolean, required: false })
   hideRequiredAndDisabledIcons!: boolean
 
-  private isModalOpen = false
-  private focused = false
+  isModalOpen = false
+  focused = false
 
   private created() {
     if (this.modalOnly && this.modal) {
@@ -173,15 +173,15 @@ export default class InputSlot extends Vue {
     }
   }
 
-  private get variantClassName(): string | null {
+  get variantClassName(): string | null {
     return getColorVariantAttributeClassName(this.colorVariantAttribute)
   }
 
-  private get variantVariables(): Record<string, string> | null {
+  get variantVariables(): Record<string, string> | null {
     return getColorVariantAttributeVariables(this.colorVariantAttribute)
   }
 
-  private get labelText(): string {
+  get labelText(): string {
     return this.$ustOrEmpty(this.label)
   }
 
@@ -189,19 +189,19 @@ export default class InputSlot extends Vue {
     return `${this.uid}-input`
   }
 
-  private onModalOpen() {}
+  onModalOpen() {}
 
-  private onModalClose() {
+  onModalClose() {
     this.isModalOpen = false
     this.$emit('close-modal-input')
   }
 
-  private onModalFocus() {
+  onModalFocus() {
     this.focused = true
     this.$emit('focus')
   }
 
-  private onNonmodalFocus() {
+  onNonmodalFocus() {
     this.focused = true
     if (this.modal) {
       this.isModalOpen = true
@@ -209,15 +209,17 @@ export default class InputSlot extends Vue {
     this.$emit('focus')
   }
 
-  private onBlur() {
+  onBlur() {
     this.focused = false
     this.$emit('blur')
   }
 
-  private closeModal() {
+  closeModal() {
     this.isModalOpen = false
   }
 }
+
+export default toNative(InputSlot)
 </script>
 
 <style lang="scss" scoped>
@@ -259,10 +261,10 @@ export default class InputSlot extends Vue {
   top: -0.5rem;
   z-index: 40;
   margin: 0 -0.9375rem -1em 0.5625rem;
-  width: fit-content;
   border-radius: 0.5rem;
   background-color: var(--default-backgroundColor);
   padding: 0 0.25rem;
+  width: fit-content;
   pointer-events: none;
   color: var(--default-foregroundDarkerColor);
   font-size: 0.875rem;

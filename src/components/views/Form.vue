@@ -60,7 +60,10 @@
       <div v-if="showPagination" class="pagination-wrapper">
         <div class="pagination">
           <b-spinner
-            v-if="uv.extra.lazyLoad.pagination.loading"
+            v-if="
+              uv.extra.lazyLoad.type === 'pagination' &&
+              uv.extra.lazyLoad.pagination.loading
+            "
             class="mr-1"
             small
             label="Next page is loading"
@@ -92,9 +95,7 @@
         :level="level"
         :is-top-level="isTopLevel"
         :show-delete="useDeleteAction.type === 'show'"
-        @update="
-          updateValue({ ...firstRow.ref, column: arguments[0] }, arguments[1])
-        "
+        @update="updateFirstRow"
         @delete="confirmDelete(firstRow.ref)"
         @goto="$emit('goto', $event)"
       />
@@ -110,36 +111,34 @@
         :is-top-level="isTopLevel"
         :show-delete="useDeleteAction.type === 'show'"
         @update="
-          updateValue(
-            { type: 'added', id: rowId, column: arguments[0] },
-            arguments[1],
-          )
+          (column: number, value: unknown) =>
+            updateValue({ type: 'added', id: rowId, column }, value)
         "
         @delete="confirmDelete({ type: 'added', id: rowId })"
         @goto="$emit('goto', $event)"
       />
-      <FormEntry
-        v-for="rowI in shownRowPositions"
-        :key="rowI"
-        :class="shownRowPositions.length > 1 ? 'border-bottom p-3' : ''"
-        :uv="uv"
-        :blocks="gridBlocks"
-        :row="uv.rows[rowI]"
-        :scope="scope"
-        :level="level"
-        :is-top-level="isTopLevel"
-        :selection-mode="selectionMode"
-        :show-delete="useDeleteAction.type === 'show'"
-        @update="
-          updateValue(
-            { type: 'existing', position: rowI, column: arguments[0] },
-            arguments[1],
-          )
-        "
-        @delete="confirmDelete({ type: 'existing', position: rowI })"
-        @goto="$emit('goto', $event)"
-        @select="$emit('select', $event)"
-      />
+      <template v-if="uv.rows">
+        <FormEntry
+          v-for="rowI in shownRowPositions"
+          :key="rowI"
+          :class="shownRowPositions.length > 1 ? 'border-bottom p-3' : ''"
+          :uv="uv"
+          :blocks="gridBlocks"
+          :row="uv.rows[rowI]"
+          :scope="scope"
+          :level="level"
+          :is-top-level="isTopLevel"
+          :selection-mode="selectionMode"
+          :show-delete="useDeleteAction.type === 'show'"
+          @update="
+            (column: number, value: unknown) =>
+              updateValue({ type: 'existing', position: rowI, column }, value)
+          "
+          @delete="confirmDelete({ type: 'existing', position: rowI })"
+          @goto="$emit('goto', $event)"
+          @select="$emit('select', $event)"
+        />
+      </template>
 
       <infinite-loading
         v-if="useInfiniteScrolling"
@@ -162,11 +161,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Watch } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
+import { toNative, Component, Watch } from 'vue-facing-decorator'
 import { IResultColumnInfo, ValueType } from '@ozma-io/ozmadb-js/client'
-import { namespace } from 'vuex-class'
-import InfiniteLoading, { StateChanger } from 'vue-infinite-loading'
+import { namespace } from '@/state/decorators'
+import InfiniteLoading, {
+  type StateChanger,
+} from '@/components/common/InfiniteLoading.vue'
 
 import { tryDicts, mapMaybe } from '@/utils'
 import {
@@ -287,18 +287,20 @@ const settings = namespace('settings')
     InfiniteLoading,
   },
 })
-export default class UserViewForm extends mixins<
-  BaseUserView<IFormValueExtra, IFormRowExtra, IFormViewExtra>
->(BaseUserView) {
+export class UserViewForm extends BaseUserView<
+  IFormValueExtra,
+  IFormRowExtra,
+  IFormViewExtra
+> {
   @query.State('current') query!: ICurrentQueryHistory | null
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
   private deletedOne = false
-  private toBeDeletedRef: RowRef | null = null
+  toBeDeletedRef: RowRef | null = null
 
   private autoscrollTimer: number | null = null
   private autoscrollForward = true
 
-  private get showPagination() {
+  get showPagination() {
     return (
       this.uv.extra.lazyLoad.type === 'pagination' &&
       this.uv.rowLoadState.fetchedRowCount >=
@@ -306,7 +308,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get useInfiniteScrolling() {
+  get useInfiniteScrolling() {
     return (
       this.uv.extra.lazyLoad.type === 'infinite_scroll' &&
       (!this.uv.rowLoadState.complete ||
@@ -315,7 +317,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get nextPageButton(): Button | null {
+  get nextPageButton(): Button | null {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return null
 
     return {
@@ -330,7 +332,7 @@ export default class UserViewForm extends mixins<
     }
   }
 
-  private get prevPageButton(): Button | null {
+  get prevPageButton(): Button | null {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return null
 
     return {
@@ -342,7 +344,7 @@ export default class UserViewForm extends mixins<
     }
   }
 
-  private get firstPageButton(): Button | null {
+  get firstPageButton(): Button | null {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return null
     return {
       type: 'callback',
@@ -392,7 +394,7 @@ export default class UserViewForm extends mixins<
     } else {
       pagination.loading = true
       this.$emit('load-entries', requiredRowNumber, () => {
-        this.$nextTick(() => {
+        void this.$nextTick(() => {
           if (requiredRowNumber <= this.uv.rowLoadState.fetchedRowCount) {
             pagination.currentPage = page
           } else {
@@ -425,20 +427,14 @@ export default class UserViewForm extends mixins<
       knownPages !== null
         ? knownPages
         : isComplete
-          ? Math.max(
-              Math.ceil(fetchedRowCount / pagination.perPage),
-              0,
-            )
+          ? Math.max(Math.ceil(fetchedRowCount / pagination.perPage), 0)
           : null
     const hasKnownPages = effectivePages !== null
     const lastPageIndex =
       hasKnownPages && effectivePages! > 0 ? effectivePages! - 1 : 0
     const canStepForward =
-      !isComplete ||
-      !hasKnownPages ||
-      pagination.currentPage < lastPageIndex
-    const hasMultiplePages =
-      hasKnownPages && effectivePages! > 1
+      !isComplete || !hasKnownPages || pagination.currentPage < lastPageIndex
+    const hasMultiplePages = hasKnownPages && effectivePages! > 1
     const hasLastPage = hasKnownPages && effectivePages! > 0
 
     switch (pagination.autoscrollDirection) {
@@ -485,7 +481,6 @@ export default class UserViewForm extends mixins<
     }
   }
 
-
   private setupAutoscroll() {
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
@@ -502,7 +497,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get currentVisualPage() {
+  get currentVisualPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return '0'
 
     return String((this.uv.extra.lazyLoad.pagination?.currentPage ?? 0) + 1)
@@ -548,7 +543,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get pagesCount(): number | null {
+  get pagesCount(): number | null {
     if (
       this.uv.extra.lazyLoad.type !== 'pagination' ||
       !this.uv.rowLoadState.complete
@@ -561,7 +556,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private infiniteHandler(ev: StateChanger) {
+  infiniteHandler(ev: StateChanger) {
     if (this.uv.extra.lazyLoad.type !== 'infinite_scroll') return
 
     this.uv.extra.lazyLoad.infiniteScroll.shownRowsLength += showStep
@@ -620,6 +615,14 @@ export default class UserViewForm extends mixins<
     } else {
       return null
     }
+  }
+
+  updateFirstRow(column: number, value: unknown) {
+    const firstRow = this.firstRow
+    if (firstRow) {
+      return this.updateValue({ ...firstRow.ref, column }, value)
+    }
+    return undefined
   }
 
   // Because we treat the first added row specially we use only second+ new rows here.
@@ -738,12 +741,14 @@ export default class UserViewForm extends mixins<
       const block = Math.max(0, Math.min(blockNumber, collectors.length - 1))
 
       const subBlockAttr = getColumnAttr('form_sub_block')
-      const subBlockNumber = subBlockAttr !== undefined && subBlockAttr !== null
-        ? Number(subBlockAttr)
-        : undefined
-      const subBlock = subBlockNumber !== undefined && !Number.isNaN(subBlockNumber)
-        ? subBlockNumber
-        : undefined
+      const subBlockNumber =
+        subBlockAttr !== undefined && subBlockAttr !== null
+          ? Number(subBlockAttr)
+          : undefined
+      const subBlock =
+        subBlockNumber !== undefined && !Number.isNaN(subBlockNumber)
+          ? subBlockNumber
+          : undefined
       if (subBlock !== undefined) {
         collectors[block].hasSubBlocks = true
       }
@@ -814,11 +819,18 @@ export default class UserViewForm extends mixins<
 
     // Parse sub_block_titles: { "0": { "0": "Title", "1": "Title2" }, ... }
     const subBlockTitlesAttr = viewAttrs['sub_block_titles']
-    const getSubBlockTitle = (blockIdx: number, subBlockIdx: number): string | undefined => {
+    const getSubBlockTitle = (
+      blockIdx: number,
+      subBlockIdx: number,
+    ): string | undefined => {
       if (subBlockTitlesAttr && typeof subBlockTitlesAttr === 'object') {
-        const blockTitles = (subBlockTitlesAttr as Record<string, any>)[String(blockIdx)]
+        const blockTitles = (subBlockTitlesAttr as Record<string, any>)[
+          String(blockIdx)
+        ]
         if (blockTitles && typeof blockTitles === 'object') {
-          const title = (blockTitles as Record<string, any>)[String(subBlockIdx)]
+          const title = (blockTitles as Record<string, any>)[
+            String(subBlockIdx)
+          ]
           return typeof title === 'string' ? title : undefined
         }
       }
@@ -827,12 +839,19 @@ export default class UserViewForm extends mixins<
 
     // Parse sub_block_colors: { "0": { "0": "#e74c3c", "1": "#3498db" }, ... }
     const subBlockColorsAttr = viewAttrs['sub_block_colors']
-    const getSubBlockColor = (blockIdx: number, subBlockIdx: number): string | undefined => {
+    const getSubBlockColor = (
+      blockIdx: number,
+      subBlockIdx: number,
+    ): string | undefined => {
       if (this.formSubBlockMonochromeEnabled) return undefined
       if (subBlockColorsAttr && typeof subBlockColorsAttr === 'object') {
-        const blockColors = (subBlockColorsAttr as Record<string, any>)[String(blockIdx)]
+        const blockColors = (subBlockColorsAttr as Record<string, any>)[
+          String(blockIdx)
+        ]
         if (blockColors && typeof blockColors === 'object') {
-          const color = (blockColors as Record<string, any>)[String(subBlockIdx)]
+          const color = (blockColors as Record<string, any>)[
+            String(subBlockIdx)
+          ]
           return typeof color === 'string' ? color : undefined
         }
       }
@@ -870,7 +889,10 @@ export default class UserViewForm extends mixins<
             subBlocks.push({
               hasCard: currentKey >= 0,
               title: currentKey >= 0 ? currentTitle : undefined,
-              color: currentKey >= 0 ? getSubBlockColor(blockIdx, currentKey) : undefined,
+              color:
+                currentKey >= 0
+                  ? getSubBlockColor(blockIdx, currentKey)
+                  : undefined,
               content: currentElements,
             })
           }
@@ -884,7 +906,10 @@ export default class UserViewForm extends mixins<
         subBlocks.push({
           hasCard: currentKey >= 0,
           title: currentKey >= 0 ? currentTitle : undefined,
-          color: currentKey >= 0 ? getSubBlockColor(blockIdx, currentKey) : undefined,
+          color:
+            currentKey >= 0
+              ? getSubBlockColor(blockIdx, currentKey)
+              : undefined,
           content: currentElements,
         })
       }
@@ -978,12 +1003,12 @@ export default class UserViewForm extends mixins<
     return buttons
   }
 
-  private confirmDelete(ref: RowRef) {
+  confirmDelete(ref: RowRef) {
     this.toBeDeletedRef = ref
     this.$bvModal.show(this.$id('confirmDelete'))
   }
 
-  private deleteRowAndSignal() {
+  deleteRowAndSignal() {
     this.deleteRow(this.toBeDeletedRef!)
     this.deletedOne = true
   }
@@ -1049,7 +1074,7 @@ export default class UserViewForm extends mixins<
     this.setupAutoscroll()
   }
 
-  protected beforeDestroy() {
+  protected beforeUnmount() {
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
     }
@@ -1090,7 +1115,7 @@ export default class UserViewForm extends mixins<
     )
   }
 
-  private get uiAnimationsEnabled(): boolean {
+  get uiAnimationsEnabled(): boolean {
     return this.$store.state.settings.current.getEntry(
       'ui_animations_enabled',
       Boolean,
@@ -1114,18 +1139,20 @@ export default class UserViewForm extends mixins<
     )
   }
 }
+
+export default toNative(UserViewForm)
 </script>
 
 <style lang="scss" scoped>
 .view-form {
+  transform-origin: center top;
+  animation: form-screen-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1);
   background-color: var(--userview-background-color);
   /* Don't use `height: 100%` here! It breaks table lazy-loading */
   padding: 1.875rem 2.25rem !important;
   overflow-x: hidden;
   overflow-y: auto;
   color: var(--form-foregroundColor);
-  animation: form-screen-enter 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: center top;
 
   @include mobile {
     padding: 1rem !important;
@@ -1140,16 +1167,16 @@ export default class UserViewForm extends mixins<
   }
 
   &.contains-only-one-iframe {
-    padding: 0 !important;
     flex: 1;
-    min-height: 0;
+    padding: 0 !important;
     height: 100%;
+    min-height: 0;
     overflow: hidden;
 
     ::v-deep .first_level_grid_block,
     ::v-deep .first_level_grid_block > .row,
     ::v-deep .first_level_grid_block > .row > .col,
-    ::v-deep .first_level_grid_block > .row > [class*="col-"],
+    ::v-deep .first_level_grid_block > .row > [class*='col-'],
     ::v-deep .element-block,
     ::v-deep .element-block > div,
     ::v-deep .element-block > div > span,
@@ -1158,8 +1185,8 @@ export default class UserViewForm extends mixins<
     ::v-deep .input_container,
     ::v-deep .input-slot,
     ::v-deep .iframe-container {
-      height: 100%;
       margin-bottom: 0 !important;
+      height: 100%;
     }
 
     ::v-deep .border-label {
@@ -1172,7 +1199,7 @@ export default class UserViewForm extends mixins<
     ::v-deep .no-gutters,
     ::v-deep .no-gutters > .col,
     ::v-deep .form_container > .row,
-    ::v-deep .form_container > .row > [class*="col-"] {
+    ::v-deep .form_container > .row > [class*='col-'] {
       height: 100%;
     }
   }

@@ -118,6 +118,7 @@
     :disabled="!show"
     :force-show="show"
     @document-click="show = false"
+    @escape="show = false"
   >
     <div class="popper">
       <div class="profile-block">
@@ -133,29 +134,29 @@
       </div>
       <ButtonList :buttons="buttons" @goto="$emit('goto', $event)" />
     </div>
-    <!-- eslint-disable vue/no-deprecated-slot-attribute -->
-    <button
-      slot="reference"
-      type="button"
-      class="material-button rounded-circle clear-option-button"
-      :style="{ padding: 0 }"
-      @click.capture="show = !show"
-    >
-      <Avatar round :username="username" />
-    </button>
+    <template #reference>
+      <button
+        type="button"
+        class="material-button rounded-circle clear-option-button"
+        :style="{ padding: 0 }"
+        @click.capture="show = !show"
+      >
+        <Avatar round :username="username" />
+      </button>
+    </template>
   </popper>
 </template>
 
 <script lang="ts">
-import { namespace } from 'vuex-class'
-import { Component, Vue } from 'vue-property-decorator'
+import { toNative, Component, Vue } from 'vue-facing-decorator'
+import { namespace } from '@/state/decorators'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import * as Api from '@/api'
 import { Button } from '@/components/buttons/buttons'
 import { defaultVariantAttribute, IThemeRef } from '@/utils_colors'
 import { CurrentAuth, getAuthedLink, INoAuth } from '@/state/auth'
-import { eventBus } from '@/main'
+import { eventBus } from '@/eventBus'
 import { CurrentSettings, DisplayMode } from '@/state/settings'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import Avatar from '@/components/Avatar.vue'
@@ -164,7 +165,7 @@ const auth = namespace('auth')
 const settings = namespace('settings')
 
 @Component({ components: { ButtonList, Popper, Avatar } })
-export default class AppHeader extends Vue {
+export class AppHeader extends Vue {
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @settings.State('current') currentSettings!: CurrentSettings
   @settings.Action('setCurrentTheme') setCurrentTheme!: (
@@ -182,19 +183,19 @@ export default class AppHeader extends Vue {
   @auth.Action('logout') logout!: () => Promise<void>
   @auth.Action('login') login!: () => Promise<void>
 
-  private show = false
+  show = false
 
-  private get username() {
+  get username() {
     const currentAuth = this.currentAuth as CurrentAuth | null
     return currentAuth?.username ?? currentAuth?.email ?? null
   }
 
-  private get userEmail() {
+  get userEmail() {
     const currentAuth = this.currentAuth as CurrentAuth | null
     return currentAuth?.email ?? null
   }
 
-  private get showUsername() {
+  get showUsername() {
     return this.userEmail !== this.username
   }
 
@@ -303,7 +304,11 @@ export default class AppHeader extends Vue {
   }
 
   private get formSubBlockMonochromeEnabled(): boolean {
-    return this.currentSettings.getEntry('form_sub_block_monochrome', Boolean, false)
+    return this.currentSettings.getEntry(
+      'form_sub_block_monochrome',
+      Boolean,
+      false,
+    )
   }
 
   private toggleFormSubBlockMonochrome() {
@@ -313,12 +318,14 @@ export default class AppHeader extends Vue {
 
   private get formSubBlockMonochromeCaption(): string {
     const stateText = this.$t(
-      this.formSubBlockMonochromeEnabled ? 'form_sub_block_monochrome_on' : 'form_sub_block_monochrome_off',
+      this.formSubBlockMonochromeEnabled
+        ? 'form_sub_block_monochrome_on'
+        : 'form_sub_block_monochrome_off',
     ).toString()
     return `${this.$t('form_sub_block_monochrome')}: ${stateText}`
   }
 
-  private get buttons() {
+  get buttons() {
     const buttons: Button[] = []
 
     if (this.currentAuth?.refreshToken) {
@@ -416,7 +423,11 @@ export default class AppHeader extends Vue {
           caption: this.$t('documentation').toString(),
           variant: defaultVariantAttribute,
           type: 'link',
-          link: { type: 'href', href: 'https://ozma.vientooscuro.ru', target: 'blank' },
+          link: {
+            type: 'href',
+            href: 'https://ozma.vientooscuro.ru',
+            target: 'blank',
+          },
         })
 
         buttons.push({
@@ -482,6 +493,8 @@ export default class AppHeader extends Vue {
     return buttons
   }
 }
+
+export default toNative(AppHeader)
 </script>
 
 <style lang="scss" scoped>

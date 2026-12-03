@@ -188,7 +188,7 @@
           v-else-if="inputType.name === 'check'"
           ref="control"
           type="checkbox"
-          :value="value"
+          :checked="value === true"
           :autofocus="autofocus || iSlot.autofocus"
           :class="[
             'form-control-panel_checkbox',
@@ -196,7 +196,7 @@
           ]"
           :disabled="isDisabled"
           :required="!isNullable"
-          @input="updateValue($event.target.value)"
+          @input="updateCheckbox"
           @focus="iSlot.onFocus"
           @blur="iSlot.onBlur"
         />
@@ -219,9 +219,9 @@
         />
         <IframeControl
           v-else-if="inputType.name === 'iframe'"
-          :iframe-ref="inputType.ref"
-          :src="inputType.src"
-          :srcdoc="inputType.srcdoc"
+          :iframe-ref="'ref' in inputType ? inputType.ref : undefined"
+          :src="'src' in inputType ? inputType.src : undefined"
+          :srcdoc="'srcdoc' in inputType ? inputType.srcdoc : undefined"
           :value="value"
           :height="customHeight"
           @update:value="updateValue($event)"
@@ -242,7 +242,7 @@
           :label="usedCaption"
           :select-views="inputType.selectViews"
           :height="customHeight"
-          :reference-entity="fieldType.entity"
+          :reference-entity="inputType.entity"
           :options-view="inputType.optionsView"
           :link-attr="inputType.linkAttr"
           :home-schema="homeSchema"
@@ -255,7 +255,6 @@
           :compact-mode="compactMode"
           :option-color-variant-attribute="optionColorVariantAttribute"
           :option-variant-mapping="attributeMappings['option_variant']"
-          @update:actions="actions = $event"
           @update:buttons="buttons = $event"
           @popup-opened="iSlot.onFocus"
           @popup-closed="iSlot.onBlur"
@@ -309,7 +308,10 @@
       <div
         v-if="inputType.name === 'user_view'"
         ref="nestedBox"
-        :style="{ backgroundColor: cellColor, height: `${customHeight}px` }"
+        :style="{
+          backgroundColor: cellColor ?? undefined,
+          height: `${customHeight}px`,
+        }"
       >
         <NestedUserView
           ref="control"
@@ -335,7 +337,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop, Watch } from 'vue-property-decorator'
+import { defineAsyncComponent } from 'vue'
+import { toNative, Component, Vue, Prop, Watch } from 'vue-facing-decorator'
 import type {
   AttributesMap,
   FieldType,
@@ -344,9 +347,10 @@ import type {
   ValueType,
 } from '@ozma-io/ozmadb-js/client'
 import { z } from 'zod'
-import { namespace } from 'vuex-class'
-
 import { IEntityRef } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
+
+import { eventBus } from '@/eventBus'
 import { getFieldAttributes } from '@/field_attributes'
 import { valueIsNull, valueToText } from '@/values'
 import { IQuery, attrToQuerySelf, attrObjectToQuery } from '@/state/query'
@@ -439,6 +443,7 @@ interface IArrayReferenceFieldType {
 
 interface IReferenceType {
   name: 'reference'
+  entity: IEntityRef
   optionsView: IQuery | null
   linkAttr?: unknown
   selectViews: IReferenceSelectAction[]
@@ -546,76 +551,73 @@ export const entityRefSchema = z.object({
 type IEntityRefSchema = z.infer<typeof entityRefSchema>
 
 @Component({
-  // Looks ugly and wordy, but due to `import` this can not be generated.
-  // `as any` due to weird typing, see https://github.com/vuejs/vue-class-component/issues/323
   components: {
-    CodeEditor: () => ({
-      component: import('@/components/editors/CodeEditor.vue') as any,
-      loading: FormInputPlaceholder,
+    CodeEditor: defineAsyncComponent({
+      loader: () => import('@/components/editors/CodeEditor.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    MarkdownEditor: () => ({
-      component: import('@/components/editors/MarkdownEditor.vue') as any,
-      loading: FormInputPlaceholder,
+    MarkdownEditor: defineAsyncComponent({
+      loader: () => import('@/components/editors/MarkdownEditor.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    ValueSelect: () => ({
-      component: import('@/components/ValueSelect.vue') as any,
-      loading: FormInputPlaceholder,
+    ValueSelect: defineAsyncComponent({
+      loader: () => import('@/components/ValueSelect.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    ArrayReferenceField: () => ({
-      component: import('@/components/ArrayReferenceField.vue') as any,
-      loading: FormInputPlaceholder,
+    ArrayReferenceField: defineAsyncComponent({
+      loader: () => import('@/components/ArrayReferenceField.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    Calendar: () => ({
-      component: import('@/components/Calendar.vue') as any,
-      loading: FormInputPlaceholder,
+    Calendar: defineAsyncComponent({
+      loader: () => import('@/components/Calendar.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    ReferenceField: () => ({
-      component: import('@/components/ReferenceField.vue') as any,
-      loading: FormInputPlaceholder,
+    ReferenceField: defineAsyncComponent({
+      loader: () => import('@/components/ReferenceField.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    InputSlot: () => ({
-      component: import('@/components/form/InputSlot.vue') as any,
-      // InputSlot require different placeholder, otherwise it looks bad, but I don't want to clutter it.
+    InputSlot: defineAsyncComponent(
+      () => import('@/components/form/InputSlot.vue'),
+    ),
+    Input: defineAsyncComponent({
+      loader: () => import('@/components/form/Input.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    Input: () => ({
-      component: import('@/components/form/Input.vue') as any,
-      loading: FormInputPlaceholder,
+    Textarea: defineAsyncComponent({
+      loader: () => import('@/components/form/Textarea.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    Textarea: () => ({
-      component: import('@/components/form/Textarea.vue') as any,
-      loading: FormInputPlaceholder,
+    NestedUserView: defineAsyncComponent({
+      loader: () => import('@/components/NestedUserView.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    NestedUserView: () => ({
-      component: import('@/components/NestedUserView.vue') as any,
-      loading: FormInputPlaceholder,
+    HeaderPanel: defineAsyncComponent({
+      loader: () => import('@/components/panels/HeaderPanel.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    HeaderPanel: () => ({
-      component: import('@/components/panels/HeaderPanel.vue') as any,
-      loading: FormInputPlaceholder,
+    QRCode: defineAsyncComponent({
+      loader: () => import('@/components/qrcode/QRCode.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    QRCode: () => ({
-      component: import('@/components/qrcode/QRCode.vue') as any,
-      loading: FormInputPlaceholder,
+    BarCode: defineAsyncComponent({
+      loader: () => import('@/components/barcode/BarCode.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    BarCode: () => ({
-      component: import('@/components/barcode/BarCode.vue') as any,
-      loading: FormInputPlaceholder,
+    BarCodePrint: defineAsyncComponent({
+      loader: () => import('@/components/barcode/BarCodePrint.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    BarCodePrint: () => ({
-      component: import('@/components/barcode/BarCodePrint.vue') as any,
-      loading: FormInputPlaceholder,
+    IframeControl: defineAsyncComponent({
+      loader: () => import('@/components/IframeControl.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
-    IframeControl: () => ({
-      component: import('@/components/IframeControl.vue') as any,
-      loading: FormInputPlaceholder,
-    }),
-    Errorbox: () => ({
-      component: import('@/components/Errorbox.vue') as any,
-      loading: FormInputPlaceholder,
+    Errorbox: defineAsyncComponent({
+      loader: () => import('@/components/Errorbox.vue'),
+      loadingComponent: FormInputPlaceholder,
     }),
   },
 })
-export default class FormControl extends Vue {
+export class FormControl extends Vue {
   @staging.Action('addAutoSaveLock')
   addAutoSaveLock!: () => Promise<AutoSaveLock>
   @staging.Action('removeAutoSaveLock') removeAutoSaveLock!: (
@@ -648,11 +650,11 @@ export default class FormControl extends Vue {
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
   @Prop({ type: Boolean, default: false }) forceModalOnMobile!: boolean
 
-  private buttons: Button[] = []
-  private filterString = ''
-  private title: UserString | null = null
-  private enableFilter = false
-  private isUserViewLoading = false
+  buttons: Button[] = []
+  filterString = ''
+  title: UserString | null = null
+  enableFilter = false
+  isUserViewLoading = false
   // Height of the nested view's header panel, exposed to CSS so that the
   // table's sticky column headers can pin right below it.
   private nestedHeaderHeight: number | null = null
@@ -660,7 +662,7 @@ export default class FormControl extends Vue {
   private observedHeaderPanel: HTMLElement | null = null
   // A view with `control_height` that fits its box has nothing to scroll in
   // it, so it pins its headers to the page like any full-width view.
-  private nestedContentFits = false
+  nestedContentFits = false
   private nestedBoxResizeObserver: ResizeObserver | null = null
   private observedNestedBoxTargets: HTMLElement[] = []
 
@@ -671,8 +673,8 @@ export default class FormControl extends Vue {
   }
   private autoSaveLock: AutoSaveLock | null = null
 
-  private argumentEditorProps: IArgumentEditorProps | null = null
-  private sortEditorProps: ISortEditorProps | null = null
+  argumentEditorProps: IArgumentEditorProps | null = null
+  sortEditorProps: ISortEditorProps | null = null
   private enumFallbackVariantByValue: Record<string, unknown> = {}
   private enumFallbackVariantDefault: unknown = undefined
 
@@ -828,7 +830,7 @@ export default class FormControl extends Vue {
     else return null
   }
 
-  private get colorVariantAttribute(): ColorVariantAttribute {
+  get colorVariantAttribute(): ColorVariantAttribute {
     if (this.attributes['cell_variant']) {
       return colorVariantFromAttribute(this.attributes['cell_variant'])
     } else if (this.cellColor) {
@@ -838,7 +840,7 @@ export default class FormControl extends Vue {
     }
   }
 
-  private get optionColorVariantAttribute(): ColorVariantAttribute {
+  get optionColorVariantAttribute(): ColorVariantAttribute {
     // If `option_variant` has a bound mapping, per-option colors are provided
     // through `options[].colorVariant`. Using mapped `attributes['option_variant']`
     // here would apply current value color to all options in dropdown.
@@ -947,7 +949,10 @@ export default class FormControl extends Vue {
         this.enumFallbackVariantByValue[x] ??
         this.enumFallbackVariantDefault ??
         variantMapping?.default
-      const colorVariant = rawVariant !== undefined ? colorVariantFromAttribute(rawVariant) : undefined
+      const colorVariant =
+        rawVariant !== undefined
+          ? colorVariantFromAttribute(rawVariant)
+          : undefined
       return { label, value: x, colorVariant }
     })
   }
@@ -1080,6 +1085,7 @@ export default class FormControl extends Vue {
 
           const refEntry: IReferenceType = {
             name: 'reference',
+            entity: this.fieldType.entity,
             optionsView,
             selectViews: [],
           }
@@ -1243,8 +1249,8 @@ export default class FormControl extends Vue {
   private watchInputType(newName: string, oldName: string) {
     // These state values are essentially "backward props", that is, are supposed to be set by child components
     // via `update:` events. This creates a problem: when do we clean these state values? For example, when
-    // switched from "user_view" to "text" component type, we can't expect `update:actions` event that will
-    // clear `actions`, as the new component is not aware of actions at all.
+    // changing from "user_view" to "text", the new component does not emit `update:buttons`
+    // to clear the buttons supplied by the previous one.
     //
     // To address this, we assume that every single component is capable of correctly reacting to update of its props
     // and issues `update:` events as needed. Therefore we only need to focus on switches between components.
@@ -1310,12 +1316,15 @@ export default class FormControl extends Vue {
     this.nestedContentFits =
       box !== null &&
       ![box, wrapper, overlay].some(
-        (el) => el instanceof HTMLElement && el.scrollHeight - el.clientHeight > 1,
+        (el) =>
+          el instanceof HTMLElement && el.scrollHeight - el.clientHeight > 1,
       )
   }
 
   private observeHeaderPanelHeight() {
-    const panel = (this.$refs['headerPanel'] as Vue | undefined)?.$el
+    const panel = (
+      this.$refs['headerPanel'] as InstanceType<typeof Vue> | undefined
+    )?.$el
     const target = panel instanceof HTMLElement ? panel : null
     if (target === this.observedHeaderPanel) return
 
@@ -1336,7 +1345,13 @@ export default class FormControl extends Vue {
     this.headerPanelResizeObserver.observe(target)
   }
 
-  private updateValue(newValue: unknown) {
+  updateCheckbox(event: Event) {
+    if (event.currentTarget instanceof HTMLInputElement) {
+      this.updateValue(event.currentTarget.checked)
+    }
+  }
+
+  updateValue(newValue: unknown) {
     if (this.value !== newValue) {
       this.$emit('update', newValue)
     }
@@ -1353,9 +1368,9 @@ export default class FormControl extends Vue {
     this.autoSaveLock = null
   }
 
-  private async onFocus() {
+  async onFocus() {
     if (!this.isCellEdit) {
-      this.$root.$emit('form-input-focused')
+      eventBus.emit('form-input-focused')
     }
 
     if (this.autoSaveLock === null) {
@@ -1366,18 +1381,20 @@ export default class FormControl extends Vue {
     this.$emit('focus')
   }
 
-  private onBlur() {
+  onBlur() {
     this.removeAutoSaveLockFormControl()
     this.$emit('blur')
   }
 
-  protected beforeDestroy() {
+  protected beforeUnmount() {
     this.headerPanelResizeObserver?.disconnect()
     this.nestedBoxResizeObserver?.disconnect()
     this.removeAutoSaveLockFormControl()
     this.$emit('blur')
   }
 }
+
+export default toNative(FormControl)
 </script>
 
 <style lang="scss" scoped>

@@ -22,13 +22,15 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator'
+import { toNative, Component, Prop, Vue } from 'vue-facing-decorator'
 
 @Component
-export default class LoadingIndicator extends Vue {
+export class LoadingIndicator extends Vue {
   @Prop({ type: Boolean, default: false }) nested!: boolean
   @Prop({ type: Boolean, default: false }) wide!: boolean
 }
+
+export default toNative(LoadingIndicator)
 </script>
 
 <style lang="scss" scoped>

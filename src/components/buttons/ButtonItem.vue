@@ -81,7 +81,9 @@
       v-visible="false"
       class="position-fixed"
       type="file"
-      @change="uploadFile($event.target, button.uploadFile)"
+      @change="
+        uploadFile($event.currentTarget as HTMLInputElement, button.uploadFile)
+      "
     />
   </label>
 
@@ -95,8 +97,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
-import type { BvMsgBoxOptions } from 'bootstrap-vue'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import type { BvMsgBoxOptions } from '@/components/ui/bootstrap'
 
 import ButtonView from '@/components/buttons/ButtonView.vue'
 import type { Button, IButtonConfirm } from '@/components/buttons/buttons'
@@ -108,7 +110,7 @@ import { linkHandler } from '@/links'
     ButtonView,
   },
 })
-export default class ButtonItem extends Vue {
+export class ButtonItem extends Vue {
   @Prop({ type: Object, required: true }) button!: Button
   @Prop({ type: Boolean, default: false }) listItem!: boolean
   @Prop({ type: Boolean, default: false }) listItemHasRightMargin!: boolean
@@ -118,7 +120,7 @@ export default class ButtonItem extends Vue {
   // programmatically trigger the input click after confirmation.
   private bypassConfirm = false
 
-  private uploadFile(input: HTMLInputElement, next: (file: File) => void) {
+  uploadFile(input: HTMLInputElement, next: (file: File) => void) {
     const files = input.files as FileList
     next(files[0])
   }
@@ -137,10 +139,8 @@ export default class ButtonItem extends Vue {
       ust(confirm.title) ||
       this.$t('confirm_default_title').toString()
     const opts: BvMsgBoxOptions = {
-      title:
-        ust(confirm.title) || this.$t('confirm_default_title').toString(),
-      okTitle:
-        ust(confirm.okTitle) || this.$t('confirm_default_ok').toString(),
+      title: ust(confirm.title) || this.$t('confirm_default_title').toString(),
+      okTitle: ust(confirm.okTitle) || this.$t('confirm_default_ok').toString(),
       cancelTitle:
         ust(confirm.cancelTitle) ||
         this.$t('confirm_default_cancel').toString(),
@@ -165,11 +165,11 @@ export default class ButtonItem extends Vue {
     }
   }
 
-  private onClickLink() {
+  onClickLink() {
     this.$emit('button-click', this.button)
   }
 
-  private async onClickLinkCapture(event: MouseEvent) {
+  async onClickLinkCapture(event: MouseEvent) {
     if (this.confirmConfig === undefined) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -187,7 +187,7 @@ export default class ButtonItem extends Vue {
     void handlerObj.handler()
   }
 
-  private async onClickLocationCapture(event: MouseEvent) {
+  async onClickLocationCapture(event: MouseEvent) {
     if (this.confirmConfig === undefined) return
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -199,7 +199,7 @@ export default class ButtonItem extends Vue {
     }
   }
 
-  private async onClickUploadLabel(event: MouseEvent) {
+  async onClickUploadLabel(event: MouseEvent) {
     if (this.bypassConfirm) return
     if (this.confirmConfig === undefined) return
     event.preventDefault()
@@ -216,7 +216,7 @@ export default class ButtonItem extends Vue {
     }
   }
 
-  private async onClickCallback() {
+  async onClickCallback() {
     const ok = await this.askConfirm()
     if (!ok) return
 
@@ -227,6 +227,8 @@ export default class ButtonItem extends Vue {
     }
   }
 }
+
+export default toNative(ButtonItem)
 </script>
 
 <style lang="scss" scoped>

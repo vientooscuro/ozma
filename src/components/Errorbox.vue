@@ -8,12 +8,14 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 
 @Component
-export default class Errorbox extends Vue {
+export class Errorbox extends Vue {
   @Prop({ type: String, required: true }) message!: string
 }
+
+export default toNative(Errorbox)
 </script>
 
 <style scoped>

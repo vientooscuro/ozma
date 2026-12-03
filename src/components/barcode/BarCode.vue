@@ -14,28 +14,31 @@
 
 <template>
   <b-form-input
-    v-model="currentCode"
+    :value="currentCode"
     :placeholder="$t('scan')"
+    @input="currentCode = $event"
     @change="onScanned"
   />
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 
-@Component
-export default class BarCode extends Vue {
+@Component({ emits: ['scanned'] })
+export class BarCode extends Vue {
   @Prop({ type: String, default: '' }) content!: string
 
-  private currentCode = ''
+  currentCode = ''
 
   private created() {
     this.currentCode = this.content
   }
 
-  private onScanned(code: string) {
+  onScanned(code: string) {
     this.$emit('scanned', code)
     this.currentCode = ''
   }
 }
+
+export default toNative(BarCode)
 </script>

@@ -34,14 +34,14 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { toNative, Component, Prop, Vue } from 'vue-facing-decorator'
 import type {
   IEntityRef,
   IFieldRef,
   RowId,
   SchemaName,
 } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
 
 import type {
   IReferenceSelectAction,
@@ -62,7 +62,7 @@ const query = namespace('query')
     ReferenceMultiSelect,
   },
 })
-export default class ReferenceField extends Vue {
+export class ReferenceField extends Vue {
   @Prop({ type: Array, default: () => [] })
   selectViews!: IReferenceSelectAction[]
   @Prop({ required: true }) value!: number | null
@@ -84,7 +84,9 @@ export default class ReferenceField extends Vue {
   @Prop({ validator: isOptionalUserString }) label!: UserString | undefined
   @Prop({ type: Boolean, default: false }) compactMode!: boolean
   @Prop({ type: Object }) optionColorVariantAttribute!: ColorVariantAttribute
-  @Prop({ type: Object }) optionVariantMapping!: IConvertedBoundMapping | undefined
+  @Prop({ type: Object }) optionVariantMapping!:
+    | IConvertedBoundMapping
+    | undefined
 
   get referenceValue(): IReferenceValue {
     return {
@@ -117,6 +119,8 @@ export default class ReferenceField extends Vue {
     }
   }
 }
+
+export default toNative(ReferenceField)
 </script>
 
 <style lang="scss" scoped>

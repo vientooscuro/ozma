@@ -54,7 +54,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
+import { toNative, Component, Prop, Vue, Watch } from 'vue-facing-decorator'
 import moment, { Moment } from 'moment'
 
 import DaysInMonth from '@/components/calendar/DaysInMonth.vue'
@@ -65,11 +65,11 @@ type Mode = 'days' | 'months'
 @Component({
   components: { DaysInMonth, MonthsInYear },
 })
-export default class DatePicker extends Vue {
+export class DatePicker extends Vue {
   @Prop({ type: moment, required: true }) value!: Moment
 
-  private startValue: Moment = moment.invalid()
-  private mode: Mode = 'days'
+  startValue: Moment = moment.invalid()
+  mode: Mode = 'days'
 
   created() {
     this.startValue = this.value.isValid() ? this.value : moment.utc()
@@ -88,12 +88,12 @@ export default class DatePicker extends Vue {
     this.startValue = this.shownValue
   }
 
-  private setMonth(month: number) {
+  setMonth(month: number) {
     this.startValue = this.startValue.clone().month(month)
     this.mode = 'days'
   }
 
-  private changeDate(increment: number) {
+  changeDate(increment: number) {
     if (this.mode === 'days') {
       this.startValue = this.startValue.clone().add(increment, 'months')
     } else if (this.mode === 'months') {
@@ -101,6 +101,8 @@ export default class DatePicker extends Vue {
     }
   }
 }
+
+export default toNative(DatePicker)
 </script>
 
 <style lang="scss" scoped>

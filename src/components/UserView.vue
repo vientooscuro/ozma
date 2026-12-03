@@ -98,7 +98,11 @@
     >
       <div>
         {{ businessModeEditViewText }}
-        <a v-if="userIsRoot" href="https://ozma.vientooscuro.ru" target="_blank">
+        <a
+          v-if="userIsRoot"
+          href="https://ozma.vientooscuro.ru"
+          target="_blank"
+        >
           wiki
         </a>
         <br />
@@ -163,7 +167,7 @@
       >
         <transition name="fade-1" mode="out-in">
           <component
-            :is="`UserView${state.componentName}`"
+            :is="state.component"
             ref="userViewRef"
             :key="transitionKey"
             :uv="state.uv"
@@ -207,13 +211,14 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Watch, Vue } from 'vue-property-decorator'
-import { namespace } from 'vuex-class'
+import { defineAsyncComponent, markRaw } from 'vue'
+import { toNative, Component, Prop, Watch, Vue } from 'vue-facing-decorator'
 import {
   AttributesMap,
   IEntityRef,
   IEntriesRequestOpts,
 } from '@ozma-io/ozmadb-js/client'
+import { namespace } from '@/state/decorators'
 
 import {
   RecordSet,
@@ -287,16 +292,6 @@ const types: RecordSet<string> = {
   timeline: null,
 }
 
-const components = Object.fromEntries(
-  Object.keys(types).map((name) => {
-    const pascalName = snakeToPascal(name)
-    return [
-      `UserView${pascalName}`,
-      () => import(`@/components/views/${pascalName}.vue`),
-    ]
-  }),
-)
-
 const reload = namespace('reload')
 const staging = namespace('staging')
 const query = namespace('query')
@@ -344,7 +339,7 @@ interface IUserViewShow {
   state: 'show'
   componentName: string
   uv: ICombinedUserViewAny
-  component: IUserViewConstructor<Vue> | null
+  component: IUserViewConstructor | null
   autoSaved: boolean
 }
 
@@ -409,12 +404,12 @@ const loadingState: IUserViewLoading = { state: 'loading', args: null }
     ButtonItem,
     OzmaOverlay,
     LoadingIndicator,
-    ImportInitialInstance: () =>
-      import('@/components/ImportInitialInstance.vue'),
-    ...components,
+    ImportInitialInstance: defineAsyncComponent(
+      () => import('@/components/ImportInitialInstance.vue'),
+    ),
   },
 })
-export default class UserView extends Vue {
+export class UserView extends Vue {
   @reload.Mutation('setHandler') setReloadHandler!: (args: {
     key: StagingKey
     handler: () => void
@@ -457,11 +452,11 @@ export default class UserView extends Vue {
   @Prop({ type: Boolean, default: false }) selectionMode!: boolean
   @Prop({ type: Boolean, default: false }) inContainer!: boolean
 
-  private uvCommonButtons: Button[] = []
-  private componentButtons: Button[] = []
+  uvCommonButtons: Button[] = []
+  componentButtons: Button[] = []
 
   // Old user view is shown while new component for uv is loaded.
-  private state: UserViewLoadingState = loadingState
+  state: UserViewLoadingState = loadingState
   private nextUv: Promise<void> | null = null
   private pendingAbort: AbortController | null = null
   private usesRemoteSearch = false
@@ -478,7 +473,7 @@ export default class UserView extends Vue {
     }
   }
 
-  destroyed() {
+  unmounted() {
     if (this.state.state === 'show') {
       void this.resetAllAddedEntries(this.state.uv)
       this.removeStagingHandler(this.uid)
@@ -490,7 +485,7 @@ export default class UserView extends Vue {
     this.pendingAbort = null
   }
 
-  private get transitionKey() {
+  get transitionKey() {
     return this.state.state === 'show'
       ? JSON.stringify(this.state.uv.args.source)
       : 'none'
@@ -579,7 +574,7 @@ export default class UserView extends Vue {
     }
   }
 
-  private get enableDeveloperModeButton(): Button | null {
+  get enableDeveloperModeButton(): Button | null {
     if (!this.editViewQuery) return null
 
     return {
@@ -603,7 +598,7 @@ export default class UserView extends Vue {
     }
   }
 
-  private get businessModeEditViewText(): string {
+  get businessModeEditViewText(): string {
     const common = this.$t('edit_view_modal_text_common').toString()
     const root = this.userIsRoot
       ? this.$t('edit_view_modal_text_for_roots').toString()
@@ -790,7 +785,7 @@ export default class UserView extends Vue {
     )
   }
 
-  private async loadNextChunk(next?: () => void | Promise<void>) {
+  async loadNextChunk(next?: () => void | Promise<void>) {
     if (
       this.state.state !== 'show' ||
       this.state.uv.rowLoadState === null ||
@@ -804,7 +799,7 @@ export default class UserView extends Vue {
     }
   }
 
-  private async loadAllChunks(next?: () => void | Promise<void>) {
+  async loadAllChunks(next?: () => void | Promise<void>) {
     if (
       this.state.state !== 'show' ||
       this.state.uv.rowLoadState === null ||
@@ -818,7 +813,7 @@ export default class UserView extends Vue {
     }
   }
 
-  private async loadAllChunksLimitless(next?: () => void | Promise<void>) {
+  async loadAllChunksLimitless(next?: () => void | Promise<void>) {
     if (
       this.state.state !== 'show' ||
       this.state.uv.rowLoadState === null ||
@@ -832,7 +827,7 @@ export default class UserView extends Vue {
     }
   }
 
-  private async loadEntries(limit: number, next?: () => void | Promise<void>) {
+  async loadEntries(limit: number, next?: () => void | Promise<void>) {
     if (
       this.state.state !== 'show' ||
       this.state.uv.rowLoadState === null ||
@@ -846,7 +841,7 @@ export default class UserView extends Vue {
     }
   }
 
-  private async loadEntriesWithRemoteSearch(search: string | undefined) {
+  async loadEntriesWithRemoteSearch(search: string | undefined) {
     if (this.state.state !== 'show') return
 
     this.usesRemoteSearch = true
@@ -1006,7 +1001,7 @@ export default class UserView extends Vue {
             this.nextUv = null
           }
 
-          const component: IUserViewConstructor<Vue> = (
+          const component: IUserViewConstructor = (
             await import(`@/components/views/${newType.component}.vue`)
           ).default
           // Check we weren't restarted.
@@ -1070,7 +1065,7 @@ export default class UserView extends Vue {
             state: 'show',
             uv,
             componentName: newType.component,
-            component,
+            component: markRaw(component),
             autoSaved: options?.autoSaved ?? false,
           })
           // Don't reset argument editor state if we didn't switch user views.
@@ -1132,7 +1127,7 @@ export default class UserView extends Vue {
   }
 
   private scrollToTop() {
-    ;(this.$refs.overlayRef as Vue)?.$el.scrollTo(0, 0)
+    ;(this.$refs.overlayRef as InstanceType<typeof Vue>)?.$el.scrollTo(0, 0)
   }
 
   private destroyCurrentUserView() {
@@ -1298,6 +1293,8 @@ export default class UserView extends Vue {
     })()
   }
 }
+
+export default toNative(UserView)
 </script>
 
 <style lang="scss" scoped>
