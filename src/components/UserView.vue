@@ -225,6 +225,7 @@ import {
   toast,
 } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
+import type { IBrandBarTab } from '@/state/main_menu'
 
 import {
   RecordSet,
@@ -301,6 +302,7 @@ const staging = namespace('staging')
 const query = namespace('query')
 const settings = namespace('settings')
 const errors = namespace('errors')
+const mainMenu = namespace('mainMenu')
 
 interface IUserViewComponent {
   type: 'component'
@@ -441,6 +443,7 @@ export class UserView extends Vue {
     mode: DisplayMode,
   ) => Promise<void>
   @errors.State('silent') silentErrors!: boolean
+  @mainMenu.State('tabs') mainMenuTabs!: IBrandBarTab[] | null
 
   @Prop({ type: Object, required: true }) args!: IUserViewArguments
   @Prop({ type: Boolean, default: false }) isRoot!: boolean
@@ -530,11 +533,25 @@ export class UserView extends Vue {
       }
     }
 
-    if (this.args.source.type === 'named') {
-      return this.args.source.ref.name
-    } else {
-      return this.$t('anonymous_query').toString()
+    const source = this.args.source
+    if (source.type !== 'named') return this.$t('anonymous_query').toString()
+
+    if (this.isRoot && this.isTopLevel) {
+      const menuEntry = this.mainMenuTabs
+        ?.flatMap((tab) => tab.entries)
+        .find(({ name, link }) => {
+          if (link.type !== 'query') return false
+          const target = link.query.args.source
+          return (
+            target.type === 'named' &&
+            equalEntityRef(target.ref, source.ref) &&
+            this.$ustOrEmpty(name).trim() !== ''
+          )
+        })
+      if (menuEntry) return menuEntry.name
     }
+
+    return source.ref.name
   }
 
   get description(): UserString | null {
