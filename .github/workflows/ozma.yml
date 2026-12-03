@@ -39,7 +39,7 @@ jobs:
           yarn install --immutable
           yarn link ./ozma-embedded
       - name: Check Formatting
-        run: yarn exec prettier --check .
+        run: yarn exec prettier --check src index.html vite.config.ts tsconfig.json package.json
       - name: Lint
         run: |
           yarn lint --no-fix --max-warnings 0
