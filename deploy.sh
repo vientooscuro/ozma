@@ -223,17 +223,28 @@ REMOTE_SCRIPT
 
 stage_deploy_repo
 
+compose_env_value() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  value="${value//\$/\$\$}"
+  value="${value//$'\n'/\\n}"
+  value="${value//$'\r'/\\r}"
+  value="${value//$'\t'/\\t}"
+  printf '"%s"' "$value"
+}
+
 stage_write_env() {
   info "\n==> Stage 4: Env setup"
 
   local env_content
-  env_content="ADMIN_EMAIL=${ADMIN_EMAIL}
-ADMIN_PASSWORD=${ADMIN_PASSWORD}
-CADDY_ADDRESS=${CADDY_ADDRESS_OVERRIDE:-${DOMAIN}}
-EXTERNAL_ORIGIN=https://${DOMAIN}
-HTTP_PORT=${HTTP_PORT_OVERRIDE:-80}
-HTTPS_PORT=${HTTPS_PORT_OVERRIDE:-443}
-OZMADB_CLIENT_SECRET=${OZMADB_CLIENT_SECRET}${keycloak_env_lines}"
+  env_content="ADMIN_EMAIL=$(compose_env_value "$ADMIN_EMAIL")
+ADMIN_PASSWORD=$(compose_env_value "$ADMIN_PASSWORD")
+CADDY_ADDRESS=$(compose_env_value "${CADDY_ADDRESS_OVERRIDE:-${DOMAIN}}")
+EXTERNAL_ORIGIN=$(compose_env_value "https://${DOMAIN}")
+HTTP_PORT=$(compose_env_value "${HTTP_PORT_OVERRIDE:-80}")
+HTTPS_PORT=$(compose_env_value "${HTTPS_PORT_OVERRIDE:-443}")
+OZMADB_CLIENT_SECRET=$(compose_env_value "$OZMADB_CLIENT_SECRET")${keycloak_env_lines}"
 
   if [[ "$DEPLOY_MODE" == "remote" ]]; then
     ssh "$DEPLOY_HOST" "cat > \$HOME/ozma/.env" <<< "$env_content"
