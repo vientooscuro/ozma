@@ -66,6 +66,7 @@ export interface IUpdatedValue {
   // `undefined` here means that value didn't pass validation
   value: unknown
   allowSignedGroupedNumber?: boolean
+  studioUndoOwner?: string
 }
 
 // Should be in sync with `valueFromRaw` and be idempotent.

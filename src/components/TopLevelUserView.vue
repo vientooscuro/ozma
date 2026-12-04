@@ -66,6 +66,8 @@
         :key="window.key"
         is-root
         :view="window.query"
+        :query-window-key="window.key"
+        :record-queue="window.recordQueue"
         :autofocus="query.selectedWindow === window.key"
         :saving-record="savingInProgress || Boolean(autoSaveInProgress)"
         @close="closeWindow(window.key)"

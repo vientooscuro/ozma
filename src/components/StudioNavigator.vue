@@ -5,26 +5,40 @@
     "search": "Search sections…",
     "loading": "Loading sections…",
     "empty": "No sections found",
-    "close": "Close navigation"
+    "close": "Close navigation",
+    "undo": "Undo last saved change"
   },
   "ru": {
     "open": "Перейти в раздел",
     "search": "Найти раздел…",
     "loading": "Загружаем разделы…",
     "empty": "Разделы не найдены",
-    "close": "Закрыть навигацию"
+    "close": "Закрыть навигацию",
+    "undo": "Отменить последнее сохранённое изменение"
   },
   "es": {
     "open": "Ir a una sección",
     "search": "Buscar secciones…",
     "loading": "Cargando secciones…",
     "empty": "No se encontraron secciones",
-    "close": "Cerrar navegación"
+    "close": "Cerrar navegación",
+    "undo": "Deshacer el último cambio guardado"
   }
 }
 </i18n>
 
 <template>
+  <button
+    v-if="lastUndo"
+    type="button"
+    class="studio-navigator-trigger studio-undo-trigger"
+    :aria-label="$t('undo').toString()"
+    :title="$t('undo').toString()"
+    aria-keyshortcuts="Meta+Z Control+Z"
+    @click="undo"
+  >
+    <AppIcon name="undo" aria-hidden="true" />
+  </button>
   <button
     type="button"
     class="studio-navigator-trigger"
@@ -106,9 +120,12 @@ import {
   useId,
   watch,
 } from 'vue'
+import { useStore } from 'vuex'
 import type { IBrandBarTab } from '@/state/main_menu'
 import { linkHandler, type ILinkHandlerParams } from '@/links'
 import ModalDialog from '@/components/modal/ModalDialog.vue'
+import type { IStagingState } from '@/state/staging_changes'
+import { studioUndoOwner } from '@/state/studio_undo_owner'
 
 const props = defineProps<{
   tabs: IBrandBarTab[]
@@ -128,6 +145,18 @@ const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 const open = ref(false)
 const search = ref('')
 const current = ref(0)
+const store = useStore<{ staging: IStagingState }>()
+const lastUndo = computed(() => {
+  const owner = studioUndoOwner(store.state)
+  return store.state.staging.studioUndoHistory.find(
+    (entry) => entry.owner === owner,
+  )
+})
+
+function undo() {
+  if (lastUndo.value)
+    void store.dispatch('staging/undoStudioUpdate', lastUndo.value.id)
+}
 
 function searchable(value: string) {
   return value
@@ -216,6 +245,26 @@ function choose(index: number) {
 }
 
 function onShortcut(event: KeyboardEvent) {
+  if (
+    lastUndo.value &&
+    !event.defaultPrevented &&
+    !event.isComposing &&
+    !event.repeat &&
+    !event.shiftKey &&
+    !event.altKey &&
+    (event.metaKey || event.ctrlKey) &&
+    (event.code === 'KeyZ' || event.key.toLowerCase() === 'z') &&
+    !(
+      event.target instanceof HTMLElement &&
+      (event.target.isContentEditable ||
+        event.target.matches('input, textarea, select'))
+    ) &&
+    !document.querySelector('[role="alertdialog"]')
+  ) {
+    event.preventDefault()
+    undo()
+    return
+  }
   if (
     event.defaultPrevented ||
     event.isComposing ||

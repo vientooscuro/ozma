@@ -9,7 +9,8 @@
         "save_scoped": "Save scoped",
         "save_and_select_scoped": "Save and select",
         "disable_background_blur": "Disable background blur",
-        "enable_background_blur": "Enable background blur"
+        "enable_background_blur": "Enable background blur",
+        "queue_stayed": "The record stayed open. Finish saving to continue."
       },
       "ru": {
             "new_entry": "Новая запись",
@@ -20,7 +21,8 @@
             "save_scoped": "Сохранить вложенное",
             "save_and_select_scoped": "Сохранить и выбрать",
             "disable_background_blur": "Выключить размытие фона",
-            "enable_background_blur": "Включить размытие фона"
+            "enable_background_blur": "Включить размытие фона",
+            "queue_stayed": "Запись осталась открыта. Завершите сохранение, чтобы перейти дальше."
         },
         "es": {
             "new_entry": "La nueva entrada",
@@ -31,7 +33,8 @@
             "save_scoped": "Guardar con el ámbito",
             "save_and_select_scoped": "Guardar y seleccionar",
             "disable_background_blur": "Desactivar desenfoque de fondo",
-            "enable_background_blur": "Activar desenfoque de fondo"
+            "enable_background_blur": "Activar desenfoque de fondo",
+            "queue_stayed": "El registro sigue abierto. Termina de guardar para continuar."
         }
     }
 </i18n>
@@ -76,6 +79,15 @@
             :buttons="mainButtons"
           />
         </template>
+        <template v-if="recordQueue && queuePosition !== -1" #right-slot>
+          <StudioRecordQueue
+            :position="queuePosition"
+            :count="recordQueue.entries.length"
+            :selection="recordQueue.fromSelection"
+            :busy="queueMoving || isUserViewLoading || savingRecord"
+            @move="moveQueuedRecord"
+          />
+        </template>
       </HeaderPanel>
     </template>
 
@@ -117,7 +129,7 @@ import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { hideToast, toast } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 
-import type { IQuery } from '@/state/query'
+import type { IQuery, QueryWindowKey } from '@/state/query'
 import { queryLocation } from '@/state/query'
 import {
   CurrentChanges,
@@ -132,7 +144,12 @@ import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import { interfaceButtonVariant } from '@/utils_colors'
 import { convertToWords } from '@/utils'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialTheme } from '@/utils/glass2'
+import { isEditorialStudio, isEditorialTheme } from '@/utils/glass2'
+import StudioRecordQueue from '@/components/modal/StudioRecordQueue.vue'
+import {
+  studioRecordQueueIndex,
+  type StudioRecordQueue as RecordQueue,
+} from '@/state/studio_record_queue'
 import type { UserView } from '@/components/UserView.vue'
 import { ErrorKey } from '@/state/errors'
 import { UserString } from '@/state/translations'
@@ -142,12 +159,18 @@ const staging = namespace('staging')
 const errors = namespace('errors')
 const auth = namespace('auth')
 const settings = namespace('settings')
+const query = namespace('query')
 
 @Component({
-  components: { ModalPortal, HeaderPanel, ButtonsPanel },
+  components: { ModalPortal, HeaderPanel, ButtonsPanel, StudioRecordQueue },
   emits: ['close', 'go-back', 'goto', 'goto-previous', 'save', 'select'],
 })
 export class ModalUserView extends Vue {
+  @query.Action('moveStudioRecord') navigateQueuedRecord!: (step: {
+    key: QueryWindowKey
+    from: number
+    to: number
+  }) => Promise<boolean>
   @auth.State('protectedCalls') protectedCalls!: number
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @staging.State('current') changes!: CurrentChanges
@@ -165,6 +188,8 @@ export class ModalUserView extends Vue {
   @Prop({ type: Object, required: true }) view!: IQuery
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
   @Prop({ type: Boolean, default: false }) savingRecord!: boolean
+  @Prop({ type: Number }) queryWindowKey?: QueryWindowKey
+  @Prop({ type: Object }) recordQueue?: RecordQueue
 
   title: UserString | null = null
   buttons: Button[] = []
@@ -176,6 +201,47 @@ export class ModalUserView extends Vue {
   isTableView = false
   isMenuView = false
   rowCount: number | null = null
+  queueMoving = false
+
+  get queuePosition(): number {
+    return this.recordQueue &&
+      this.isFormView &&
+      isEditorialStudio(this.currentThemeRef)
+      ? studioRecordQueueIndex(this.recordQueue, this.view)
+      : -1
+  }
+
+  async moveQueuedRecord(step: -1 | 1) {
+    const from = this.queuePosition
+    const key = this.queryWindowKey
+    if (
+      key === undefined ||
+      from === -1 ||
+      !this.recordQueue?.entries[from + step] ||
+      this.queueMoving ||
+      this.isUserViewLoading ||
+      this.savingRecord ||
+      !this.finishFieldEditing()
+    )
+      return
+
+    const stay = () => {
+      toast(this.$t('queue_stayed').toString(), {
+        variant: 'warning',
+        autoHideDelay: 5000,
+      })
+    }
+    this.queueMoving = true
+    try {
+      if (!(await this.navigateQueuedRecord({ key, from, to: from + step }))) {
+        stay()
+      }
+    } catch {
+      stay()
+    } finally {
+      this.queueMoving = false
+    }
+  }
 
   get useEditorialTableLayout(): boolean {
     return this.isTableView && isEditorialTheme(this.currentThemeRef)

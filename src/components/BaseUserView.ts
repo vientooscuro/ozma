@@ -286,6 +286,7 @@ export default class BaseUserView<
     id: RowId
     value: unknown
     allowSignedGroupedNumber?: boolean
+    studioUndo?: boolean
   }) => Promise<void>
   @staging.Action('registerSaveConfirm') registerSaveConfirm!: (args: {
     key: string
@@ -590,6 +591,7 @@ export default class BaseUserView<
           fieldRef: updateInfo.fieldRef,
           id: updateInfo.id!,
           ...input,
+          studioUndo: true,
         })
         return ref
       }

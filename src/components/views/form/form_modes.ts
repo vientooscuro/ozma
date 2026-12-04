@@ -8,7 +8,12 @@ export interface IFormMode {
   caption: UserString
 }
 
-const formModeArgument = (view: ICombinedUserViewAny) => {
+type FormModeView = Pick<
+  ICombinedUserViewAny,
+  'attributes' | 'args' | 'argumentsMap'
+>
+
+const formModeArgument = (view: FormModeView) => {
   const name = view.attributes['form_mode_argument']
   if (typeof name !== 'string') return null
   const info = view.argumentsMap[name]
@@ -16,7 +21,7 @@ const formModeArgument = (view: ICombinedUserViewAny) => {
   return { name, defaultValue: info.defaultValue }
 }
 
-export const currentFormMode = (view: ICombinedUserViewAny): string | null => {
+export const currentFormMode = (view: FormModeView): string | null => {
   const argument = formModeArgument(view)
   if (argument === null) return null
   const value = view.args.args?.[argument.name] ?? argument.defaultValue

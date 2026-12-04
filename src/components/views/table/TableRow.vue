@@ -41,6 +41,7 @@
         v-if="row.extra.link"
         :link="row.extra.link"
         class="icon-link"
+        :intercept-click="openRecord"
         @goto="$emit('goto', $event)"
       >
         <AppIcon
@@ -93,6 +94,7 @@
       "
       @toggle-children="$emit('toggle-children', $event)"
       @add-child="$emit('add-child')"
+      @open-record="$emit('open-record', $event)"
       @goto="$emit('goto', $event)"
     />
   </tr>
@@ -121,6 +123,7 @@ import type {
     'cell-contextmenu',
     'toggle-children',
     'add-child',
+    'open-record',
     'goto',
   ],
   components: {
@@ -154,6 +157,11 @@ export class TableRow extends Vue {
   @Prop({ type: Boolean, default: false }) showSelectionColumn!: boolean
   @Prop({ type: Boolean, default: false }) studentsList!: boolean
   @Prop({ type: Boolean, default: false }) editorial!: boolean
+
+  openRecord(event: MouseEvent, navigate: () => void) {
+    event.stopPropagation()
+    this.$emit('open-record', navigate)
+  }
 
   selectRowWithCheckbox(event: MouseEvent) {
     this.$emit('select', event)

@@ -63,7 +63,7 @@
         v-if="studentsSurnameLink"
         class="students-person-link"
         :link="studentsSurnameLink"
-        :intercept-click="navigateStudentsLink"
+        :intercept-click="openStudentRecord"
         @goto="$emit('goto', $event)"
       >
         <span
@@ -100,20 +100,33 @@
         </span>
         <span v-else-if="!isStudentClient && !isNull">{{ $t('no') }}</span>
       </template>
-      <OzmaLink
+      <div
         v-else-if="
           studentsList &&
           statusTone === null &&
           link !== null &&
           valueHtml.length > 0
         "
-        class="students-cell-link"
-        :link="link"
-        :intercept-click="navigateStudentsLink"
-        @goto="$emit('goto', $event)"
+        :class="referencePeekLink ? 'studio-related-cell' : 'oz:contents'"
       >
-        <span>{{ formattedValue }}</span>
-      </OzmaLink>
+        <OzmaLink
+          class="students-cell-link"
+          :link="link"
+          :intercept-click="navigateStudentsLink"
+          :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
+          @keydown="onReferenceKeydown"
+          @goto="$emit('goto', $event)"
+        >
+          <span>{{ formattedValue }}</span>
+        </OzmaLink>
+        <StudioReferencePeek
+          v-if="referencePeekLink"
+          ref="referencePeek"
+          :link="referencePeekLink"
+          :label="formattedValue"
+          @goto="$emit('goto', $event)"
+        />
+      </div>
       <template v-else-if="column.type == 'buttons'">
         <ButtonsPanel
           class="cell-buttons-panel"
@@ -136,6 +149,8 @@
           <OzmaLink
             class="option-link oz:rounded-[50%]!"
             :link="link"
+            :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
+            @keydown="onReferenceKeydown"
             @goto="$emit('goto', $event)"
           >
             <AppIcon
@@ -150,6 +165,13 @@
             v-html="valueHtml || '&nbsp;'"
           />
           <!-- eslint-enable -->
+          <StudioReferencePeek
+            v-if="referencePeekLink"
+            ref="referencePeek"
+            :link="referencePeekLink"
+            :label="formattedValue"
+            @goto="$emit('goto', $event)"
+          />
         </div>
       </template>
       <template v-else>
@@ -217,13 +239,15 @@
 </template>
 
 <script lang="ts">
-import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
+import { toNative, Component, Inject, Vue, Prop } from 'vue-facing-decorator'
 import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
 import { getNumberFormatter } from '@/utils'
+import { isEditorialStudio } from '@/utils/glass2'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
+import { overlayParent } from '@/components/modal/overlayLayers'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import type {
@@ -241,14 +265,16 @@ import {
   getColorVariantAttributeClassName,
   getColorVariantAttributeVariables,
   interfaceButtonVariant,
+  type IThemeRef,
 } from '@/utils_colors'
 import { currentValue } from '@/user_views/combined'
-import { attrToLinkRef } from '@/links'
+import { attrToLinkRef, type IQueryLink } from '@/links'
 import { formatValue, formatValueToHtml } from '@/user_views/format'
 import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
 import { editorialSignedAmount } from './editorial_cell_options'
 
 import { statusToneFromAttribute, StatusTone } from './status_tone'
+import StudioReferencePeek from './StudioReferencePeek.vue'
 
 const statusVariantTones = new Map<string, StatusTone>([
   ['success', 'success'],
@@ -341,15 +367,19 @@ const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
     'cell-contextmenu',
     'toggle-children',
     'add-child',
+    'open-record',
     'goto',
   ],
   components: {
     Checkbox,
     ButtonItem,
+    StudioReferencePeek,
   },
 })
 export class TableCell extends Vue {
   private cellHasAlphaColorByComputedStyle = false
+
+  @Inject({ from: overlayParent, default: null }) parentOverlay!: unknown
 
   // We don't bother to set types here properly, they matter no more than for TableRow.
   // The reason this is not a functional component is because of performance.
@@ -622,6 +652,11 @@ export class TableCell extends Vue {
     navigate()
   }
 
+  openStudentRecord(event: MouseEvent, navigate: () => void) {
+    event.stopPropagation()
+    this.$emit('open-record', navigate)
+  }
+
   get studentsSurname(): string {
     const surname = currentValue(this.value)
     return typeof surname === 'string' ? surname.trim() : ''
@@ -675,6 +710,51 @@ export class TableCell extends Vue {
       currentValue(this.value),
       this.uv.extra.linkOpts,
     )
+  }
+
+  get referencePeekLink(): IQueryLink | null {
+    const theme = this.$store.state.settings.currentThemeRef as IThemeRef | null
+    if (
+      !this.editorial ||
+      !isEditorialStudio(theme) ||
+      // A body-teleported preview falls outside the parent dialog's focus trap.
+      this.parentOverlay ||
+      this.notExisting ||
+      this.isNull
+    ) {
+      return null
+    }
+
+    const link = this.link
+    if (link?.type !== 'query' || link.query.args.source.type !== 'named')
+      return null
+
+    const id = link.query.args.args?.['id']
+    return typeof id === 'number' && Number.isSafeInteger(id) ? link : null
+  }
+
+  onReferenceKeydown(event: KeyboardEvent) {
+    if (event.key !== ' ' && event.key !== 'Enter') return
+    const peek = this.$refs.referencePeek as
+      | InstanceType<typeof StudioReferencePeek>
+      | undefined
+    if (
+      !peek ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      !(event.currentTarget instanceof HTMLElement)
+    )
+      return
+
+    event.stopPropagation()
+    if (event.key === 'Enter') return
+
+    event.preventDefault()
+    if (!event.repeat) peek.openFrom(event.currentTarget)
   }
 
   get treeLevel() {
@@ -961,6 +1041,13 @@ export default toNative(TableCell)
 
 .reference-option {
   padding: 0.24rem 0.55rem;
+}
+
+.studio-related-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
 }
 
 .add-child {

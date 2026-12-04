@@ -516,6 +516,7 @@
                   row.notExisting &&
                   rowIndex - 1 > 0 &&
                   !shownRows[rowIndex - 1].notExisting,
+                'studio-record-current': row.key === studioActiveRecordRow,
               }"
               :uv="uv"
               :row="row.row"
@@ -556,6 +557,7 @@
               "
               @toggle-children="toggleChildren(row.ref, $event)"
               @add-child="addChild(row.ref)"
+              @open-record="openStudioRecord(rowIndex, $event)"
               @goto="forwardGoto"
             />
           </tbody>
@@ -659,7 +661,7 @@
                 {{ $t('editorial_shown') }}
                 <strong>{{ editorialPaginationSummary.range }}</strong>
                 <template v-if="editorialPaginationSummary.total !== null">
-                  {{ $t('of') }} {{ editorialPaginationSummary.total }}
+                  {{ ' ' + $t('of') }} {{ editorialPaginationSummary.total }}
                 </template>
               </div>
               <div v-else class="current-rows">
@@ -892,6 +894,13 @@ import {
   outlinedInterfaceButtonVariant,
 } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
+import {
+  makeStudioRecordQueue,
+  sameStudioRecord,
+  studioRecordLink,
+  studioRecordQueueIndex,
+  type StudioRecordQueue,
+} from '@/state/studio_record_queue'
 import {
   editorialTableColumnsTarget,
   isEditorialFeaturedList,
@@ -2021,6 +2030,10 @@ export class UserViewTable extends BaseUserView<
     key: null
     query: IQuery
     replace: boolean
+  }) => Promise<void>
+  @query.Action('addWindow') addRecordWindow!: (params: {
+    query: IQuery
+    recordQueue: StudioRecordQueue
   }) => Promise<void>
   @auth.State('current') studioAuth!: CurrentAuth | INoAuth | null
   @settingsStore.State('userId') studioUserId!: number | null
@@ -3558,6 +3571,7 @@ export class UserViewTable extends BaseUserView<
     if (this.selectedCells.length === 0) return null
 
     let sum = 0
+    let hasNumericCells = false
     for (const ref of this.selectedCells) {
       const cell = this.uv.getValueByRef(ref)
       if (!cell) continue
@@ -3571,9 +3585,12 @@ export class UserViewTable extends BaseUserView<
             : Number.NaN
 
       if (Number.isFinite(parsed)) {
+        hasNumericCells = true
         sum += parsed
       }
     }
+
+    if (!hasNumericCells && isEditorialStudio(this.currentThemeRef)) return null
 
     const normalizedSum = this.normalizeSelectionSum(sum)
     return `${this.$t('selected_cells_sum')}: ${this.formatSelectedCellsGroupedSum(
@@ -3935,9 +3952,32 @@ export class UserViewTable extends BaseUserView<
     event.preventDefault()
 
     const parseResult = parseFromClipboard(event)
+    const plainText = event.clipboardData?.getData('text/plain')
+    await this.withStudioBulkLock(() =>
+      this.applyClipboardToSelectedCells(parseResult, plainText, event),
+    )
+  }
+
+  private async withStudioBulkLock(apply: () => Promise<void>) {
+    if (!isEditorialStudio(this.currentThemeRef)) {
+      await apply()
+      return
+    }
+    const lock = await this.$store.dispatch('staging/addAutoSaveLock')
+    try {
+      await apply()
+    } finally {
+      await this.$store.dispatch('staging/removeAutoSaveLock', lock)
+    }
+  }
+
+  private async applyClipboardToSelectedCells(
+    parseResult: ReturnType<typeof parseFromClipboard>,
+    plainText: string | undefined,
+    event: ClipboardEvent,
+  ) {
     switch (parseResult.type) {
       case 'error': {
-        const plainText = event.clipboardData?.getData('text/plain')
         const trimmed = plainText?.trim()
         if (!plainText || !trimmed || /[\r\n\t]/u.test(trimmed)) return
 
@@ -4042,17 +4082,22 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  private clearCell(ref: ValueRef) {
+  private async clearCell(ref: ValueRef) {
     if (!this.valueIsReadOnly(ref, true)) {
-      void this.updateValue(ref, '')
+      await this.updateValue(ref, '')
     }
   }
 
   private clearSelectedCells() {
     const cells = this.selectedCells
-    for (const cell of cells) {
-      this.clearCell(cell)
-    }
+    if (!cells.length) return
+    void this.withStudioBulkLock(async () => {
+      const results = await Promise.allSettled(
+        cells.map((cell) => this.clearCell(cell)),
+      )
+      const failure = results.find((result) => result.status === 'rejected')
+      if (failure) throw failure.reason
+    })
   }
 
   private onPressEnter() {
@@ -4817,6 +4862,74 @@ export class UserViewTable extends BaseUserView<
 
   forwardGoto(event: Parameters<NonNullable<ILinkHandlerParams['goto']>>[0]) {
     this.$emit('goto', event)
+  }
+
+  get studioActiveRecordRow(): string | undefined {
+    if (!this.isTopLevel || !isEditorialStudio(this.currentThemeRef)) {
+      return undefined
+    }
+    const activeWindow = this.query?.windows.find(
+      (item) => item.key === this.query?.selectedWindow,
+    )
+    if (
+      !activeWindow?.recordQueue ||
+      studioRecordQueueIndex(activeWindow.recordQueue, activeWindow.query) ===
+        -1
+    ) {
+      return undefined
+    }
+    return this.shownRows.find(({ row }) => {
+      const record = studioRecordLink(row.extra.link)
+      return record && sameStudioRecord(record, activeWindow.query)
+    })?.key
+  }
+
+  private openingStudioRecord = false
+
+  async openStudioRecord(rowIndex: number, navigate: () => void) {
+    if (
+      !this.isTopLevel ||
+      this.selectionMode ||
+      !isEditorialStudio(this.currentThemeRef) ||
+      this.query?.windows.length !== 0
+    ) {
+      navigate()
+      return
+    }
+    if (this.openingStudioRecord) return
+
+    const opened = this.shownRows[rowIndex]
+    const openedQuery =
+      opened?.ref.type === 'existing' && studioRecordLink(opened.row.extra.link)
+    if (!openedQuery) {
+      navigate()
+      return
+    }
+
+    const fromSelection = opened.row.extra.selected
+    const candidates = this.shownRows.flatMap(({ ref, row }) => {
+      if (ref.type !== 'existing' || (fromSelection && !row.extra.selected)) {
+        return []
+      }
+      const record = studioRecordLink(row.extra.link)
+      return record ? [record] : []
+    })
+    const recordQueue = makeStudioRecordQueue(
+      openedQuery,
+      candidates,
+      fromSelection,
+    )
+    if (!recordQueue) {
+      navigate()
+      return
+    }
+
+    this.openingStudioRecord = true
+    try {
+      await this.addRecordWindow({ query: openedQuery, recordQueue })
+    } finally {
+      this.openingStudioRecord = false
+    }
   }
 
   closeCellContextMenu() {
