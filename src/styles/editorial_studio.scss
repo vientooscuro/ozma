@@ -935,3 +935,83 @@ html[data-editorial-studio]
   box-shadow: none;
   border-color: var(--border-subtle);
 }
+
+html[data-editorial-studio] .selected-values .option-neutral,
+html[data-editorial-studio]
+  .select-container__options_container
+  .option-neutral {
+  --option-backgroundColor: var(--surface-inset);
+  --option-borderColor: var(--border-subtle);
+  --option-foregroundColor: var(--text-primary);
+}
+
+html[data-editorial-studio] .select-container__options_container {
+  .filter-group.ui-input-group {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 8px 4px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-input);
+    background: var(--surface-inset);
+    padding: 0 9px;
+    width: auto;
+    min-height: 36px;
+
+    &:focus-within {
+      box-shadow: none;
+      border-color: var(--border-focus);
+    }
+
+    .filter-search-icon {
+      display: block;
+      flex: 0 0 auto;
+      color: var(--text-muted);
+      font-size: 16px;
+    }
+
+    .filter-input {
+      flex: 1 1 0;
+      padding: 0;
+      width: 100%;
+      min-width: 0;
+      min-height: 34px;
+      color: var(--text-primary);
+
+      &::placeholder {
+        color: var(--text-muted);
+      }
+    }
+  }
+
+  .option-wrapper:hover,
+  .option-wrapper.hovered-value {
+    background-color: var(--accent-tint) !important;
+  }
+
+  .clear-option-button-wrapper {
+    margin: 2px 8px 4px;
+  }
+
+  .clear-option-button {
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    background: transparent;
+    padding: 6px 8px;
+    min-height: 34px;
+    color: var(--text-secondary);
+    text-align: start;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent-tint);
+      color: var(--text-primary);
+    }
+
+    .clear-option-icon {
+      font-size: 16px;
+    }
+  }
+}

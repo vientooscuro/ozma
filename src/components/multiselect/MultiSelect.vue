@@ -90,6 +90,11 @@
                 :key="index"
                 :class="[
                   getSelectedOptionVariantClassName(option),
+                  {
+                    'option-neutral': isNeutralVariant(
+                      option.colorVariant ?? optionColorVariantAttribute,
+                    ),
+                  },
                   'option-local-variant',
                   single ? 'single-value' : 'one-of-many-value',
                 ]"
@@ -150,13 +155,18 @@
             size="sm"
             class="filter-group"
           >
+            <AppIcon
+              name="search"
+              class="filter-search-icon"
+              aria-hidden="true"
+            />
             <UiInput
               ref="filterInput"
               v-model="filterValue"
               size="sm"
               type="text"
-              :style="listValueStyle"
               class="filter-input"
+              :aria-label="$t('search_placeholder')"
               :placeholder="$t('search_placeholder')"
               @keydown.backspace="onBackspace"
               @keydown.up="offsetHoveredOption(-1)"
@@ -181,7 +191,7 @@
                 class="clear-option-button"
                 @click="unselectAll"
               >
-                <AppIcon name="highlight_off" />
+                <AppIcon name="highlight_off" class="clear-option-icon" />
                 {{ $t('clear') }}
               </button>
             </div>
@@ -192,6 +202,11 @@
                 :key="index"
                 :class="[
                   getSelectedOptionVariantClassName(option),
+                  {
+                    'option-neutral': isNeutralVariant(
+                      option.colorVariant ?? optionColorVariantAttribute,
+                    ),
+                  },
                   'option-local-variant',
                   'option-wrapper',
                 ]"
@@ -253,13 +268,13 @@
                     'hovered-value': hoveredOptionIndex === index,
                   },
                 ]"
-                :style="listValueStyle"
                 @mouseover="hoveredOptionIndex = index"
                 @click.stop="selectOption(option.index)"
               >
                 <div
                   :class="[
                     getDropdownOptionVariantClassName(option),
+                    { 'option-neutral': isNeutralVariant(option.colorVariant) },
                     'option-local-variant',
                     'option',
                   ]"
@@ -451,6 +466,14 @@ export class MultiSelect extends Vue {
     } else {
       return visible
     }
+  }
+
+  isNeutralVariant(variant?: ColorVariantAttribute) {
+    return (
+      !variant ||
+      (variant.type === 'existing' &&
+        (variant.className === 'option' || variant.className === 'default'))
+    )
   }
 
   getSelectedOptionVariantClassName(
@@ -1001,6 +1024,10 @@ export default toNative(MultiSelect)
   cursor: pointer;
   width: 100%;
   overflow-y: auto;
+}
+
+.filter-search-icon {
+  display: none;
 }
 
 .filter-group {
