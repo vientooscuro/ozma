@@ -84,6 +84,11 @@ html[data-editorial-studio] #app[data-theme-style] {
   --editorial-table-accent-tint: var(--accent-tint);
   --editorial-table-selection-line: var(--accent-tint-border);
   --editorial-table-card-shadow: var(--shadow-card);
+  --studio-table-row-stripe: color-mix(
+    in srgb,
+    var(--surface-row-alt) 34%,
+    var(--surface-card)
+  );
 
   .main-div > .glass2-brand-bar {
     gap: clamp(12px, 1.8vw, 24px);
@@ -242,6 +247,13 @@ html[data-editorial-studio] #app[data-theme-style] {
       gap: 5px 8px;
     }
 
+    .editorial-table-action--secondary {
+      --editorial-button-border: transparent;
+      --editorial-button-color: var(--text-secondary);
+      --editorial-button-hover-border: var(--border-subtle);
+      --editorial-button-hover-background: var(--surface-hover);
+    }
+
     .editorial-table-query:has(> .editorial-table-search) {
       --studio-query-height: calc(var(--editorial-control-height) - 2px);
       --studio-query-width: 27rem;
@@ -340,6 +352,35 @@ html[data-editorial-studio] #app[data-theme-style] {
     }
   }
 
+  .studio-action-overflow__trigger.ui-button {
+    --studio-overflow-size: var(
+      --editorial-control-height,
+      var(--panel-action-size, 28px)
+    );
+
+    display: inline-grid;
+    place-items: center;
+    box-shadow: none;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--editorial-control-radius, var(--radius-button));
+    background: transparent;
+    padding: 0;
+    inline-size: var(--studio-overflow-size);
+    block-size: var(--studio-overflow-size);
+    min-block-size: var(--studio-overflow-size);
+    color: var(--text-secondary);
+    line-height: 1;
+
+    &:is(:hover, [aria-expanded='true']) {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    > :where(.material-icons) {
+      font-size: 16px;
+    }
+  }
+
   .studio-action-overflow__trigger:focus-visible {
     outline: 2px solid var(--border-focus);
     outline-offset: 2px;
@@ -347,8 +388,92 @@ html[data-editorial-studio] #app[data-theme-style] {
 
   @media (pointer: coarse) {
     .studio-action-overflow__trigger.ui-button {
-      min-width: 44px;
-      min-height: 44px;
+      --studio-overflow-size: max(
+        44px,
+        var(--editorial-control-height, var(--panel-action-size, 28px))
+      );
+    }
+  }
+
+  .table-wrapper.editorial-table .custom-table {
+    font-variant-numeric: tabular-nums;
+
+    .reference-option:not(.table-status-pill) .option-link {
+      opacity: 1;
+
+      .reference-open-modal {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      &:is(:hover, :focus-visible) .reference-open-modal {
+        color: var(--link);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--border-focus);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .table-wrapper.editorial-table.root > .custom-table {
+    tbody
+      tr:nth-child(even of .table-tr):not(
+        :hover,
+        :focus-within,
+        .selected,
+        .studio-record-current
+      ) {
+      --editorial-row-surface: var(--studio-table-row-stripe);
+    }
+
+    :is(thead th, tbody td).last-fixed-cell:not(
+        .select-row-cell,
+        .add-entry-cell,
+        .cursor
+      ) {
+      box-shadow: inset -1px 0 var(--border-default);
+    }
+
+    .table-th {
+      color: var(--text-secondary);
+    }
+  }
+
+  .view-form--editorial-record {
+    --form-card-padding: 6px clamp(12px, 2cqi, 16px) 8px;
+
+    .form_sub_block > .form_sub_block__title {
+      --form-heading-tint: color-mix(
+        in srgb,
+        var(--form-section-tint, transparent) 45%,
+        transparent
+      );
+
+      box-shadow: none;
+      border-bottom-color: var(--border-subtle);
+      background-color: var(--form-heading-tint);
+      padding: 8px clamp(12px, 2cqi, 16px) !important;
+      min-height: 34px;
+      font-weight: 600 !important;
+      font-size: 13px !important;
+      letter-spacing: normal !important;
+      text-transform: none;
+
+      .form-sub-block-caption-text {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .editorial-section-header.header-panel {
+      background-image: none;
+      background-color: color-mix(
+        in srgb,
+        var(--editorial-section-fill, transparent) 45%,
+        var(--surface-card)
+      );
     }
   }
 

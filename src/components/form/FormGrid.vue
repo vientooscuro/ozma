@@ -6,6 +6,7 @@
         :key="blockI"
         v-slot="slotProps"
         :block-content="block"
+        :outline-key="String(blockI)"
         :first-level="true"
         :has-no-content="
           block.type !== 'element' && Boolean(block.hasNoContent)
@@ -60,6 +61,7 @@ export interface IGridInput<T> extends IGridBase {
 export interface IGridSection<T> extends IGridBase {
   type: 'section'
   anchor?: string
+  outlineTitle?: string
   content: GridElement<T>[]
   singleUserViewSection?: boolean
   hasNoContent?: boolean
@@ -69,6 +71,7 @@ export interface IGridSection<T> extends IGridBase {
 export interface IGridSubBlock<T> {
   resizeKey?: string
   title?: string
+  outlineTitle?: string
   shared?: boolean
   collapsible?: boolean
   hasCard: boolean

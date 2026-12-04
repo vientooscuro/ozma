@@ -98,22 +98,31 @@
       </UiDialog>
 
       <Teleport
-        v-if="showSaveStatus"
+        v-if="showSaveStatus || outlineSections.length"
         defer
         :to="`#${inlineFormHeaderTarget(scope)}`"
         :disabled="!isRoot"
       >
         <div class="inline-form-toolbar">
           <span
+            v-if="showSaveStatus"
             :class="['inline-form-status', 'inline-form-status--' + saveStatus]"
             role="status"
           >
             <span class="inline-form-status-dot" aria-hidden="true" />
             {{ $t(saveStatus) }}
           </span>
-          <span v-if="usesStudentGestures" class="inline-form-hint">
+          <span
+            v-if="showSaveStatus && usesStudentGestures"
+            class="inline-form-hint"
+          >
             {{ $t($isMobile ? 'inline_edit_touch_hint' : 'inline_edit_hint') }}
           </span>
+          <StudioFormOutline
+            v-if="outlineSections.length"
+            :sections="outlineSections"
+            @jump="jumpToOutlineSection"
+          />
         </div>
       </Teleport>
 
@@ -253,6 +262,7 @@ import BaseUserView, {
   IBaseViewExtra,
 } from '@/components/BaseUserView'
 import FormEntry from '@/components/views/form/FormEntry.vue'
+import StudioFormOutline from '@/components/form/StudioFormOutline.vue'
 import type { IInlineForm } from '@/components/views/form/inline_form'
 import {
   inlineFormHeaderTarget,
@@ -377,6 +387,7 @@ const settings = namespace('settings')
   },
   components: {
     FormEntry,
+    StudioFormOutline,
     Errorbox,
     ButtonItem,
     InfiniteLoading,
@@ -605,6 +616,80 @@ export class UserViewForm extends BaseUserView<
     if (this.currentSubmit !== null) return 'saving_changes'
     if (this.$store.state.errors.errors.staging?.length) return 'save_failed'
     return 'unsaved_changes'
+  }
+
+  get outlineSections(): { key: string; title: string }[] {
+    if (
+      !this.isRoot ||
+      !this.inlinePresentation ||
+      !isEditorialStudio(this.currentThemeRef)
+    )
+      return []
+
+    const rows = [
+      this.firstRow?.row,
+      ...this.newRowsPositions.map((id) => this.uv.newRows[id]),
+      ...this.shownRowPositions.map((position) => this.uv.rows?.[position]),
+    ].filter((row) => row !== undefined)
+    if (rows.length !== 1) return []
+    const [row] = rows
+    const visible = (element: FormGridElement): boolean => {
+      if (element.type === 'section') return element.content.some(visible)
+      if (element.type === 'section_with_sub_blocks')
+        return element.subBlocks.some((block) => block.content.some(visible))
+      if (element.element.type !== 'field') return true
+      const index = element.element.index
+      return Boolean(
+        tryDicts<string, unknown>(
+          'visible',
+          row.values[index]?.attributes,
+          this.formColumnAttributes(index),
+          row.attributes,
+          this.formAttributes,
+        ) ?? true,
+      )
+    }
+    const sections = this.gridBlocks.flatMap((block, blockIndex) => {
+      if (block.type === 'element' || block.hasNoContent) return []
+      if (block.type === 'section')
+        return block.outlineTitle && visible(block)
+          ? [{ key: String(blockIndex), title: block.outlineTitle }]
+          : []
+      return block.subBlocks.flatMap((section, index) =>
+        section.outlineTitle && section.content.some(visible)
+          ? [{ key: `${blockIndex}:${index}`, title: section.outlineTitle }]
+          : [],
+      )
+    })
+    return sections.length >= 4 ? sections : []
+  }
+
+  jumpToOutlineSection(key: string) {
+    const form = this.$el as HTMLElement
+    const targets = form.querySelectorAll<HTMLElement>(
+      `[data-studio-form-section="${CSS.escape(key)}"]`,
+    )
+    const target = Array.from(targets).find(
+      (section) => section.closest('.view-form') === form,
+    )
+    if (!target) return
+
+    for (
+      let element: HTMLElement | null = target;
+      element && element !== form;
+      element = element.parentElement
+    ) {
+      if (element instanceof HTMLDetailsElement) element.open = true
+    }
+    const heading =
+      target.querySelector<HTMLElement>(':scope > .form_sub_block__title') ??
+      target
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({
+      block: 'start',
+      inline: 'nearest',
+      behavior: 'instant',
+    })
   }
 
   @Watch('inlinePresentation')
@@ -1048,6 +1133,10 @@ export class UserViewForm extends BaseUserView<
 
   get gridBlocks(): FormGridElement[] {
     const viewAttrs = this.formAttributes
+    const outlineEnabled =
+      this.isRoot &&
+      this.inlinePresentation &&
+      isEditorialStudio(this.currentThemeRef)
 
     // Intermediate structure to collect elements per block, with sub-block info
     interface BlockCollector {
@@ -1337,6 +1426,10 @@ export class UserViewForm extends BaseUserView<
         hasCard,
         resizeKey: `sub:${block}:${section}:${gridFieldName(first) ?? ''}`,
         title,
+        outlineTitle: outlineEnabled
+          ? configuredTitle?.trim() ||
+            (hasCard ? nestedOutlineTitle(fields) : undefined)
+          : undefined,
         shared:
           sectionAttribute('form_sub_block_shared', block, section) === true,
         collapsible,
@@ -1345,6 +1438,19 @@ export class UserViewForm extends BaseUserView<
         shortcuts: getShortcuts(block, section),
         content,
       }
+    }
+
+    const nestedOutlineTitle = (
+      fields: FormGridElement[],
+    ): string | undefined => {
+      const [first] = fields
+      return fields.length === 1 &&
+        first.type === 'element' &&
+        first.isUserView &&
+        first.element.type === 'field' &&
+        first.element.forceCaption
+        ? this.$ustOrEmpty(first.element.caption).trim() || undefined
+        : undefined
     }
 
     // Build final grid blocks
@@ -1358,6 +1464,9 @@ export class UserViewForm extends BaseUserView<
           type: 'section' as const,
           size: collector.size,
           content,
+          outlineTitle: outlineEnabled
+            ? nestedOutlineTitle(content)
+            : undefined,
           singleUserViewSection,
           hasNoContent: content.length === 0,
           anchor: blockAnchors.get(blockIdx),

@@ -9,7 +9,10 @@
 <template>
   <UiCol
     :id="anchor"
-    :tabindex="anchor ? -1 : undefined"
+    :tabindex="anchor || plainOutlineKey ? -1 : undefined"
+    :role="plainOutlineTitle ? 'group' : undefined"
+    :aria-label="plainOutlineTitle"
+    :data-studio-form-section="plainOutlineKey"
     cols="12"
     :lg="blockContent.size"
     :class="[
@@ -84,6 +87,22 @@
             v-if="subBlock.hasCard"
             :key="subBlockI"
             class="form_sub_block"
+            :data-studio-form-section="
+              outlineKey !== undefined && subBlock.outlineTitle
+                ? `${outlineKey}:${subBlockI}`
+                : undefined
+            "
+            :tabindex="
+              subBlock.outlineTitle && !subBlock.title ? -1 : undefined
+            "
+            :role="
+              subBlock.outlineTitle && !subBlock.title ? 'group' : undefined
+            "
+            :aria-label="
+              subBlock.outlineTitle && !subBlock.title
+                ? subBlock.outlineTitle
+                : undefined
+            "
             :class="{
               'form_sub_block--titled': subBlock.title,
               'form_sub_block--resizable': canResizeSubBlock(subBlock),
@@ -98,6 +117,17 @@
               :is="subBlock.collapsible ? 'summary' : 'div'"
               v-if="subBlock.title"
               class="form_sub_block__title"
+              :tabindex="
+                subBlock.outlineTitle && !subBlock.collapsible ? -1 : undefined
+              "
+              :role="
+                subBlock.outlineTitle && !subBlock.collapsible
+                  ? 'heading'
+                  : undefined
+              "
+              :aria-level="
+                subBlock.outlineTitle && !subBlock.collapsible ? 2 : undefined
+              "
               :style="sectionTitleStyle(subBlock.color)"
             >
               <span class="form-sub-block-caption">
@@ -251,6 +281,7 @@ const editorialSectionColors: Record<string, string> = {
 })
 export class FormGridBlock extends Vue {
   @Prop({ type: Object }) blockContent!: GridElement<any>
+  @Prop({ type: String }) outlineKey?: string
   @Prop({ type: Boolean, default: false }) firstLevel!: boolean
   @Prop({ type: Boolean, default: false }) hasNoContent!: boolean
   @Prop({ type: Boolean, default: false }) singleUserViewSection!: boolean
@@ -425,6 +456,16 @@ export class FormGridBlock extends Vue {
       : undefined
   }
 
+  get plainOutlineKey(): string | undefined {
+    return this.plainOutlineTitle ? this.outlineKey : undefined
+  }
+
+  get plainOutlineTitle(): string | undefined {
+    return this.blockContent.type === 'section' && this.outlineKey !== undefined
+      ? this.blockContent.outlineTitle
+      : undefined
+  }
+
   jumpToSection(anchor: string): void {
     const target = this.$el.ownerDocument.getElementById(anchor)
     target?.scrollIntoView({ block: 'start' })
@@ -462,6 +503,16 @@ export default toNative(FormGridBlock)
 </script>
 
 <style lang="scss" scoped>
+[data-studio-form-section],
+[data-studio-form-section] > .form_sub_block__title {
+  scroll-margin-block-start: 12px;
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: -2px;
+  }
+}
+
 html[data-editorial-studio]
   .element-block:has(
     > div > .form-field:not(.form-field--hidden, .form-field--actions)
