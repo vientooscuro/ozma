@@ -1092,4 +1092,39 @@ export default toNative(InlineField)
     }
   }
 }
+
+@container editorial-field (inline-size >= 360px) {
+  html[data-editorial-studio] .inline-field:not(.inline-field--long) {
+    grid-template-columns: clamp(7rem, 34%, 14rem) minmax(0, 1fr);
+
+    .inline-field-error {
+      grid-column: 2;
+    }
+  }
+}
+
+@container editorial-field (inline-size < 360px) {
+  html[data-editorial-studio] .inline-field:not(.inline-field--long) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 2px;
+    padding-block: 6px;
+
+    .inline-field-caption {
+      padding-block: 0;
+    }
+
+    .inline-field-error {
+      grid-column: 1;
+    }
+  }
+}
+
+html[data-editorial-studio] .inline-field:not(.inline-field--long) {
+  .inline-field-value,
+  .inline-field-switch {
+    justify-content: start;
+    text-align: start;
+  }
+}
 </style>

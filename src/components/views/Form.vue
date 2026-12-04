@@ -242,7 +242,7 @@ import InfiniteLoading, {
 import { deepEquals, tryDicts, mapMaybe, safeJsonParse } from '@/utils'
 import { interfaceButtonVariant, themeVariantAttribute } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialTheme } from '@/utils/glass2'
+import { isEditorialStudio, isEditorialTheme } from '@/utils/glass2'
 import type { CurrentChanges } from '@/state/staging_changes'
 import { UserView } from '@/components'
 import Errorbox from '@/components/Errorbox.vue'
@@ -477,7 +477,10 @@ export class UserViewForm extends BaseUserView<
       !this.$isMobile &&
       width !== null
       ? this.isTopLevel
-        ? { width: `${width}px`, maxWidth: 'none' }
+        ? {
+            width: `${width}px`,
+            maxWidth: isEditorialStudio(this.currentThemeRef) ? '100%' : 'none',
+          }
         : { maxWidth: `${width}px` }
       : {}
   }

@@ -3,21 +3,21 @@
   "en": {
     "shared_section": "Shared section", "student_history": "Change history",
     "students": "Students", "students_import": "Import", "student_create": "New student",
-    "students_more": "More actions", "breadcrumb": "Breadcrumbs",
+    "more_actions": "More actions", "breadcrumb": "Breadcrumbs",
     "students_remove_filter": "Remove filter {label}", "yes": "yes", "no": "no",
     "save_record": "Save", "saving_record": "Saving…", "open_fullscreen": "Open full screen"
   },
   "ru": {
     "shared_section": "общий блок", "student_history": "История изменений",
     "students": "Студенты", "students_import": "Импорт", "student_create": "Новый студент",
-    "students_more": "Ещё действия", "breadcrumb": "Хлебные крошки",
+    "more_actions": "Ещё действия", "breadcrumb": "Хлебные крошки",
     "students_remove_filter": "Убрать фильтр «{label}»", "yes": "да", "no": "нет",
     "save_record": "Сохранить", "saving_record": "Сохранение…", "open_fullscreen": "Открыть на весь экран"
   },
   "es": {
     "shared_section": "Sección compartida", "student_history": "Historial de cambios",
     "students": "Estudiantes", "students_import": "Importar", "student_create": "Nuevo estudiante",
-    "students_more": "Más acciones", "breadcrumb": "Ruta de navegación",
+    "more_actions": "Más acciones", "breadcrumb": "Ruta de navegación",
     "students_remove_filter": "Quitar filtro {label}", "yes": "sí", "no": "no",
     "save_record": "Guardar", "saving_record": "Guardando…", "open_fullscreen": "Abrir a pantalla completa"
   }
@@ -43,6 +43,8 @@
         'editorial-v2-record-header--admin':
           useEditorialV2RecordLayout && editorialRecordKind === 'wide',
         'editorial-section-header': useEditorialSectionLayout,
+        'studio-compact-actions':
+          (studioRecordActions || studioTableActions) && studioCompactActions,
       },
     ]"
   >
@@ -96,13 +98,21 @@
           </div>
         </div>
         <div class="editorial-table-actions">
-          <ButtonsPanel
-            v-for="group in tableActionGroups"
-            :key="group.kind"
-            :class="'editorial-table-action--' + group.kind"
-            :buttons="group.buttons"
-            @goto="$emit('goto', $event)"
-          />
+          <template v-for="group in tableActionGroups" :key="group.kind">
+            <StudioActionOverflow
+              v-if="group.overflow"
+              class="editorial-table-action--more"
+              :actions="group.overflow"
+              :label="$t('more_actions').toString()"
+              @goto="$emit('goto', $event)"
+            />
+            <ButtonsPanel
+              v-else
+              :class="'editorial-table-action--' + group.kind"
+              :buttons="group.buttons"
+              @goto="$emit('goto', $event)"
+            />
+          </template>
           <slot name="right-slot" />
         </div>
       </div>
@@ -235,6 +245,13 @@
           v-if="editorialUtilityButtons.length"
           class="editorial-panel-utility"
           :buttons="editorialUtilityButtons"
+          @goto="$emit('goto', $event)"
+        />
+        <StudioActionOverflow
+          v-if="studioRecordOverflow.length"
+          class="editorial-panel-utility"
+          :actions="studioRecordOverflow"
+          :label="$t('more_actions').toString()"
           @goto="$emit('goto', $event)"
         />
         <UiButton
@@ -441,6 +458,7 @@ import Popper from '@/components/common/OzmaPopper.vue'
 import { debounceTillAnimationFrame } from '@/utils'
 import type { IUserViewType } from '@/components/FormControl.vue'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
+import StudioActionOverflow from './StudioActionOverflow.vue'
 import type { Button } from '@/components/buttons/buttons'
 import { buttonsToPanelButtons } from '@/components/buttons/buttons'
 import SearchPanel from '@/components/SearchPanel.vue'
@@ -482,10 +500,29 @@ const mainMenu = namespace('mainMenu')
 
 const isHelpButton = (button: Button) => button.icon === 'help_outline'
 
+const isMarkedPrimaryAction = (button: Button) =>
+  (button.type === 'callback' ||
+    button.type === 'link' ||
+    button.type === 'location' ||
+    button.type === 'button-group') &&
+  (button.editorialRole === 'primary' ||
+    (button.variant.type === 'existing' &&
+      button.variant.className === 'primary'))
+
+const isSelectionOnly = ({ display }: Button) =>
+  display === 'selection_panel' || display === 'selectionPanel'
+
+interface HeaderActionGroup {
+  kind: string
+  buttons: Button[]
+  overflow?: Button[]
+}
+
 @Component({
   components: {
     SearchPanel,
     ButtonItem,
+    StudioActionOverflow,
     Popper,
     ArgumentEditor,
     TableFilterValue,
@@ -586,11 +623,11 @@ export class HeaderPanel extends Vue {
     )
   }
 
-  get tableActionGroups(): { kind: string; buttons: Button[] }[] {
-    const actions = this.buttons.filter(
-      ({ display }) =>
-        display !== 'selection_panel' && display !== 'selectionPanel',
-    )
+  get tableActionGroups(): HeaderActionGroup[] {
+    const actions = this.buttons.filter((button) => !isSelectionOnly(button))
+    if (this.studioTableActions) {
+      return this.studioTableActionGroups(actions)
+    }
     if (!this.studentsList) {
       const primary = actions.find(
         (button) =>
@@ -615,7 +652,7 @@ export class HeaderPanel extends Vue {
                 {
                   ...extraButton,
                   icon: 'more_horiz',
-                  tooltip: this.$t('students_more').toString(),
+                  tooltip: this.$t('more_actions').toString(),
                 },
               ],
         },
@@ -658,7 +695,7 @@ export class HeaderPanel extends Vue {
           {
             type: 'button-group',
             icon: 'more_horiz',
-            tooltip: this.$t('students_more').toString(),
+            tooltip: this.$t('more_actions').toString(),
             variant: interfaceButtonVariant,
             buttons: rest,
           },
@@ -677,6 +714,64 @@ export class HeaderPanel extends Vue {
                   'editorial_create_caption'
                 ],
               ) ?? create.caption,
+            variant: themeVariantAttribute('primary'),
+          },
+        ],
+      })
+    }
+    return groups
+  }
+
+  private studioTableActionGroups(actions: Button[]): HeaderActionGroup[] {
+    const create = actions.find(
+      (button) =>
+        button.icon === 'add' &&
+        (button.type === 'link' ||
+          button.type === 'callback' ||
+          button.type === 'button-group'),
+    )
+    const primary = actions.find(isMarkedPrimaryAction) ?? create
+    const rest = actions
+      .filter((button) => button !== primary)
+      .map((button) => ({
+        ...button,
+        caption: button.editorialCaption ?? button.caption,
+        display:
+          button.editorialPromote || button.editorialRole === 'import'
+            ? ('all' as const)
+            : button.display,
+      }))
+    const groups: HeaderActionGroup[] = []
+    const { panelButtons, extraButton } = buttonsToPanelButtons(rest)
+    const overflow =
+      extraButton.type === 'button-group' ? extraButton.buttons : []
+    const visible = this.studioCompactActions ? [] : panelButtons
+    const hidden = this.studioCompactActions
+      ? [...overflow, ...panelButtons]
+      : overflow
+    if (visible.length || this.fullscreenButtons.length)
+      groups.push({
+        kind: 'secondary',
+        buttons: [...visible, ...this.fullscreenButtons],
+      })
+    if (hidden.length)
+      groups.push({ kind: 'more', buttons: [], overflow: hidden })
+    if (primary) {
+      const createCaption = rawToUserString(
+        this.argumentEditorProps?.userView.attributes[
+          'editorial_create_caption'
+        ],
+      )
+      groups.push({
+        kind: 'primary',
+        buttons: [
+          {
+            ...primary,
+            caption:
+              primary.editorialCaption ??
+              (primary === create
+                ? (createCaption ?? primary.caption)
+                : primary.caption),
             variant: themeVariantAttribute('primary'),
           },
         ],
@@ -810,6 +905,14 @@ export class HeaderPanel extends Vue {
 
   get editorialPrimaryButton(): Button | null {
     if (!this.useEditorialRecordLayout) return null
+    if (this.studioRecordActions) {
+      return this.useEditorialCreateLayout
+        ? null
+        : (this.buttons.find(
+            (button) =>
+              !isSelectionOnly(button) && isMarkedPrimaryAction(button),
+          ) ?? null)
+    }
     return (
       this.buttons.find(
         (button) =>
@@ -844,6 +947,7 @@ export class HeaderPanel extends Vue {
   private get editorialPanelButtons() {
     const buttons = this.buttons.flatMap<Button>((button) => {
       if (button === this.editorialPrimaryButton) return []
+      if (this.studioRecordActions && isSelectionOnly(button)) return []
       if (this.useEditorialRecordLayout && isHelpButton(button)) {
         return [{ ...button, display: undefined }]
       }
@@ -863,47 +967,44 @@ export class HeaderPanel extends Vue {
   }
 
   get editorialUtilityButtons(): Button[] {
-    const { panelButtons, extraButton } = this.editorialPanelButtons
-    if (
-      this.studioCompactRecordActions &&
-      extraButton.type === 'button-group'
-    ) {
-      const fullscreenButtons = this.fullscreenButtons.map((button) => ({
-        ...button,
-        caption: this.$t('open_fullscreen').toString(),
-      }))
-      const buttons = [
-        ...panelButtons,
-        ...extraButton.buttons,
-        ...fullscreenButtons,
-      ]
-      return buttons.length
-        ? [
-            {
-              ...extraButton,
-              tooltip: this.$t('students_more').toString(),
-              buttons,
-              disabled: false,
-            },
-          ]
-        : []
-    }
+    if (this.studioRecordActions) return this.fullscreenButtons
+    const { extraButton } = this.editorialPanelButtons
     return [
       ...this.fullscreenButtons,
       ...(extraButton.disabled ? [] : [extraButton]),
     ]
   }
 
+  get studioRecordOverflow(): Button[] {
+    if (!this.studioRecordActions) return []
+    const { panelButtons, extraButton } = this.editorialPanelButtons
+    const overflow =
+      extraButton.type === 'button-group' ? extraButton.buttons : []
+    return this.studioCompactActions ? [...overflow, ...panelButtons] : overflow
+  }
+
   get editorialActionGroups() {
     const secondary = {
       kind: 'secondary',
-      buttons: this.studioCompactRecordActions
-        ? []
-        : this.editorialPanelButtons.panelButtons,
+      buttons:
+        this.studioRecordActions && this.studioCompactActions
+          ? []
+          : this.editorialPanelButtons.panelButtons,
     }
+    const primaryButton = this.editorialPrimaryButton
     const primary = {
       kind: 'primary',
-      buttons: this.editorialPrimaryButton ? [this.editorialPrimaryButton] : [],
+      buttons: primaryButton
+        ? [
+            this.studioRecordActions
+              ? {
+                  ...primaryButton,
+                  caption:
+                    primaryButton.editorialCaption ?? primaryButton.caption,
+                }
+              : primaryButton,
+          ]
+        : [],
     }
     const groups =
       this.useEditorialV2RecordLayout && this.editorialRecordKind === 'wide'
@@ -994,6 +1095,9 @@ export class HeaderPanel extends Vue {
       type: 'link',
       variant: interfaceButtonVariant,
       icon: 'fullscreen',
+      ...(isEditorialStudio(this.currentThemeRef)
+        ? { tooltip: this.$t('open_fullscreen').toString() }
+        : {}),
       link: {
         type: 'query',
         target: this.type === 'modal' ? 'top' : 'root',
@@ -1008,22 +1112,46 @@ export class HeaderPanel extends Vue {
     return this.panelWidth < 480
   }
 
-  private get studioCompactRecordActions() {
+  get studioRecordActions() {
     return (
-      this.panelWidth < 920 &&
-      this.type === 'modal' &&
-      this.useEditorialRecordLayout &&
-      isEditorialStudio(this.currentThemeRef)
+      this.useEditorialRecordLayout && isEditorialStudio(this.currentThemeRef)
     )
+  }
+
+  get studioTableActions() {
+    return (
+      this.useEditorialTableLayout && isEditorialStudio(this.currentThemeRef)
+    )
+  }
+
+  get studioCompactActions() {
+    return this.panelWidth < 920
   }
 
   private panelResizeObserver: ResizeObserver | null = null
   private onPanelResize() {
     const ref = this.$refs['headerPanel'] as HTMLElement | undefined
+    const wasCompact = this.studioCompactActions
     this.panelWidth = ref?.offsetWidth ?? Number.POSITIVE_INFINITY
+    if (
+      this.studioCompactActions === wasCompact ||
+      !(this.studioTableActions || this.studioRecordActions) ||
+      !ref?.contains(document.activeElement)
+    )
+      return
+
+    const selector = this.studioCompactActions
+      ? '.studio-action-overflow__trigger'
+      : '.editorial-panel-secondary :is(a[href], button:not(:disabled)), .editorial-table-action--secondary :is(a[href], button:not(:disabled))'
+    void this.$nextTick(() => {
+      if (document.activeElement === document.body) {
+        ref.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+      }
+    })
   }
   mounted() {
     if (this.$refs['headerPanel']) {
+      this.onPanelResize()
       if (typeof ResizeObserver !== 'undefined') {
         /* eslint-disable-next-line @typescript-eslint/unbound-method */
         this.panelResizeObserver = new ResizeObserver(
@@ -1032,8 +1160,6 @@ export class HeaderPanel extends Vue {
         this.panelResizeObserver.observe(
           this.$refs['headerPanel'] as HTMLElement,
         )
-      } else {
-        this.onPanelResize()
       }
     }
   }

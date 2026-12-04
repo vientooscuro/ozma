@@ -462,6 +462,13 @@ export default toNative(FormGridBlock)
 </script>
 
 <style lang="scss" scoped>
+html[data-editorial-studio]
+  .element-block:has(
+    > div > .form-field:not(.form-field--hidden, .form-field--actions)
+  ) {
+  container: editorial-field / inline-size;
+}
+
 .form-grid-panel--resizable {
   position: relative;
 }
