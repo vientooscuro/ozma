@@ -138,19 +138,19 @@
       </span>
 
       <div v-if="showSwitch" class="inline-field-switch">
-        <span>
-          {{
-            $t(booleanValue === null ? 'empty' : booleanValue ? 'yes' : 'no')
-          }}
-        </span>
         <button
           type="button"
           role="switch"
           class="inline-field-switch-toggle"
-          :aria-checked="booleanValue === true ? 'true' : 'false'"
+          :aria-checked="booleanValue === true"
           :aria-labelledby="captionId"
           @click="$emit('update-boolean', booleanValue !== true)"
-        />
+        >
+          {{
+            $t(booleanValue === null ? 'empty' : booleanValue ? 'yes' : 'no')
+          }}
+          <span class="inline-field-switch-track" aria-hidden="true" />
+        </button>
         <button
           v-if="!required && booleanValue !== null"
           type="button"
@@ -319,7 +319,9 @@ export class InlineField extends Vue {
 
   get showSwitch(): boolean {
     return (
-      this.booleanField && this.editMode && this.editable && !this.$isMobile
+      this.booleanField &&
+      this.editable &&
+      (this.singleClick || (this.editMode && !this.$isMobile))
     )
   }
 
@@ -447,7 +449,7 @@ export class InlineField extends Vue {
   }
 
   onCaptionClick(event: MouseEvent) {
-    if (!this.editable) return
+    if (!this.editable || this.showSwitch) return
     if (this.singleClick) this.open()
     else if (this.doubleTap && this.isTouchClick(event))
       this.handleTap('caption')
@@ -469,12 +471,17 @@ export class InlineField extends Vue {
 
   onLinkClick(event: MouseEvent, navigate: () => void) {
     const touch = this.isTouchClick(event)
-    if (!this.editable || (touch && !this.doubleTap) || event.detail === 0) {
+    const doubleTapEditsLink = this.doubleTap || this.singleClick
+    if (
+      !this.editable ||
+      (touch && !doubleTapEditsLink) ||
+      event.detail === 0
+    ) {
       navigate()
       return
     }
 
-    if (this.doubleTap && this.linkClickTimer !== null) {
+    if (doubleTapEditsLink && this.linkClickTimer !== null) {
       this.open()
       return
     }
@@ -918,21 +925,44 @@ export default toNative(InlineField)
   font-size: 14px;
 }
 
-.inline-field-switch-clear {
+.inline-field-switch button.inline-field-switch-clear {
   order: -1;
+  border-radius: 50%;
+  padding: 0;
+  min-width: 28px;
+  min-height: 28px;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+  }
+
+  @include mobile {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .inline-field-switch button.inline-field-switch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+
+  @include mobile {
+    min-height: 44px;
+  }
+}
+
+.inline-field-switch-track {
   position: relative;
   border-radius: 10px;
   background: var(--border-strong, var(--default-borderColor));
-  padding: 0;
   width: 34px;
-  min-width: 34px;
   height: 20px;
-  min-height: 20px;
 
-  &[aria-checked='true'] {
+  [aria-checked='true'] > & {
     background: var(--accent-500, var(--primary));
   }
 
@@ -947,7 +977,7 @@ export default toNative(InlineField)
     content: '';
   }
 
-  &[aria-checked='true']::before {
+  [aria-checked='true'] > &::before {
     left: 17px;
   }
 }

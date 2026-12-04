@@ -38,6 +38,7 @@
           >
             <DialogTitle class="oz:sr-only!">{{ label }}</DialogTitle>
             <slot />
+            <div v-if="focusTrap" ref="popupHost" class="vm--popup-host" />
             <div v-if="$slots['top-right']" class="vm--top-right">
               <slot name="top-right" />
             </div>
@@ -96,6 +97,7 @@ import {
   isTopOverlayLayer,
   openOverlayLayer,
   overlayParent,
+  modalPopupHost,
 } from './overlayLayers'
 
 defineOptions({ inheritAttrs: false })
@@ -156,6 +158,8 @@ const instance = getCurrentInstance()
 const ownerScope = instance?.vnode.scopeId ?? instance?.parent?.vnode.scopeId
 const scopeAttribute = ownerScope ? { [ownerScope]: '' } : {}
 const container = ref<HTMLElement | null>(null)
+const popupHost = ref<HTMLElement | null>(null)
+provide(modalPopupHost, popupHost)
 const layer = createOverlayLayer(inject(overlayParent, undefined))
 provide(overlayParent, layer)
 const zIndex = ref(0)
@@ -481,6 +485,16 @@ onBeforeUnmount(() => {
   background: var(--default-backgroundColor, white);
   overflow: hidden;
   color: var(--default-foregroundColor, #222);
+}
+
+.vm--popup-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vm--popup-host > .ozma-popper-positioner {
+  pointer-events: auto;
 }
 
 .vm--top-right {

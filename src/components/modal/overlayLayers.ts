@@ -1,4 +1,4 @@
-import { type InjectionKey } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 
 interface OverlayLayer {
   parent: OverlayLayer | undefined
@@ -8,6 +8,9 @@ interface OverlayLayer {
 
 export const overlayParent: InjectionKey<OverlayLayer> =
   Symbol('overlay-parent')
+
+export const modalPopupHost: InjectionKey<Readonly<Ref<HTMLElement | null>>> =
+  Symbol('modal-popup-host')
 
 const layers: OverlayLayer[] = []
 let nextZIndex = 100050

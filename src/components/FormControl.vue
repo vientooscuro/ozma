@@ -157,6 +157,7 @@
           :value="editorValue"
           :label="usedCaption"
           :options="inputType.options"
+          :compact-choices="isInlineEditing && inlineSingleClick"
           :height="customHeight"
           :autofocus="selectAutofocus(iSlot.autofocus)"
           :required="!isNullable"
@@ -877,7 +878,7 @@ export class FormControl extends Vue {
 
     const inputType = this.inputType
     const booleanValue = typeof this.value === 'boolean' ? this.value : null
-    const isBoolean = this.type.type === 'bool'
+    const isBoolean = (this.fieldType ?? this.type).type === 'bool'
     const formatted = tryFormatRawValue(this.type, this.value, {
       getCellAttr: (name) => this.attributes[name],
       columnAttributeMappings: this.attributeMappings,

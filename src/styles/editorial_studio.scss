@@ -928,3 +928,10 @@ html[data-editorial-studio] .studio-navigator.vm--modal {
     }
   }
 }
+
+html[data-editorial-studio]
+  .inline-field--active
+  .inline-field-content:has(.popup-container.is-open) {
+  box-shadow: none;
+  border-color: var(--border-subtle);
+}

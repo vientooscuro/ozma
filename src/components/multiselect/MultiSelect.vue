@@ -56,6 +56,10 @@
         },
       }"
       :show="showPopup"
+      :popup-min-width="compactChoices ? 'min(14rem, 90vw)' : undefined"
+      :popup-max-width="compactChoices ? 'min(19rem, 90vw)' : undefined"
+      :popup-height="compactChoices ? 'auto' : undefined"
+      :resizable="!compactChoices"
       @update:show="setShowPopup"
     >
       <template #default="{ mode, isOpen }">
@@ -137,7 +141,10 @@
       </template>
 
       <template #inner>
-        <div class="select-container__options_container">
+        <div
+          class="select-container__options_container"
+          :class="{ 'compact-choices': compactChoices }"
+        >
           <UiInputGroup
             v-if="!disabled && showFilter"
             size="sm"
@@ -215,6 +222,11 @@
               ref="optionsContainer"
               class="default-variant options-list"
               :style="optionsListStyle"
+              :role="compactChoices ? 'listbox' : undefined"
+              :aria-label="compactChoices ? $ustOrEmpty(label) : undefined"
+              :aria-activedescendant="activeChoiceId"
+              :tabindex="compactChoices ? -1 : undefined"
+              @keydown="onChoiceKeydown"
             >
               <div
                 v-if="
@@ -230,6 +242,11 @@
               <div
                 v-for="(option, index) in visibleOptions"
                 :key="selectedOptions.length + index"
+                :id="compactChoices ? choiceId(option.index) : undefined"
+                :role="compactChoices ? 'option' : undefined"
+                :aria-selected="
+                  compactChoices ? value === option.index : undefined
+                "
                 :class="[
                   'option-wrapper',
                   {
@@ -254,6 +271,12 @@
                     <!-- eslint-enable vue/no-v-html -->
                   </slot>
                 </div>
+                <AppIcon
+                  v-if="compactChoices && value === option.index"
+                  name="check"
+                  aria-hidden="true"
+                  class="compact-choice-check"
+                />
               </div>
 
               <infinite-loading
@@ -366,6 +389,7 @@ export class MultiSelect extends Vue {
   @Prop({ type: Number, default: 250 }) optionsListHeight!: number
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
   @Prop({ type: Boolean, default: false }) showFilter!: boolean
+  @Prop({ type: Boolean, default: false }) compactChoices!: boolean
   @Prop({
     type: Object,
     default: (): LoadingState => ({ status: 'ok', moreAvailable: false }),
@@ -388,7 +412,10 @@ export class MultiSelect extends Vue {
 
   // Due to trigram indexes require at least 3 symbols.
   get useInfiniteScrolling() {
-    return this.filterValue.length === 0 || this.filterValue.length >= 3
+    return (
+      !this.compactChoices &&
+      (this.filterValue.length === 0 || this.filterValue.length >= 3)
+    )
   }
 
   get htmlOptions(): ISelectOptionHtml<unknown>[] {
@@ -672,7 +699,12 @@ export class MultiSelect extends Vue {
     }
 
     if (newValue) {
-      this.hoveredOptionIndex = null
+      const selected = this.compactChoices
+        ? this.visibleOptions.findIndex((option) => option.index === this.value)
+        : -1
+      this.hoveredOptionIndex = this.compactChoices
+        ? Math.max(0, selected)
+        : null
       this.$emit('popup-opened')
       await nextRender()
       ;(
@@ -683,7 +715,11 @@ export class MultiSelect extends Vue {
       )?.stateChanger.reset()
 
       // On-screen keyboard disturbs if there are not so many options to filter.
-      if (!this.$isMobile) {
+      if (this.compactChoices) {
+        ;(this.$refs.optionsContainer as HTMLElement | undefined)?.focus({
+          preventScroll: true,
+        })
+      } else if (!this.$isMobile) {
         await this.focusFilterInputWhenReady()
       }
     } else {
@@ -703,6 +739,28 @@ export class MultiSelect extends Vue {
   @Watch('visibleOptions', { immediate: true })
   visibleOptionsUpdated() {
     this.offsetHoveredOption(0)
+  }
+
+  choiceId(index: number) {
+    return `${this.uid}-choice-${index}`
+  }
+
+  get activeChoiceId() {
+    if (!this.compactChoices || this.hoveredOptionIndex === null)
+      return undefined
+    const option = this.visibleOptions[this.hoveredOptionIndex]
+    return option === undefined ? undefined : this.choiceId(option.index)
+  }
+
+  onChoiceKeydown(event: KeyboardEvent) {
+    if (!this.compactChoices) return
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      this.offsetHoveredOption(event.key === 'ArrowUp' ? -1 : 1)
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      void this.filterInputFinished()
+    }
   }
 
   offsetHoveredOption(offset: number) {
@@ -1019,6 +1077,45 @@ export default toNative(MultiSelect)
 .options-list {
   display: flex;
   flex-direction: column;
+}
+
+.compact-choices {
+  padding: 4px;
+
+  .option-wrapper:hover,
+  .option-wrapper.hovered-value {
+    background-color: var(
+      --accent-tint,
+      var(--default-backgroundDarker1Color)
+    ) !important;
+  }
+
+  .options-list:focus {
+    outline: 0;
+  }
+
+  .option-wrapper {
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-radius: 6px;
+    padding: 5px 9px;
+    min-height: 36px;
+
+    @include mobile {
+      min-height: 44px;
+    }
+
+    .option {
+      border-color: transparent;
+      background: transparent;
+      padding: 0;
+    }
+  }
+
+  .compact-choice-check {
+    color: var(--link, var(--primary));
+  }
 }
 
 .hovered-value {

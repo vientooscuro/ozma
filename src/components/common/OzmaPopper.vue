@@ -11,7 +11,7 @@
     >
       <slot name="reference" />
     </span>
-    <Teleport to="body" :disabled="!appendToBody">
+    <Teleport :to="portalTarget ?? 'body'" :disabled="!appendToBody">
       <Transition
         :name="animationsEnabled ? transition : undefined"
         :css="animationsEnabled"
@@ -109,6 +109,7 @@ const props = withDefaults(
     forceShow?: boolean
     dataValue?: unknown
     appendToBody?: boolean
+    portalTarget?: HTMLElement | null
     visibleArrow?: boolean
     transition?: string
     stopPropagation?: boolean
@@ -379,7 +380,13 @@ watch(
 )
 
 watch(
-  [open, floating, () => props.reference, () => props.options],
+  [
+    open,
+    floating,
+    () => props.reference,
+    () => props.options,
+    () => props.portalTarget,
+  ],
   ([visible, element], _previous, cleanup) => {
     if (!visible || !element) return
     const reference = referenceElement()
