@@ -62,10 +62,7 @@
   >
     <div v-if="!editorial && value.extra.selected" class="selection-overlay" />
     <div class="default-variant td-content">
-      <div
-        v-if="studentsSurnameLink"
-        :class="referencePeekLink ? 'studio-related-cell' : 'oz:contents'"
-      >
+      <template v-if="studentsSurnameLink">
         <OzmaLink
           class="students-person-link"
           :link="studentsSurnameLink"
@@ -93,7 +90,7 @@
           :intercept-record-click="openStudentRecord"
           @goto="$emit('goto', $event)"
         />
-      </div>
+      </template>
       <template v-else-if="showEditorialBoolean">
         <span
           v-if="value.value === true"
@@ -118,14 +115,13 @@
         </span>
         <span v-else-if="!isStudentClient && !isNull">{{ $t('no') }}</span>
       </template>
-      <div
+      <template
         v-else-if="
           studentsList &&
           statusTone === null &&
           link !== null &&
           valueHtml.length > 0
         "
-        :class="referencePeekLink ? 'studio-related-cell' : 'oz:contents'"
       >
         <OzmaLink
           class="students-cell-link"
@@ -145,7 +141,7 @@
           :label="formattedValue"
           @goto="$emit('goto', $event)"
         />
-      </div>
+      </template>
       <template v-else-if="column.type == 'buttons'">
         <ButtonsPanel
           class="cell-buttons-panel"
@@ -1060,13 +1056,6 @@ export default toNative(TableCell)
 
 .reference-option {
   padding: 0.24rem 0.55rem;
-}
-
-.studio-related-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  max-width: 100%;
 }
 
 .add-child {

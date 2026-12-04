@@ -1,7 +1,6 @@
 <i18n>
 {
   "en": {
-    "preview": "Preview {record}",
     "close": "Close preview",
     "loading": "Loading preview…",
     "unavailable": "Preview unavailable",
@@ -10,7 +9,6 @@
     "no": "No"
   },
   "ru": {
-    "preview": "Просмотреть запись «{record}»",
     "close": "Закрыть предпросмотр",
     "loading": "Загрузка предпросмотра…",
     "unavailable": "Предпросмотр недоступен",
@@ -19,7 +17,6 @@
     "no": "Нет"
   },
   "es": {
-    "preview": "Vista previa de {record}",
     "close": "Cerrar vista previa",
     "loading": "Cargando vista previa…",
     "unavailable": "Vista previa no disponible",
@@ -31,28 +28,6 @@
 </i18n>
 
 <template>
-  <button
-    ref="button"
-    class="studio-peek-trigger"
-    type="button"
-    aria-haspopup="dialog"
-    :aria-controls="trigger && !hovering ? panelId : undefined"
-    :aria-expanded="Boolean(trigger && !hovering)"
-    :aria-label="t('preview', { record: label })"
-    :title="t('preview', { record: label })"
-    @pointerdown.stop
-    @mousedown.stop
-    @mouseup.stop
-    @click.stop="toggle"
-    @dblclick.stop
-    @keydown.stop
-    @copy.stop
-    @cut.stop
-    @paste.stop
-  >
-    <AppIcon name="visibility" aria-hidden="true" />
-  </button>
-
   <component
     :is="presentation"
     v-if="trigger || modalMounted"
@@ -176,7 +151,6 @@ const { t } = useI18n({ useScope: 'local' })
 const store = useStore()
 const panelId = useId()
 const inOverlay = Boolean(inject(overlayParent, undefined))
-const button = useTemplateRef<HTMLButtonElement>('button')
 const card = useTemplateRef<HTMLElement>('card')
 const recordLink = useTemplateRef<InstanceType<typeof OzmaLink>>('recordLink')
 const trigger = shallowRef<HTMLElement>()
@@ -243,11 +217,6 @@ const close = (restoreFocus: boolean) => {
   trigger.value = undefined
   if (restoreFocus && !hovering.value && !usesModal.value)
     origin?.focus({ preventScroll: true })
-}
-
-const toggle = () => {
-  if (trigger.value && !hovering.value) close(true)
-  else if (button.value) openFrom(button.value)
 }
 
 const hoverFrom = (event: PointerEvent) => {
@@ -330,7 +299,7 @@ const onFocusOut = (event: FocusEvent) => {
   if (
     target instanceof Node &&
     !(event.currentTarget as HTMLElement).contains(target) &&
-    target !== button.value
+    target !== trigger.value
   ) {
     close(false)
   }
@@ -451,7 +420,6 @@ watch(
 </script>
 
 <style lang="scss" scoped>
-.studio-peek-trigger,
 .studio-peek-card__close {
   display: inline-grid;
   flex: 0 0 auto;
@@ -464,8 +432,7 @@ watch(
   height: 1.75rem;
   color: var(--text-secondary);
 
-  &:hover,
-  &[aria-expanded='true'] {
+  &:hover {
     background: var(--surface-hover);
     color: var(--studio-accent);
   }
@@ -569,14 +536,12 @@ watch(
   font-weight: 600;
 }
 
-.studio-peek-trigger:focus-visible,
 .studio-peek-card :is(button, a, dl):focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: -2px;
 }
 
 @media (pointer: coarse) {
-  .studio-peek-trigger,
   .studio-peek-card__close {
     width: 2.25rem;
     height: 2rem;
