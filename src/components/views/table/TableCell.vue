@@ -51,6 +51,9 @@
     :data-payment-direction="paymentDirection"
     :data-amount-sign="amountSign"
     :data-signed-number="hasExplicitNumberSign ? '' : undefined"
+    @pointerenter="getReferencePeek()?.hoverFrom($event)"
+    @pointerleave="getReferencePeek()?.leaveHover()"
+    @pointerdown="getReferencePeek()?.cancelHover()"
     @click="$emit('cell-click', $refs.cell, $event)"
     @mousedown="$emit('cell-mousedown', $refs.cell, $event)"
     @mouseover="$emit('cell-mouseover', $refs.cell, $event)"
@@ -59,23 +62,38 @@
   >
     <div v-if="!editorial && value.extra.selected" class="selection-overlay" />
     <div class="default-variant td-content">
-      <OzmaLink
+      <div
         v-if="studentsSurnameLink"
-        class="students-person-link"
-        :link="studentsSurnameLink"
-        :intercept-click="openStudentRecord"
-        @goto="$emit('goto', $event)"
+        :class="referencePeekLink ? 'studio-related-cell' : 'oz:contents'"
       >
-        <span
-          class="students-person-avatar"
-          :data-tone="studentsAvatarTone"
-          aria-hidden="true"
+        <OzmaLink
+          class="students-person-link"
+          :link="studentsSurnameLink"
+          :intercept-click="openStudentRecord"
+          :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
+          @keydown="onReferenceKeydown"
+          @click="getReferencePeek()?.cancelHover()"
+          @goto="$emit('goto', $event)"
         >
-          {{ studentsInitials }}
-        </span>
-        <span class="students-person-name">{{ studentsSurname }}</span>
-        <AppIcon class="students-person-open" name="north_east" />
-      </OzmaLink>
+          <span
+            class="students-person-avatar"
+            :data-tone="studentsAvatarTone"
+            aria-hidden="true"
+          >
+            {{ studentsInitials }}
+          </span>
+          <span class="students-person-name">{{ studentsSurname }}</span>
+          <AppIcon class="students-person-open" name="north_east" />
+        </OzmaLink>
+        <StudioReferencePeek
+          v-if="referencePeekLink"
+          ref="referencePeek"
+          :link="referencePeekLink"
+          :label="studentsSurname"
+          :intercept-record-click="openStudentRecord"
+          @goto="$emit('goto', $event)"
+        />
+      </div>
       <template v-else-if="showEditorialBoolean">
         <span
           v-if="value.value === true"
@@ -115,6 +133,7 @@
           :intercept-click="navigateStudentsLink"
           :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
           @keydown="onReferenceKeydown"
+          @click="getReferencePeek()?.cancelHover()"
           @goto="$emit('goto', $event)"
         >
           <span>{{ formattedValue }}</span>
@@ -151,6 +170,7 @@
             :link="link"
             :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
             @keydown="onReferenceKeydown"
+            @click="getReferencePeek()?.cancelHover()"
             @goto="$emit('goto', $event)"
           >
             <AppIcon
@@ -239,7 +259,7 @@
 </template>
 
 <script lang="ts">
-import { toNative, Component, Inject, Vue, Prop } from 'vue-facing-decorator'
+import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToHsla, parseToRgba } from 'color2k'
 
@@ -247,7 +267,6 @@ import { valueIsNull } from '@/values'
 import { getNumberFormatter } from '@/utils'
 import { isEditorialStudio } from '@/utils/glass2'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
-import { overlayParent } from '@/components/modal/overlayLayers'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import type {
@@ -378,8 +397,6 @@ const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
 })
 export class TableCell extends Vue {
   private cellHasAlphaColorByComputedStyle = false
-
-  @Inject({ from: overlayParent, default: null }) parentOverlay!: unknown
 
   // We don't bother to set types here properly, they matter no more than for TableRow.
   // The reason this is not a functional component is because of performance.
@@ -717,15 +734,13 @@ export class TableCell extends Vue {
     if (
       !this.editorial ||
       !isEditorialStudio(theme) ||
-      // A body-teleported preview falls outside the parent dialog's focus trap.
-      this.parentOverlay ||
       this.notExisting ||
       this.isNull
     ) {
       return null
     }
 
-    const link = this.link
+    const link = this.studentsSurnameLink ?? this.link
     if (link?.type !== 'query' || link.query.args.source.type !== 'named')
       return null
 
@@ -733,11 +748,15 @@ export class TableCell extends Vue {
     return typeof id === 'number' && Number.isSafeInteger(id) ? link : null
   }
 
-  onReferenceKeydown(event: KeyboardEvent) {
-    if (event.key !== ' ' && event.key !== 'Enter') return
-    const peek = this.$refs.referencePeek as
+  getReferencePeek() {
+    return this.$refs.referencePeek as
       | InstanceType<typeof StudioReferencePeek>
       | undefined
+  }
+
+  onReferenceKeydown(event: KeyboardEvent) {
+    if (event.key !== ' ' && event.key !== 'Enter') return
+    const peek = this.getReferencePeek()
     if (
       !peek ||
       event.defaultPrevented ||

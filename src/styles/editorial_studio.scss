@@ -160,6 +160,173 @@ html[data-editorial-studio] #app[data-theme-style] {
     letter-spacing: 0;
   }
 
+  .main-div:has(> .editorial-table-page) > .glass2-brand-bar {
+    border-bottom-color: var(--border-subtle);
+    background: var(--bg-app);
+  }
+
+  .editorial-table-header.is-root {
+    --editorial-heading-gap: 6px;
+
+    padding-block: 7px 6px;
+
+    .editorial-table-heading-main {
+      align-items: center;
+    }
+
+    .editorial-table-heading-text {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 8px;
+    }
+
+    .editorial-table-breadcrumb {
+      gap: 4px;
+      margin: 0;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+
+      a:focus-visible {
+        outline: 2px solid var(--border-focus);
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+    }
+
+    .editorial-table-title {
+      gap: 1px 8px;
+      min-width: 0;
+      font:
+        600 20px / 1.1 Inter,
+        system-ui,
+        sans-serif;
+      letter-spacing: -0.025em;
+      overflow-wrap: anywhere;
+
+      > span {
+        border: 0;
+        padding: 0;
+        font:
+          500 12px / 1.2 Inter,
+          system-ui,
+          sans-serif;
+        white-space: nowrap;
+      }
+    }
+
+    .editorial-table-description {
+      flex-basis: 100%;
+      margin: 0;
+    }
+
+    :is(
+        .editorial-table-actions,
+        .editorial-table-navigation,
+        .editorial-table-columns
+      ) {
+      --editorial-button-background: transparent;
+    }
+
+    :is(
+        .editorial-table-actions,
+        .editorial-table-navigation,
+        .editorial-table-toolbar
+      )
+      :is(.ui-button, .dropdown-toggle):focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .editorial-table-toolbar {
+      gap: 5px 8px;
+    }
+
+    .editorial-table-query:has(> .editorial-table-search) {
+      --studio-query-height: calc(var(--editorial-control-height) - 2px);
+      --studio-query-width: 27rem;
+
+      display: flex;
+      flex: 1 1 20rem;
+      align-items: center;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--editorial-control-radius);
+      background: var(--surface-inset);
+      min-width: 0;
+      max-width: var(--studio-query-width);
+
+      &:not(:has(.filters-button)) {
+        --studio-query-width: 19rem;
+      }
+
+      .editorial-table-search {
+        flex: 1 1 auto;
+        min-width: 0;
+
+        .ui-input-group {
+          flex-wrap: nowrap;
+          border: 0 !important;
+          background: transparent !important;
+          height: var(--studio-query-height);
+
+          &:focus-within {
+            outline: 2px solid var(--border-focus);
+            box-shadow: none !important;
+          }
+
+          .search-input::placeholder {
+            color: var(--text-muted) !important;
+          }
+        }
+
+        .editorial-search-shortcut {
+          background: transparent;
+        }
+      }
+
+      .filters-button.ui-button {
+        --editorial-button-border: transparent;
+        --editorial-button-background: transparent;
+        --editorial-button-color: var(--text-secondary);
+        --editorial-button-hover-border: transparent;
+        --editorial-button-hover-background: var(--surface-hover);
+
+        border-inline-start-color: var(--border-subtle) !important;
+        border-start-start-radius: 0 !important;
+        border-end-start-radius: 0 !important;
+        height: var(--studio-query-height);
+        min-height: var(--studio-query-height);
+
+        &:focus-visible {
+          outline-offset: -1px;
+        }
+      }
+    }
+
+    .editorial-table-filter-divider {
+      display: none;
+    }
+
+    @media (width <= 640px) {
+      .editorial-table-breadcrumb {
+        flex-basis: 100%;
+
+        .editorial-table-crumb-arrow {
+          display: none;
+        }
+      }
+
+      .editorial-table-title {
+        font-size: 18px;
+      }
+
+      .editorial-table-query:has(> .editorial-table-search) {
+        flex-basis: 15rem;
+        max-width: none;
+      }
+    }
+  }
+
   .editorial-record-header :is(.userview-title, .editorial-record-title) {
     font-family: var(--studio-heading);
     letter-spacing: -0.025em;

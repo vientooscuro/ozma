@@ -3,26 +3,32 @@
   "en": {
     "open": "Go to a section",
     "search": "Search sections…",
+    "search_actions": "Search sections or actions…",
     "loading": "Loading sections…",
     "empty": "No sections found",
     "close": "Close navigation",
-    "undo": "Undo last saved change"
+    "undo": "Undo last saved change",
+    "actions": "Actions"
   },
   "ru": {
     "open": "Перейти в раздел",
     "search": "Найти раздел…",
+    "search_actions": "Найти раздел или действие…",
     "loading": "Загружаем разделы…",
     "empty": "Разделы не найдены",
     "close": "Закрыть навигацию",
-    "undo": "Отменить последнее сохранённое изменение"
+    "undo": "Отменить последнее сохранённое изменение",
+    "actions": "Действия"
   },
   "es": {
     "open": "Ir a una sección",
     "search": "Buscar secciones…",
+    "search_actions": "Buscar secciones o acciones…",
     "loading": "Cargando secciones…",
     "empty": "No se encontraron secciones",
     "close": "Cerrar navegación",
-    "undo": "Deshacer el último cambio guardado"
+    "undo": "Deshacer el último cambio guardado",
+    "actions": "Acciones"
   }
 }
 </i18n>
@@ -73,8 +79,8 @@
         aria-expanded="true"
         :aria-controls="listId"
         :aria-activedescendant="items.length ? optionId(current) : undefined"
-        :aria-label="$t('search').toString()"
-        :placeholder="$t('search').toString()"
+        :aria-label="$t(lastUndo ? 'search_actions' : 'search').toString()"
+        :placeholder="$t(lastUndo ? 'search_actions' : 'search').toString()"
         @keydown="onSearchKeydown"
       />
       <button type="button" :aria-label="$t('close').toString()" @click="close">
@@ -192,8 +198,21 @@ const entries = computed(() => {
 })
 
 const items = computed(() => {
-  const words = searchable(search.value.trim()).split(/\s+/)
-  return entries.value
+  const term = search.value.trim()
+  const words = searchable(term).split(/\s+/)
+  const undoEntry =
+    term && lastUndo.value
+      ? [
+          {
+            key: 'undo',
+            caption: instance.$t('undo').toString(),
+            category: instance.$t('actions').toString(),
+            icon: 'undo',
+            link: null,
+          },
+        ]
+      : []
+  return [...undoEntry, ...entries.value]
     .filter(({ caption, category }) => {
       const text = searchable(`${caption} ${category}`)
       return words.every((word) => text.includes(word))
@@ -239,6 +258,10 @@ function choose(index: number) {
   const item = items.value[index]
   if (!item) return
   close()
+  if (!item.link) {
+    undo()
+    return
+  }
   void linkHandler(item.link, {
     goto: (target) => emit('goto', target),
   }).handler()

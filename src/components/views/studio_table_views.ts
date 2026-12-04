@@ -6,7 +6,7 @@ export type StudioTableDensity = (typeof studioTableDensities)[number]
 export const studioViewNameLimit = 64
 export const studioViewSearchLimit = 16384
 
-const studioColumnsSchema = z.array(
+export const studioColumnsSchema = z.array(
   z.object({
     name: z.string().min(1),
     visible: z.boolean(),

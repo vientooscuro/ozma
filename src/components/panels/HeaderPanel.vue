@@ -57,7 +57,7 @@
           </div>
           <div class="editorial-table-heading-text">
             <nav
-              v-if="tableCategory || studentsList"
+              v-if="tableCategory || (studentsList && !studioRootTable)"
               class="editorial-table-breadcrumb"
               :aria-label="$t('breadcrumb')"
             >
@@ -75,7 +75,9 @@
                   name="chevron_right"
                 />
               </template>
-              <span aria-current="page">{{ tableHeading.title }}</span>
+              <span v-if="!studioRootTable" aria-current="page">{{
+                tableHeading.title
+              }}</span>
             </nav>
             <div v-if="isLoading && !title" class="title-placeholder" />
             <component
@@ -112,26 +114,28 @@
         "
         class="editorial-table-toolbar"
       >
-        <SearchPanel
-          v-if="isEnableFilter"
-          class="editorial-table-search"
-          :filter-string="filterString"
-          expanded
-          editorial
-          :placeholder="editorialSearchPlaceholder"
-          :keyboard-shortcut="type === 'root'"
-          @update:filter-string="$emit('update:filter-string', $event)"
-        />
-        <ArgumentEditor
-          v-if="argumentEditorProps && hasEditableArguments"
-          ref="tableArgumentEditor"
-          editorial
-          :userView="argumentEditorProps.userView"
-          :applyArguments="argumentEditorProps.applyArguments"
-          :initialArgumentsSnapshot="
-            argumentEditorProps.initialArgumentsSnapshot
-          "
-        />
+        <div class="editorial-table-query">
+          <SearchPanel
+            v-if="isEnableFilter"
+            class="editorial-table-search"
+            :filter-string="filterString"
+            expanded
+            editorial
+            :placeholder="editorialSearchPlaceholder"
+            :keyboard-shortcut="type === 'root'"
+            @update:filter-string="$emit('update:filter-string', $event)"
+          />
+          <ArgumentEditor
+            v-if="argumentEditorProps && hasEditableArguments"
+            ref="tableArgumentEditor"
+            editorial
+            :userView="argumentEditorProps.userView"
+            :applyArguments="argumentEditorProps.applyArguments"
+            :initialArgumentsSnapshot="
+              argumentEditorProps.initialArgumentsSnapshot
+            "
+          />
+        </div>
         <template v-if="tableFilterChips.length">
           <span class="editorial-table-filter-divider" aria-hidden="true" />
           <span
@@ -528,6 +532,14 @@ export class HeaderPanel extends Vue {
 
   get useEditorialMenuLayout(): boolean {
     return this.menuView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get studioRootTable(): boolean {
+    return (
+      this.type === 'root' &&
+      this.useEditorialTableLayout &&
+      isEditorialStudio(this.currentThemeRef)
+    )
   }
 
   get tableColumnsTarget(): string | null {
@@ -1035,6 +1047,10 @@ export default toNative(HeaderPanel)
 </script>
 
 <style lang="scss" scoped>
+.editorial-table-query {
+  display: contents;
+}
+
 .header-panel {
   display: flex;
   flex-direction: column;

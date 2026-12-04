@@ -44,10 +44,13 @@
       "no_columns": "This query lacks visible columns",
       "pin_column": "Pin column",
       "unpin_column": "Unpin column",
+      "move_column_left": "Move left",
+      "move_column_right": "Move right",
       "count": "Count",
       "sum": "Sum",
       "selected_cells_sum": "Sum",
-      "close_sum_popup": "Hide sum"
+      "close_sum_popup": "Hide sum",
+      "keyboard_shortcuts": "Keyboard shortcuts"
     },
     "ru": {
       "pagination_select": "Строк на странице",
@@ -93,10 +96,13 @@
       "no_columns": "В запросе отсутствуют видимые колонки",
       "pin_column": "Закрепить столбец",
       "unpin_column": "Открепить столбец",
+      "move_column_left": "Переместить влево",
+      "move_column_right": "Переместить вправо",
       "count": "Кол-во",
       "sum": "Сумма",
       "selected_cells_sum": "Сумма",
-      "close_sum_popup": "Скрыть сумму"
+      "close_sum_popup": "Скрыть сумму",
+      "keyboard_shortcuts": "Клавиатурные сочетания"
     },
     "es": {
       "pagination_select": "Filas por página",
@@ -142,10 +148,13 @@
       "no_columns": "Esta consulta carece de columnas visibles",
       "pin_column": "Fijar columna",
       "unpin_column": "Desfijar columna",
+      "move_column_left": "Mover a la izquierda",
+      "move_column_right": "Mover a la derecha",
       "count": "Cantidad",
       "sum": "Suma",
       "selected_cells_sum": "Suma",
-      "close_sum_popup": "Ocultar suma"
+      "close_sum_popup": "Ocultar suma",
+      "keyboard_shortcuts": "Atajos de teclado"
     }
   }
 </i18n>
@@ -154,7 +163,7 @@
   <TableRoot :wrap="isRoot">
     <div
       ref="tableWrapper"
-      v-hotkey="{ keymap, enabled: checkWindow }"
+      v-hotkey="{ keymap, enabled: checkTableHotkeys }"
       :class="[
         'table-wrapper',
         'default-variant',
@@ -190,7 +199,14 @@
           : undefined
       "
       :infinite-wrapper="isRoot"
+      @keydown="onStudioReviewKeydown"
+      @pointerdown="clearStudioReviewFocus"
     >
+      <StudioTableShortcuts
+        v-if="studioRowReviewEnabled"
+        v-model:open="studioShortcutsOpen"
+        :can-select="showSelectionColumn"
+      />
       <Teleport v-if="studioStorageKey" defer :to="editorialColumnsSelector">
         <StudioTableViews
           :key="studioStorageKey"
@@ -462,7 +478,7 @@
                 "
                 @dragstart="(event) => handleColumnDragStart(i, event)"
                 @dragover.prevent="(event) => handleColumnDragOver(i, event)"
-                @drop.prevent="(event) => handleColumnDrop(i, event)"
+                @drop.prevent="handleColumnDrop(i)"
                 @dragend="handleColumnDragEnd"
               >
                 <div
@@ -518,6 +534,11 @@
                   !shownRows[rowIndex - 1].notExisting,
                 'studio-record-current': row.key === studioActiveRecordRow,
               }"
+              :data-studio-review-row="
+                studioRowReviewEnabled && row.ref.type !== 'new'
+                  ? row.key
+                  : undefined
+              "
               :uv="uv"
               :row="row.row"
               :columns="columns"
@@ -625,7 +646,7 @@
           </template>
         </InfiniteLoading>
 
-        <div v-if="isFooterVisible" class="footer">
+        <div v-if="isFooterVisible" ref="tableFooter" class="footer">
           <div v-if="selectedCellsSumLabel" class="selected-cells-sum">
             {{ selectedCellsSumLabel }}
           </div>
@@ -778,6 +799,18 @@
           <div v-else-if="statusLine" class="total-rows">
             {{ statusLine }}
           </div>
+          <button
+            v-if="
+              studioRowReviewEnabled && uv.extra.lazyLoad.type === 'pagination'
+            "
+            type="button"
+            class="studio-table-shortcuts-button"
+            :aria-label="$t('keyboard_shortcuts').toString()"
+            :title="$t('keyboard_shortcuts').toString()"
+            @click="studioShortcutsOpen = true"
+          >
+            ?
+          </button>
         </div>
         <transition name="sum-popup-fade">
           <div
@@ -864,7 +897,12 @@ import BaseUserView, {
 import TableRow from '@/components/views/table/TableRow.vue'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import TableCellEdit from '@/components/views/table/TableCellEdit.vue'
-import { Link, attrToLinkSelf, type ILinkHandlerParams } from '@/links'
+import {
+  Link,
+  attrToLinkSelf,
+  linkHandler,
+  type ILinkHandlerParams,
+} from '@/links'
 import {
   IAddedRow,
   IAddedRowRef,
@@ -910,9 +948,11 @@ import {
   parseTableTitle,
 } from '@/utils/glass2'
 import { formModes } from '@/components/views/form/form_modes'
+import StudioTableShortcuts from './StudioTableShortcuts.vue'
 import StudioTableViews from './StudioTableViews.vue'
 import {
   applyStudioFilters,
+  studioColumnsSchema,
   studioFiltersFromArguments,
   studioTableViewsStorageKey,
   type StudioTableColumns,
@@ -1976,6 +2016,25 @@ const auth = namespace('auth')
 const windows = namespace('windows')
 const settingsStore = namespace('settings')
 
+const studioShortcutControl = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable]',
+  'a[href]',
+  'button',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="textbox"]',
+  '[role="combobox"]',
+  '[role="listbox"]',
+  '[role="menu"]',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '.ozma-popper-positioner',
+].join(', ')
+
 type Glass2PaginationSlot =
   | { type: 'page'; page: number }
   | { type: 'ellipsis'; key: string }
@@ -2018,6 +2077,7 @@ const TableRoot = defineComponent({
     Popper,
     FormValueControl,
     StudioTableViews,
+    StudioTableShortcuts,
   },
 })
 export class UserViewTable extends BaseUserView<
@@ -2055,6 +2115,7 @@ export class UserViewTable extends BaseUserView<
   @settingsStore.Action('writeUserSettings') writeUserSettings!: (setting: {
     name: string
     value: string
+    serialize?: boolean
   }) => Promise<void>
   @settingsStore.State('currentThemeRef') currentThemeRef!: IThemeRef | null
 
@@ -2306,7 +2367,6 @@ export class UserViewTable extends BaseUserView<
   draggedOverColumnIndex: number | null = null
   suppressNextColumnHeaderClick = false
   suppressColumnDrag = false
-  persistColumnLayoutTimeoutId: ReturnType<typeof setTimeout> | null = null
 
   private getColumnAttr(columnIndex: number, name: string): unknown {
     return tryDicts(
@@ -2477,10 +2537,24 @@ export class UserViewTable extends BaseUserView<
     return `${prefix}anonymous_${Math.abs(hash).toString(36)}`
   }
 
+  private get studioColumnLayoutSettingName(): string | null {
+    const source = this.uv.args.source
+    return this.studioStorageKey && source.type === 'named'
+      ? `table_layout_studio_${source.ref.schema}.${source.ref.name}`
+      : null
+  }
+
   private applyStoredColumnLayout() {
-    if (this.studioStorageKey && this.studioColumns) {
+    const preferences = this.settings.settings
+    const studioSetting = this.studioColumnLayoutSettingName
+    const studioColumns = studioSetting
+      ? (this.studioColumns ??
+        studioColumnsSchema.safeParse(safeJsonParse(preferences[studioSetting]))
+          .data)
+      : undefined
+    if (studioColumns) {
       const saved = new Map(
-        this.studioColumns.map((column) => [column.name, column]),
+        studioColumns.map((column) => [column.name, column]),
       )
       const indexes = new Map(
         this.uv.info.columns.map(({ name }, index) => [name, index]),
@@ -2520,7 +2594,6 @@ export class UserViewTable extends BaseUserView<
     // Don't reset layout while settings are still loading — we'd lose saved widths.
     if (this.settingsPending !== null) return
 
-    const preferences = this.settings.settings
     const key = this.tableLayoutSettingName(this.useEditorialColumnControls)
     const raw =
       preferences[key] ??
@@ -2549,15 +2622,19 @@ export class UserViewTable extends BaseUserView<
     this.resizedColumnWidths = widths
   }
 
-  private schedulePersistColumnLayout() {
-    if (this.studioStorageKey) {
-      this.studioColumns = this.takeStudioColumns()
+  private persistColumnLayout() {
+    const studioSetting = this.studioColumnLayoutSettingName
+    if (studioSetting) {
+      const columns = this.takeStudioColumns()
+      this.studioColumns = columns
+      void this.writeUserSettings({
+        name: studioSetting,
+        value: JSON.stringify(columns),
+        serialize: true,
+      })
       return
     }
 
-    if (this.persistColumnLayoutTimeoutId !== null) {
-      clearTimeout(this.persistColumnLayoutTimeoutId)
-    }
     const name = this.tableLayoutSettingName(this.useEditorialColumnControls)
     const value = JSON.stringify({
       widths: this.resizedColumnWidths,
@@ -2566,10 +2643,7 @@ export class UserViewTable extends BaseUserView<
         ? { visibility: this.columnVisibility }
         : {}),
     })
-    this.persistColumnLayoutTimeoutId = setTimeout(() => {
-      this.persistColumnLayoutTimeoutId = null
-      void this.writeUserSettings({ name, value })
-    }, 300)
+    void this.writeUserSettings({ name, value, serialize: true })
   }
 
   private get orderedColumnIndexes(): number[] {
@@ -2588,7 +2662,7 @@ export class UserViewTable extends BaseUserView<
     this.removeCellEditing()
     this.deselectAllCells({ clearCursor: true })
     this.columnVisibility[index] = visible
-    this.schedulePersistColumnLayout()
+    this.persistColumnLayout()
   }
 
   private isColumnVisibleByAttribute(index: number): boolean {
@@ -4183,7 +4257,7 @@ export class UserViewTable extends BaseUserView<
     if (this.columnResizeState.type === 'idle') return
 
     this.columnResizeState = { type: 'idle' }
-    this.schedulePersistColumnLayout()
+    this.persistColumnLayout()
     // Keep DnD disabled for this event loop tick to avoid late dragstart
     // after a resize gesture in some browsers.
     window.setTimeout(() => {
@@ -4238,28 +4312,22 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  handleColumnDrop(columnIndex: number, event: DragEvent) {
-    const draggedColumnIndex =
-      this.draggedColumnIndex ??
-      Number(event.dataTransfer?.getData('text/plain') ?? '')
-    if (!Number.isInteger(draggedColumnIndex)) {
-      this.handleColumnDragEnd()
-      return
-    }
+  handleColumnDrop(columnIndex: number) {
+    if (this.draggedColumnIndex !== null)
+      this.moveColumn(this.draggedColumnIndex, columnIndex)
+    this.handleColumnDragEnd()
+  }
 
+  private moveColumn(columnIndex: number, targetColumnIndex: number) {
     const order = [...this.orderedColumnIndexes]
-    const fromIndex = order.indexOf(draggedColumnIndex)
-    const toIndex = order.indexOf(columnIndex)
-    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
-      this.handleColumnDragEnd()
-      return
-    }
+    const fromIndex = order.indexOf(columnIndex)
+    const toIndex = order.indexOf(targetColumnIndex)
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return
 
     order.splice(fromIndex, 1)
-    order.splice(toIndex, 0, draggedColumnIndex)
+    order.splice(toIndex, 0, columnIndex)
     this.customColumnOrder = this.normalizeColumnOrder(order)
-    this.schedulePersistColumnLayout()
-    this.handleColumnDragEnd()
+    this.persistColumnLayout()
   }
 
   handleColumnDragEnd() {
@@ -4458,6 +4526,9 @@ export class UserViewTable extends BaseUserView<
     )
     document.addEventListener('mousemove', this.handleColumnResizeMouseMove)
     document.addEventListener('mouseup', this.handleColumnResizeMouseUp)
+    if (this.isTopLevel) {
+      document.addEventListener('keydown', this.onStudioReviewShortcut)
+    }
     ;(this.$refs['tableWrapper'] as HTMLElement)?.addEventListener(
       'scroll',
       () => {
@@ -4499,10 +4570,7 @@ export class UserViewTable extends BaseUserView<
     )
     document.removeEventListener('mousemove', this.handleColumnResizeMouseMove)
     document.removeEventListener('mouseup', this.handleColumnResizeMouseUp)
-    if (this.persistColumnLayoutTimeoutId !== null) {
-      clearTimeout(this.persistColumnLayoutTimeoutId)
-      this.persistColumnLayoutTimeoutId = null
-    }
+    document.removeEventListener('keydown', this.onStudioReviewShortcut)
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
     }
@@ -4860,6 +4928,209 @@ export class UserViewTable extends BaseUserView<
     return !isCalendarClick
   }
 
+  checkTableHotkeys(event: KeyboardEvent) {
+    if (!this.checkWindow(event)) return false
+    if (!this.studioRowReviewEnabled) return true
+    return (
+      event.target !== this.studioReviewElement &&
+      !(
+        event.target instanceof Element &&
+        event.target.closest(studioShortcutControl)
+      )
+    )
+  }
+
+  studioShortcutsOpen = false
+  private studioReviewElement: HTMLElement | null = null
+
+  get studioRowReviewEnabled(): boolean {
+    return (
+      this.isTopLevel &&
+      this.isRoot &&
+      !this.selectionMode &&
+      !this.showTree &&
+      isEditorialStudio(this.currentThemeRef)
+    )
+  }
+
+  clearStudioReviewFocus() {
+    const row = this.studioReviewElement
+    if (!row) return
+    if (document.activeElement === row) row.blur()
+    row.removeAttribute('tabindex')
+    this.studioReviewElement = null
+  }
+
+  private canUseStudioReview(event: KeyboardEvent): boolean {
+    if (
+      !this.studioRowReviewEnabled ||
+      this.studioShortcutsOpen ||
+      this.editing !== null ||
+      this.query?.windows.length !== 0 ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      !this.checkWindow(event)
+    ) {
+      return false
+    }
+    const target = event.target
+    if (!(target instanceof Element) || target.closest(studioShortcutControl)) {
+      return false
+    }
+    const wrapper = this.$refs.tableWrapper
+    if (
+      target !== document.body &&
+      target !== document.documentElement &&
+      target.closest('.table-wrapper') !== wrapper
+    ) {
+      return false
+    }
+    return !Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.vm--modal, [role="alertdialog"], ' +
+          '.ozma-popper-positioner:not(:has(.studio-peek-card--hover)), ' +
+          '[data-state="open"]:is([role="listbox"], [role="menu"], [role="dialog"])',
+      ),
+    ).some(
+      (overlay) =>
+        overlay.getClientRects().length > 0 &&
+        getComputedStyle(overlay).visibility === 'visible',
+    )
+  }
+
+  private studioReviewRowElement(key: string): HTMLElement | undefined {
+    return (
+      this.$refs[`row-${key}`] as InstanceType<typeof TableRow>[] | undefined
+    )?.[0]?.$el as HTMLElement | undefined
+  }
+
+  private studioReviewBounds(wrapper: HTMLElement) {
+    const rect = wrapper.getBoundingClientRect()
+    const header = wrapper.querySelector('.table-head th')
+    const footer = this.$refs.tableFooter as HTMLElement | undefined
+    return {
+      top: Math.max(0, rect.top, header?.getBoundingClientRect().bottom ?? 0),
+      bottom: Math.min(
+        rect.top + wrapper.clientHeight,
+        window.innerHeight,
+        footer?.getBoundingClientRect().top ?? Infinity,
+      ),
+    }
+  }
+
+  private moveStudioReviewRow(direction: 1 | -1) {
+    const wrapper = this.$refs.tableWrapper as HTMLElement | undefined
+    if (!wrapper) return false
+
+    const rows = this.shownRows.filter(({ ref }) => ref.type !== 'new')
+    const currentIndex =
+      document.activeElement === this.studioReviewElement
+        ? rows.findIndex(
+            ({ key }) =>
+              key === this.studioReviewElement?.dataset.studioReviewRow,
+          )
+        : -1
+    const { top, bottom } = this.studioReviewBounds(wrapper)
+    let row: HTMLElement | undefined
+    if (currentIndex === -1) {
+      const edge = direction === 1 ? 0 : rows.length - 1
+      for (
+        let index = edge;
+        index >= 0 && index < rows.length;
+        index += direction
+      ) {
+        const candidate = this.studioReviewRowElement(rows[index].key)
+        const rect = candidate?.getBoundingClientRect()
+        if (candidate && rect && rect.bottom > top && rect.top < bottom) {
+          row = candidate
+          break
+        }
+      }
+      row ??= rows[edge] && this.studioReviewRowElement(rows[edge].key)
+    } else {
+      const next = rows[currentIndex + direction]
+      if (!next) return true
+      row = this.studioReviewRowElement(next.key)
+    }
+    if (!row) return false
+
+    this.clearStudioReviewFocus()
+    this.studioReviewElement = row
+    row.tabIndex = -1
+    row.focus({ preventScroll: true })
+
+    const rect = row.getBoundingClientRect()
+    if (rect.top < top && rect.bottom > bottom) return true
+    const delta =
+      rect.top < top ? rect.top - top : Math.max(0, rect.bottom - bottom)
+    if (delta !== 0) {
+      wrapper.scrollBy({
+        top: delta,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      })
+    }
+    return true
+  }
+
+  private onStudioReviewShortcut(event: KeyboardEvent) {
+    const code = event.code || event.key.toLowerCase()
+    const direction =
+      !event.shiftKey && (code === 'KeyJ' || code === 'j')
+        ? 1
+        : !event.shiftKey && (code === 'KeyK' || code === 'k')
+          ? -1
+          : null
+    const help = event.key === '?' && !event.repeat
+    if ((!direction && !help) || !this.canUseStudioReview(event)) return
+
+    if (help) {
+      event.preventDefault()
+      this.studioShortcutsOpen = true
+    } else if (direction && this.moveStudioReviewRow(direction)) {
+      event.preventDefault()
+    }
+  }
+
+  async onStudioReviewKeydown(event: KeyboardEvent) {
+    const element = this.studioReviewElement
+    if (!element || event.target !== element || event.shiftKey) return
+    const { key } = event
+    if (
+      !['ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(key) ||
+      !this.canUseStudioReview(event)
+    )
+      return
+
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      event.preventDefault()
+      this.moveStudioReviewRow(key === 'ArrowUp' ? -1 : 1)
+      return
+    }
+
+    const index = this.shownRows.findIndex(
+      (row) => row.key === element.dataset.studioReviewRow,
+    )
+    const row = this.shownRows[index]
+    if (!row) return
+
+    if (key === ' ' && this.showSelectionColumn) {
+      event.preventDefault()
+      if (!event.repeat) this.selectTableRow(index, event)
+    } else if (key === 'Enter' && row.ref.type === 'existing') {
+      const link = row.row.extra.link
+      if (!link || !studioRecordLink(link)) return
+      event.preventDefault()
+      if (!event.repeat) {
+        await this.openStudioRecord(index, () => linkHandler(link).handler())
+      }
+    }
+  }
+
   forwardGoto(event: Parameters<NonNullable<ILinkHandlerParams['goto']>>[0]) {
     this.$emit('goto', event)
   }
@@ -4886,14 +5157,17 @@ export class UserViewTable extends BaseUserView<
 
   private openingStudioRecord = false
 
-  async openStudioRecord(rowIndex: number, navigate: () => void) {
+  async openStudioRecord(
+    rowIndex: number,
+    navigate: () => void | Promise<void>,
+  ) {
     if (
       !this.isTopLevel ||
       this.selectionMode ||
       !isEditorialStudio(this.currentThemeRef) ||
       this.query?.windows.length !== 0
     ) {
-      navigate()
+      await navigate()
       return
     }
     if (this.openingStudioRecord) return
@@ -4902,7 +5176,7 @@ export class UserViewTable extends BaseUserView<
     const openedQuery =
       opened?.ref.type === 'existing' && studioRecordLink(opened.row.extra.link)
     if (!openedQuery) {
-      navigate()
+      await navigate()
       return
     }
 
@@ -4919,14 +5193,13 @@ export class UserViewTable extends BaseUserView<
       candidates,
       fromSelection,
     )
-    if (!recordQueue) {
-      navigate()
-      return
-    }
-
     this.openingStudioRecord = true
     try {
-      await this.addRecordWindow({ query: openedQuery, recordQueue })
+      if (recordQueue) {
+        await this.addRecordWindow({ query: openedQuery, recordQueue })
+      } else {
+        await navigate()
+      }
     } finally {
       this.openingStudioRecord = false
     }
@@ -4942,6 +5215,24 @@ export class UserViewTable extends BaseUserView<
 
   openColumnContextMenu(columnIndex: number, event: MouseEvent) {
     const isPinned = this.columns[columnIndex]?.fixed ?? false
+    const columns = this.columnIndexes
+    const index = columns.indexOf(columnIndex)
+    const moveButtons = [-1, 1].flatMap<Button>((direction) => {
+      const target = columns[index + direction]
+      if (target === undefined || this.columns[target].fixed !== isPinned)
+        return []
+      return [
+        {
+          type: 'callback',
+          icon: direction < 0 ? 'arrow_back' : 'arrow_forward',
+          caption: this.$t(
+            direction < 0 ? 'move_column_left' : 'move_column_right',
+          ).toString(),
+          variant: defaultVariantAttribute,
+          callback: () => this.moveColumn(columnIndex, target),
+        },
+      ]
+    })
     this.columnContextMenu = {
       reference: {
         clientWidth: 1,
@@ -4951,6 +5242,7 @@ export class UserViewTable extends BaseUserView<
         removeEventListener: () => {},
       },
       buttons: [
+        ...moveButtons,
         {
           type: 'callback',
           icon: isPinned ? 'push_pin' : 'push_pin',
@@ -5196,7 +5488,7 @@ export class UserViewTable extends BaseUserView<
     this.lastSelectedRow = null
   }
 
-  selectTableRow(pos: number, event: MouseEvent) {
+  selectTableRow(pos: number, event: Pick<MouseEvent, 'shiftKey'>) {
     const row = this.allRows[pos]
 
     // If we are in a selection mode, just emit selected row.
@@ -5575,6 +5867,44 @@ export default toNative(UserViewTable)
 
 .editorial-table-columns :deep(.dropdown-toggle-no-caret::after) {
   display: none;
+}
+
+.studio-table-shortcuts-button {
+  flex: 0 0 24px;
+  margin-inline-start: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+
+  @media (width <= 640px) {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--surface-inset);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+}
+
+[data-studio-review-row]:focus {
+  outline: none;
+
+  > :deep(td) {
+    box-shadow:
+      inset 0 2px var(--border-focus),
+      inset 0 -2px var(--border-focus);
+  }
 }
 
 .root-wrapper {

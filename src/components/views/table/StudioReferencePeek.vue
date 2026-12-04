@@ -36,8 +36,8 @@
     class="studio-peek-trigger"
     type="button"
     aria-haspopup="dialog"
-    :aria-controls="trigger ? panelId : undefined"
-    :aria-expanded="Boolean(trigger)"
+    :aria-controls="trigger && !hovering ? panelId : undefined"
+    :aria-expanded="Boolean(trigger && !hovering)"
     :aria-label="t('preview', { record: label })"
     :title="t('preview', { record: label })"
     @pointerdown.stop
@@ -53,25 +53,28 @@
     <AppIcon name="visibility" aria-hidden="true" />
   </button>
 
-  <OzmaPopper
-    v-if="trigger"
-    class="oz:contents"
-    :reference="trigger"
-    :trigger="null"
-    :force-show="true"
-    :visible-arrow="false"
-    :options="positionOptions"
-    @created="focusRecordLink"
-    @escape="close(true)"
-    @document-click="close(false)"
+  <component
+    :is="presentation"
+    v-if="trigger || modalMounted"
+    v-bind="presentationProps"
+    v-on="presentationEvents"
   >
     <div
+      v-if="!hovering || record?.fields.length"
       :id="panelId"
+      ref="card"
       class="studio-peek-card"
-      role="dialog"
-      :aria-labelledby="`${panelId}-title`"
+      :class="{
+        'studio-peek-card--modal': usesModal,
+        'studio-peek-card--hover': hovering,
+      }"
+      :role="hovering || usesModal ? undefined : 'dialog'"
+      :aria-labelledby="hovering || usesModal ? undefined : `${panelId}-title`"
+      :aria-hidden="hovering || undefined"
+      @pointerenter="keepHover"
+      @pointerleave="leaveHover"
       @focusout="onFocusOut"
-      @keydown.stop
+      @keydown="onCardKeydown"
       @copy.stop
       @cut.stop
       @paste.stop
@@ -81,6 +84,7 @@
           {{ (record && $ustOrEmpty(record.title)) || label }}
         </h2>
         <button
+          v-if="!hovering"
           class="studio-peek-card__close"
           type="button"
           :aria-label="t('close')"
@@ -95,7 +99,7 @@
       <dl
         v-else-if="record?.fields.length"
         class="studio-peek-card__fields"
-        tabindex="0"
+        :tabindex="hovering ? undefined : 0"
       >
         <div v-for="field in record.fields" :key="field.name">
           <dt>{{ $ustOrEmpty(field.caption) || field.name }}</dt>
@@ -105,11 +109,12 @@
       <p v-else class="studio-peek-card__status" role="status">
         {{ t('unavailable') }}
       </p>
-      <footer class="studio-peek-card__footer">
+      <footer v-if="!hovering" class="studio-peek-card__footer">
         <OzmaLink
           ref="recordLink"
           class="studio-peek-card__open"
           :link="link"
+          :intercept-click="interceptRecordClick"
           @click="close(true)"
           @goto="emit('goto', $event)"
         >
@@ -118,21 +123,33 @@
         </OzmaLink>
       </footer>
     </div>
-  </OzmaPopper>
+  </component>
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStore } from 'vuex'
 
 import OzmaLink from '@/components/OzmaLink'
 import OzmaPopper from '@/components/common/OzmaPopper.vue'
+import ModalDialog from '@/components/modal/ModalDialog.vue'
+import { overlayParent } from '@/components/modal/overlayLayers'
 import {
   currentFormMode,
   formModeAttributes,
 } from '@/components/views/form/form_modes'
-import type { ILinkHandlerParams, IQueryLink } from '@/links'
+import { attrToLink, type ILinkHandlerParams, type IQueryLink } from '@/links'
 import { rawToUserString, type UserString } from '@/state/translations'
 import type { ICombinedUserViewDataParams } from '@/user_views/combined'
 import { fetchUserViewData } from '@/user_views/fetch'
@@ -140,7 +157,11 @@ import { formatValue } from '@/user_views/format'
 import { tryDicts } from '@/utils'
 import { deserializeValueFunction } from '@/values'
 
-const props = defineProps<{ link: IQueryLink; label: string }>()
+const props = defineProps<{
+  link: IQueryLink
+  label: string
+  interceptRecordClick?: (event: MouseEvent, navigate: () => void) => void
+}>()
 const emit = defineEmits<{
   goto: [event: Parameters<NonNullable<ILinkHandlerParams['goto']>>[0]]
 }>()
@@ -154,39 +175,157 @@ interface PeekField {
 const { t } = useI18n({ useScope: 'local' })
 const store = useStore()
 const panelId = useId()
+const inOverlay = Boolean(inject(overlayParent, undefined))
 const button = useTemplateRef<HTMLButtonElement>('button')
+const card = useTemplateRef<HTMLElement>('card')
 const recordLink = useTemplateRef<InstanceType<typeof OzmaLink>>('recordLink')
 const trigger = shallowRef<HTMLElement>()
+const hovering = ref(false)
+const modalMounted = ref(false)
 const loading = ref(false)
 const record = shallowRef<{ title: UserString | null; fields: PeekField[] }>()
+const previewOpen = computed(() => trigger.value !== undefined)
+const usesModal = computed(() => inOverlay && !hovering.value)
 
-const positionOptions = {
-  placement: 'bottom-start',
-  modifiers: { offset: { offset: '0, 6' }, preventOverflow: { padding: 8 } },
-} as const
+const presentation = computed(() =>
+  usesModal.value ? ModalDialog : OzmaPopper,
+)
+const presentationProps = computed(() =>
+  usesModal.value
+    ? {
+        name: `studio-peek-${panelId}`,
+        show: Boolean(trigger.value),
+        label: props.label,
+        width: 'min(22rem, calc(100% - 1rem))',
+        height: 'auto',
+        focusTrap: true,
+        overlayBlurEnabled: false,
+        classes: 'studio-peek-modal',
+      }
+    : {
+        class: 'oz:contents',
+        reference: trigger.value,
+        trigger: null,
+        forceShow: true,
+        rootClass: hovering.value ? 'studio-peek-hover-positioner' : undefined,
+        visibleArrow: false,
+        options: {
+          placement: 'bottom-start' as const,
+          modifiers: {
+            offset: { offset: '0, 6' },
+            preventOverflow: { padding: 8 },
+          },
+        },
+      },
+)
+
+let hoverTimer: ReturnType<typeof setTimeout> | undefined
+
+const keepHover = () => {
+  clearTimeout(hoverTimer)
+}
 
 const openFrom = (element: HTMLElement) => {
+  keepHover()
+  const wasHovering = hovering.value && previewOpen.value
+  hovering.value = false
+  if (inOverlay) {
+    element.focus({ preventScroll: true })
+    modalMounted.value = true
+  }
   trigger.value = element
+  if (wasHovering && !inOverlay) void focusRecordLink()
 }
 
 const close = (restoreFocus: boolean) => {
+  keepHover()
   const origin = trigger.value
   trigger.value = undefined
-  if (restoreFocus) origin?.focus({ preventScroll: true })
+  if (restoreFocus && !hovering.value && !usesModal.value)
+    origin?.focus({ preventScroll: true })
 }
 
 const toggle = () => {
-  if (trigger.value) close(true)
+  if (trigger.value && !hovering.value) close(true)
   else if (button.value) openFrom(button.value)
 }
 
+const hoverFrom = (event: PointerEvent) => {
+  const element = event.currentTarget
+  if (
+    event.pointerType !== 'mouse' ||
+    event.buttons !== 0 ||
+    !(element instanceof HTMLElement) ||
+    modalMounted.value ||
+    (trigger.value && !hovering.value)
+  )
+    return
+
+  keepHover()
+  if (trigger.value) return
+  hoverTimer = setTimeout(() => {
+    if (!element.isConnected || !element.matches(':hover')) return
+    hovering.value = true
+    trigger.value = element
+  }, 400)
+}
+
+const leaveHover = () => {
+  keepHover()
+  if (hovering.value && trigger.value) {
+    hoverTimer = setTimeout(() => close(false), 180)
+  }
+}
+
+const cancelHover = () => {
+  keepHover()
+  if (hovering.value) close(false)
+}
+
+onBeforeUnmount(keepHover)
+
+watch([previewOpen, hovering], ([open, hover], _, onCleanup) => {
+  if (!open || !hover) return
+
+  const onScroll = (event: Event) => {
+    if (event.target instanceof Node && card.value?.contains(event.target))
+      return
+    cancelHover()
+  }
+  document.addEventListener('scroll', onScroll, true)
+  onCleanup(() => document.removeEventListener('scroll', onScroll, true))
+})
+
 const focusRecordLink = async () => {
   await nextTick()
+  if (hovering.value) return
   const link = recordLink.value?.$el as HTMLElement | undefined
   link?.focus({ preventScroll: true })
 }
 
+const presentationEvents = computed(() =>
+  usesModal.value
+    ? {
+        'before-close': () => close(true),
+        opened: focusRecordLink,
+        closed: () => {
+          modalMounted.value = false
+        },
+      }
+    : {
+        created: focusRecordLink,
+        escape: () => close(true),
+        'document-click': () => close(false),
+      },
+)
+
+const onCardKeydown = (event: KeyboardEvent) => {
+  if (usesModal.value && (event.key === 'Escape' || event.key === 'Tab')) return
+  event.stopPropagation()
+}
+
 const onFocusOut = (event: FocusEvent) => {
+  if (inOverlay || hovering.value) return
   const target = event.relatedTarget
   if (
     target instanceof Node &&
@@ -197,7 +336,7 @@ const onFocusOut = (event: FocusEvent) => {
   }
 }
 
-defineExpose({ openFrom })
+defineExpose({ openFrom, hoverFrom, leaveHover, cancelHover })
 
 const readRecord = ({
   args,
@@ -272,23 +411,40 @@ const readRecord = ({
 }
 
 watch(
-  [trigger, () => props.link.query.args],
-  async ([origin, args], _, onCleanup) => {
+  [previewOpen, () => props.link.query.args],
+  async ([open, args], _, onCleanup) => {
     record.value = undefined
-    loading.value = Boolean(origin)
-    if (!origin) return
+    loading.value = open
+    if (!open) return
 
     let cancelled = false
     onCleanup(() => {
       cancelled = true
     })
     try {
-      const data = await fetchUserViewData(store, args, { chunk: { limit: 1 } })
+      const opts = { chunk: { limit: 1 } }
+      let data = await fetchUserViewData(store, args, opts)
+      if (cancelled) return
+
+      const type = data.attributes['type']
+      if (type && typeof type === 'object' && 'link' in type) {
+        const redirect = attrToLink(type.link, { defaultTarget: 'root' })
+        if (
+          redirect?.type === 'query' &&
+          redirect.query.args.source.type === 'named' &&
+          redirect.query.args.args?.['id'] === args.args?.['id']
+        ) {
+          data = await fetchUserViewData(store, redirect.query.args, opts)
+        }
+      }
       if (!cancelled) record.value = readRecord(data)
     } catch {
       // The regular link remains available if the record cannot be previewed.
     } finally {
-      if (!cancelled) loading.value = false
+      if (!cancelled) {
+        loading.value = false
+        if (hovering.value && !record.value?.fields.length) close(false)
+      }
     }
   },
 )
@@ -332,6 +488,26 @@ watch(
   overflow: hidden;
   color: var(--text-primary);
   font-size: 0.875rem;
+}
+
+:global(.studio-peek-modal.vm--modal) {
+  box-shadow: var(--studio-panel-shadow);
+  border-radius: var(--radius-card);
+}
+
+.studio-peek-card--modal {
+  box-shadow: none;
+  border-radius: 0;
+  width: 100%;
+  max-height: min(32rem, calc(100dvh - 2rem));
+}
+
+:global(.studio-peek-hover-positioner) {
+  pointer-events: auto;
+}
+
+.studio-peek-card--hover {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .studio-peek-card__header,
