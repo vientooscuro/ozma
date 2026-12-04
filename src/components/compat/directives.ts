@@ -28,6 +28,7 @@ interface Hotkeys {
 function documentDirective<T extends Event, Value>(
   eventName: string,
   handleEvent: (el: HTMLElement, event: T, value: Value) => void,
+  deferRegistration = false,
 ): ObjectDirective<HTMLElement, Value> {
   const listeners = new WeakMap<
     HTMLElement,
@@ -40,12 +41,16 @@ function documentDirective<T extends Event, Value>(
       const listener = (event: Event) =>
         handleEvent(el, event as T, currentValue)
       const owner = el.ownerDocument
-      owner.addEventListener(eventName, listener)
+      const register = () => owner.addEventListener(eventName, listener)
+      // Vue can mount a click-opened editor before the same click bubbles to the document.
+      const registration = deferRegistration ? setTimeout(register, 0) : null
+      if (registration === null) register()
       listeners.set(el, {
         update(newValue) {
           currentValue = newValue
         },
         stop() {
+          if (registration !== null) clearTimeout(registration)
           owner.removeEventListener(eventName, listener)
         },
       })
@@ -71,6 +76,7 @@ const clickOutside = documentDirective<MouseEvent, ClickOutsideValue>(
       value.handler(event)
     }
   },
+  true,
 )
 
 const hotkey = documentDirective<KeyboardEvent, Hotkeys>(
