@@ -553,8 +553,13 @@
               :editorial="editorialTheme"
               @select="selectTableRow(rowIndex, $event)"
               @cell-click="
-                (column: number, element: HTMLElement, event: MouseEvent) =>
-                  clickCell({ row: rowIndex, column }, element, event)
+                (
+                  column: number,
+                  element: HTMLElement,
+                  event: MouseEvent,
+                  navigate?: () => void,
+                ) =>
+                  clickCell({ row: rowIndex, column }, element, event, navigate)
               "
               @cell-mousedown="
                 (column: number, element: HTMLElement, event: MouseEvent) =>
@@ -4885,7 +4890,7 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  private updateClickTimer(ref: ValueRef) {
+  private updateClickTimer(ref: ValueRef, navigate?: () => void) {
     if (
       this.clickTimeout === null ||
       !equalValueRef(this.clickTimeout.ref, ref)
@@ -4895,6 +4900,7 @@ export class UserViewTable extends BaseUserView<
       }
       const id = setTimeout(() => {
         this.clickTimeout = null
+        navigate?.()
       }, doubleClickTime)
       this.clickTimeout = {
         id,
@@ -5406,7 +5412,12 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  clickCell(pos: IVisualPosition, element: HTMLElement, event: MouseEvent) {
+  clickCell(
+    pos: IVisualPosition,
+    element: HTMLElement,
+    event: MouseEvent,
+    navigate?: () => void,
+  ) {
     if (event.ctrlKey || event.metaKey) {
       this.removeCellEditing()
       const ref = this.getValueRefByVisualPosition(pos)
@@ -5433,7 +5444,7 @@ export class UserViewTable extends BaseUserView<
       this.shiftSelectCells(pos)
     } else {
       const ref = this.getValueRefByVisualPosition(pos)
-      this.updateClickTimer(ref)
+      this.updateClickTimer(ref, navigate)
     }
   }
 

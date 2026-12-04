@@ -73,8 +73,8 @@
       :students-list="studentsList"
       :editorial="editorial"
       @cell-click="
-        (cell: HTMLElement, event: MouseEvent) =>
-          $emit('cell-click', tableColI, cell, event)
+        (cell: HTMLElement, event: MouseEvent, navigate?: () => void) =>
+          $emit('cell-click', tableColI, cell, event, navigate)
       "
       @cell-mousedown="
         (cell: HTMLElement, event: MouseEvent) =>

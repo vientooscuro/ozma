@@ -396,9 +396,13 @@ watch(
     const stopPositioning = autoUpdate(reference, element, () => {
       void updatePopper()
     })
-    document.addEventListener('click', onDocumentClick)
+    // An autofocus popup can mount while the click that opened its editor is still bubbling.
+    const clickRegistration = setTimeout(() => {
+      document.addEventListener('click', onDocumentClick)
+    }, 0)
     document.addEventListener('keydown', onDocumentKeyDown, true)
     cleanup(() => {
+      clearTimeout(clickRegistration)
       stopPositioning()
       layer.element = undefined
       document.removeEventListener('click', onDocumentClick)

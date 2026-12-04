@@ -662,7 +662,19 @@ export class TableCell extends Vue {
 
   navigateStudentsLink(event: MouseEvent, navigate: () => void) {
     event.stopPropagation()
-    navigate()
+    if (
+      this.fieldTypeName === 'reference' &&
+      this.isEditorialEditable &&
+      event.detail > 0 &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    ) {
+      this.$emit('cell-click', this.$refs.cell, event, navigate)
+    } else {
+      navigate()
+    }
   }
 
   openStudentRecord(event: MouseEvent, navigate: () => void) {
