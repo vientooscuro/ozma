@@ -413,7 +413,7 @@ export class InlineField extends Vue {
       }
       return
     }
-    if (this.doubleTap && event.detail > 0 && this.isTouchClick(event)) {
+    if (this.doubleTap && event.detail > 0) {
       this.handleTap('value')
       return
     }
@@ -464,7 +464,7 @@ export class InlineField extends Vue {
       return
     }
 
-    if (touch && this.linkClickTimer !== null) {
+    if (this.doubleTap && this.linkClickTimer !== null) {
       this.open()
       return
     }
@@ -1117,14 +1117,6 @@ export default toNative(InlineField)
     .inline-field-error {
       grid-column: 1;
     }
-  }
-}
-
-html[data-editorial-studio] .inline-field:not(.inline-field--long) {
-  .inline-field-value,
-  .inline-field-switch {
-    justify-content: start;
-    text-align: start;
   }
 }
 </style>
