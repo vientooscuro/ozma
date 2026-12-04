@@ -49,7 +49,14 @@
 </i18n>
 
 <template>
-  <span>
+  <div :class="{ 'oz:shrink-0': useStudioSelectionBar }">
+    <StudioSelectionBar
+      v-if="useStudioSelectionBar"
+      :count="selectedLength"
+      :buttons="selectedSome ? editorialSelectionButtons : []"
+      @clear="$emit('clear-table-selection')"
+      @goto="$emit('goto', $event)"
+    />
     <SelectUserView
       v-if="modalView && modalReferenceField"
       :select-view="modalView"
@@ -76,7 +83,7 @@
       text-input
       @select="selectFromScanner(barCodeColumnIndex, $event)"
     />
-  </span>
+  </div>
 </template>
 
 <script lang="ts">
@@ -139,9 +146,10 @@ import {
 } from '@/eventBus'
 import { formatValue } from '@/user_views/format'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
+import StudioSelectionBar from '@/components/views/StudioSelectionBar.vue'
 import type { ICallApi } from '@/state/auth'
 import type { IThemeRef } from '@/utils_colors'
-import { isEditorialTheme } from '@/utils/glass2'
+import { isEditorialStudio, isEditorialTheme } from '@/utils/glass2'
 
 interface IModalReferenceField {
   field: ValueRef
@@ -163,9 +171,11 @@ const settings = namespace('settings')
 const uvHelpPageKey = (ref: IEntityRef) => `uv_${ref.schema}.${ref.name}`
 
 @Component({
+  emits: ['clear-table-selection', 'goto'],
   components: {
     SelectUserView,
     QRCodeScannerModal,
+    StudioSelectionBar,
   },
 })
 export class UserViewCommon extends BaseUserView<
@@ -933,22 +943,40 @@ export class UserViewCommon extends BaseUserView<
     })
   }
 
+  get useStudioSelectionBar(): boolean {
+    return (
+      this.tableView &&
+      !this.selectionMode &&
+      isEditorialStudio(this.currentThemeRef)
+    )
+  }
+
+  get editorialSelectionButtons(): Button[] {
+    const buttons = [...this.selectionButtons]
+    if (
+      this.uv.attributes['export_to_csv'] ||
+      '__export_to_csv' in this.$route.query
+    ) {
+      buttons.push({
+        type: 'callback',
+        caption: this.$t('students_export_selection').toString(),
+        icon: 'file_download',
+        variant: defaultVariantAttribute,
+        callback: () => void this.exportToCsv(true),
+      })
+    }
+    return buttons
+  }
+
   private get selectionPanelState(): ISelectionPanelContent | null {
-    if (!this.selectedSome || this.selectionButtons.length === 0) return null
+    if (
+      this.useStudioSelectionBar ||
+      !this.selectedSome ||
+      this.selectionButtons.length === 0
+    )
+      return null
     if (this.tableView && isEditorialTheme(this.currentThemeRef)) {
-      const buttons = [...this.selectionButtons]
-      if (
-        this.uv.attributes['export_to_csv'] ||
-        '__export_to_csv' in this.$route.query
-      ) {
-        buttons.push({
-          type: 'callback',
-          caption: this.$t('students_export_selection').toString(),
-          icon: 'file_download',
-          variant: defaultVariantAttribute,
-          callback: () => void this.exportToCsv(true),
-        })
-      }
+      const buttons = [...this.editorialSelectionButtons]
       buttons.push({
         type: 'callback',
         icon: 'close',

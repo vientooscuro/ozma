@@ -179,11 +179,27 @@
       ]"
       :style="
         editorialTheme
-          ? { '--technical-column-width': `${technicalColumnWidth}px` }
+          ? {
+              '--technical-column-width': `${technicalColumnWidth}px`,
+              '--table-row-h': studioCompactRows ? '36px' : undefined,
+              '--editorial-cell-padding-block':
+                studioCompactRows && !useEditorialStudentsList
+                  ? '3px'
+                  : undefined,
+            }
           : undefined
       "
       :infinite-wrapper="isRoot"
     >
+      <Teleport v-if="studioStorageKey" defer :to="editorialColumnsSelector">
+        <StudioTableViews
+          :key="studioStorageKey"
+          v-model:density="studioDensity"
+          :storage-key="studioStorageKey"
+          :take-snapshot="takeStudioSnapshot"
+          :apply-view="applyStudioView"
+        />
+      </Teleport>
       <Teleport
         v-if="useEditorialColumnControls && availableColumns.length > 0"
         defer
@@ -377,6 +393,7 @@
                 <div class="table-th">
                   <input
                     v-if="editorialTheme"
+                    ref="editorialSelectCheckbox"
                     class="editorial-row-checkbox"
                     type="checkbox"
                     :checked="editorialRowSelection.all"
@@ -788,7 +805,7 @@
 
 <script lang="ts">
 import { defineComponent, h, type CSSProperties } from 'vue'
-import { toNative, Component, Watch } from 'vue-facing-decorator'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import { Moment, default as moment } from 'moment'
 import * as R from 'ramda'
 import { z } from 'zod'
@@ -826,10 +843,16 @@ import {
   debounceTillAnimationFrame,
   safeJsonParse,
 } from '@/utils'
-import { valueIsNull } from '@/values'
+import { valueFromRaw, valueIsNull } from '@/values'
+import { apiUrl, instanceName } from '@/api'
+import { CurrentAuth, type INoAuth } from '@/state/auth'
 import { UserView } from '@/components'
 import { AddedRowId } from '@/state/staging_changes'
-import { IAttrToQueryOpts, ICurrentQueryHistory } from '@/state/query'
+import {
+  IAttrToQueryOpts,
+  ICurrentQueryHistory,
+  type IQuery,
+} from '@/state/query'
 import BaseUserView, {
   IBaseRowExtra,
   IBaseValueExtra,
@@ -872,10 +895,21 @@ import type { IThemeRef } from '@/utils_colors'
 import {
   editorialTableColumnsTarget,
   isEditorialFeaturedList,
+  isEditorialStudio,
   isEditorialTheme,
   isGlass2Theme,
   parseTableTitle,
 } from '@/utils/glass2'
+import { formModes } from '@/components/views/form/form_modes'
+import StudioTableViews from './StudioTableViews.vue'
+import {
+  applyStudioFilters,
+  studioFiltersFromArguments,
+  studioTableViewsStorageKey,
+  type StudioTableColumns,
+  type StudioTableDensity,
+  type StudioTableSnapshot,
+} from './studio_table_views'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
@@ -1929,6 +1963,7 @@ const refToShownRow = (
 const entities = namespace('entities')
 const entries = namespace('entries')
 const query = namespace('query')
+const auth = namespace('auth')
 const windows = namespace('windows')
 const settingsStore = namespace('settings')
 
@@ -1973,6 +2008,7 @@ const TableRoot = defineComponent({
     ButtonList,
     Popper,
     FormValueControl,
+    StudioTableViews,
   },
 })
 export class UserViewTable extends BaseUserView<
@@ -1981,6 +2017,16 @@ export class UserViewTable extends BaseUserView<
   ITableViewExtra
 > {
   @query.State('current') query!: ICurrentQueryHistory | null
+  @query.Action('push') pushQuery!: (params: {
+    key: null
+    query: IQuery
+    replace: boolean
+  }) => Promise<void>
+  @auth.State('current') studioAuth!: CurrentAuth | INoAuth | null
+  @settingsStore.State('userId') studioUserId!: number | null
+  @Prop({ type: Function }) settleTableRows?: (
+    loadAll?: boolean,
+  ) => Promise<boolean>
   @entries.Mutation('removeEntriesConsumer') removeEntriesConsumer!: (args: {
     ref: IFieldRef
     reference: ReferenceName
@@ -2013,6 +2059,171 @@ export class UserViewTable extends BaseUserView<
 
   get useEditorialColumnControls(): boolean {
     return this.editorialTheme && this.isRoot
+  }
+
+  studioDensity: StudioTableDensity = 'comfortable'
+  private studioColumns: StudioTableColumns | null = null
+  private studioViewApplying = false
+
+  get studioStorageKey(): string | null {
+    const root = this.query?.root
+    const source = this.uv.args.source
+    if (
+      !this.isTopLevel ||
+      !this.isRoot ||
+      !isEditorialStudio(this.currentThemeRef) ||
+      this.studioAuth === null ||
+      source.type !== 'named' ||
+      !root?.args.args ||
+      !deepEquals(source, root.args.source)
+    )
+      return null
+
+    const identity =
+      this.studioAuth instanceof CurrentAuth
+        ? this.studioAuth.decodedIdToken
+        : null
+    const user = identity?.sub
+      ? ([identity.iss ?? '', identity.sub] as [string, string])
+      : this.studioUserId
+    return studioTableViewsStorageKey(
+      instanceName,
+      apiUrl,
+      user,
+      source.ref.schema,
+      source.ref.name,
+    )
+  }
+
+  get studioCompactRows(): boolean {
+    return this.studioStorageKey !== null && this.studioDensity === 'compact'
+  }
+
+  @Watch('studioStorageKey')
+  private resetStudioTableLayout() {
+    this.studioColumns = null
+    this.studioDensity = 'comfortable'
+    this.applyStoredColumnLayout()
+  }
+
+  private get studioFilterArguments() {
+    const mode = formModes(this.uv)?.argument
+    return this.uv.info.arguments
+      .filter(
+        ({ name }) =>
+          name !== mode &&
+          this.uv.argumentAttributes[name]?.['visible'] !== false,
+      )
+      .map(({ name, optional, defaultValue }) => ({
+        name,
+        canReset: optional || defaultValue !== undefined,
+      }))
+  }
+
+  private takeStudioColumns(): StudioTableColumns {
+    return this.availableColumns.map((index) => ({
+      name: this.uv.info.columns[index].name,
+      visible: this.columnVisibility[index] !== false,
+      width: this.resizedColumnWidths[index],
+    }))
+  }
+
+  takeStudioSnapshot(): StudioTableSnapshot {
+    const root = this.query?.root
+    const { sortColumn, sortAsc } = this.uv.extra
+    const column =
+      sortColumn === null ? undefined : this.uv.info.columns[sortColumn]
+    return {
+      columns: this.takeStudioColumns(),
+      density: this.studioDensity,
+      sort: column ? { column: column.name, ascending: sortAsc } : null,
+      search: root?.search ?? '',
+      filters: studioFiltersFromArguments(
+        root?.args.args ?? {},
+        this.studioFilterArguments,
+      ),
+    }
+  }
+
+  async applyStudioView(snapshot: StudioTableSnapshot): Promise<boolean> {
+    const root = this.query?.root
+    const key = this.studioStorageKey
+    if (
+      !root?.args.args ||
+      !key ||
+      !this.settleTableRows ||
+      this.studioViewApplying
+    )
+      return false
+
+    this.studioViewApplying = true
+    try {
+      const args = applyStudioFilters(
+        root.args.args,
+        snapshot.filters,
+        this.studioFilterArguments,
+        (name, value) => {
+          const argument = this.uv.argumentsMap[name]
+          return (
+            valueFromRaw(
+              { fieldType: argument.argType, isNullable: argument.optional },
+              value,
+            ) !== undefined
+          )
+        },
+      )
+      if (
+        root.search !== snapshot.search ||
+        !deepEquals(root.args.args, args)
+      ) {
+        await this.pushQuery({
+          key: null,
+          replace: true,
+          query: {
+            args: { source: root.args.source, args },
+            defaultValues: root.defaultValues,
+            page: null,
+            search: snapshot.search,
+          },
+        })
+      }
+
+      const isCurrent = () =>
+        this.studioStorageKey === key &&
+        this.query?.root.search === snapshot.search &&
+        deepEquals(this.query.root.args.args, args)
+      if (!(await this.settleTableRows()) || !isCurrent()) return false
+
+      const sort = snapshot.sort
+      let sortColumn = sort
+        ? this.uv.info.columns.findIndex(({ name }) => name === sort.column)
+        : -1
+      if (
+        sortColumn !== -1 &&
+        !this.dirtyHackPreventEntireReloads &&
+        !this.uv.rowLoadState.complete
+      ) {
+        if (!(await this.settleTableRows(true)) || !isCurrent()) return false
+        sortColumn = this.uv.info.columns.findIndex(
+          ({ name }) => name === sort?.column,
+        )
+      }
+
+      this.removeCellEditing()
+      this.deselectAllCells({ clearCursor: true })
+      this.studioColumns = snapshot.columns
+      this.studioDensity = snapshot.density
+      this.applyStoredColumnLayout()
+      if (sort && sortColumn !== -1 && !this.dirtyHackPreventEntireReloads) {
+        this.updateSort(sortColumn, sort.ascending)
+      } else if (this.uv.extra.sortColumn !== null) {
+        this.uv.extra.sortColumn = null
+        this.updateRows()
+      }
+      return true
+    } finally {
+      this.studioViewApplying = false
+    }
   }
 
   get editorialColumnsSelector(): string {
@@ -2254,6 +2465,45 @@ export class UserViewTable extends BaseUserView<
   }
 
   private applyStoredColumnLayout() {
+    if (this.studioStorageKey && this.studioColumns) {
+      const saved = new Map(
+        this.studioColumns.map((column) => [column.name, column]),
+      )
+      const indexes = new Map(
+        this.uv.info.columns.map(({ name }, index) => [name, index]),
+      )
+      const order: number[] = []
+      const visibility: Record<number, boolean> = {}
+      const widths: Record<number, number> = {}
+      for (const [name, column] of saved) {
+        const index = indexes.get(name)
+        if (index === undefined || !this.isColumnVisibleByAttribute(index))
+          continue
+        order.push(index)
+        visibility[index] = column.visible
+        if (column.width !== undefined)
+          widths[index] = Math.max(minColumnWidth, column.width)
+      }
+
+      const available = this.normalizeColumnOrder(order).filter((index) =>
+        this.isColumnVisibleByAttribute(index),
+      )
+      if (
+        available.length &&
+        !available.some(
+          (index) =>
+            visibility[index] !== false ||
+            this.isEditorialRequiredColumn(index),
+        )
+      ) {
+        visibility[available[0]] = true
+      }
+      this.customColumnOrder = this.normalizeColumnOrder(order)
+      this.columnVisibility = visibility
+      this.resizedColumnWidths = widths
+      return
+    }
+
     // Don't reset layout while settings are still loading — we'd lose saved widths.
     if (this.settingsPending !== null) return
 
@@ -2287,6 +2537,11 @@ export class UserViewTable extends BaseUserView<
   }
 
   private schedulePersistColumnLayout() {
+    if (this.studioStorageKey) {
+      this.studioColumns = this.takeStudioColumns()
+      return
+    }
+
     if (this.persistColumnLayoutTimeoutId !== null) {
       clearTimeout(this.persistColumnLayoutTimeoutId)
     }
@@ -3497,7 +3752,17 @@ export class UserViewTable extends BaseUserView<
   }
 
   @Watch('uv')
-  protected uvChanged() {
+  protected uvChanged(
+    _uv: ITableCombinedUserView,
+    previous: ITableCombinedUserView,
+  ) {
+    if (this.studioStorageKey && this.uv.extra.sortColumn !== null) {
+      const name = previous.info.columns[this.uv.extra.sortColumn]?.name
+      const index = this.uv.info.columns.findIndex(
+        (column) => column.name === name,
+      )
+      this.uv.extra.sortColumn = index === -1 ? null : index
+    }
     this.applyStoredColumnLayout()
     this.init()
     this.updateRows()
@@ -4882,6 +5147,15 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
+  clearStudioSelection() {
+    this.selectAll(false)
+    this.lastSelectedRow = null
+    const checkbox = this.$refs.editorialSelectCheckbox as
+      | HTMLInputElement
+      | undefined
+    checkbox?.focus()
+  }
+
   toggleAllRows() {
     if (this.usesPageRowSelection) {
       this.togglePageRows()
@@ -4959,7 +5233,7 @@ export class UserViewTable extends BaseUserView<
   }
 
   private loadAllRowsAndUpdateSort(sortColumn: number) {
-    if (this.dirtyHackPreventEntireReloads) return
+    if (this.dirtyHackPreventEntireReloads || this.studioViewApplying) return
 
     if (!this.uv.rowLoadState.complete) {
       this.$emit('load-all-chunks', () => this.updateSort(sortColumn))
@@ -4974,7 +5248,7 @@ export class UserViewTable extends BaseUserView<
     number: descending
     string: ascending
   */
-  private updateSort(sortColumn: number) {
+  private updateSort(sortColumn: number, ascending?: boolean) {
     const type = this.columns[sortColumn].columnInfo.valueType.type
     if (this.uv.extra.sortColumn !== sortColumn) {
       this.uv.extra.sortColumn = sortColumn
@@ -4999,9 +5273,10 @@ export class UserViewTable extends BaseUserView<
           this.uv.extra.sortAsc = true
           this.uv.extra.sortOptions = {}
       }
-    } else {
+    } else if (ascending === undefined) {
       this.uv.extra.sortAsc = !this.uv.extra.sortAsc
     }
+    if (ascending !== undefined) this.uv.extra.sortAsc = ascending
     this.sortRows()
   }
 

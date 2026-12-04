@@ -2,15 +2,21 @@
   {
     "en": {
       "close": "Close",
-      "click_anywhere": "You can click anywhere outside of modal window to close it"
+      "click_anywhere": "You can click anywhere outside of modal window to close it",
+      "drawer_width": "Form width",
+      "drawer_size": "Form size"
     },
     "ru": {
       "close": "Закрыть",
-      "click_anywhere": "Для закрытия модального окна можно нажать в любое место за его пределами"
+      "click_anywhere": "Для закрытия модального окна можно нажать в любое место за его пределами",
+      "drawer_width": "Ширина формы",
+      "drawer_size": "Размер формы"
     },
     "es": {
       "close": "Cerrar",
-      "click_anywhere": "Puede hacer clic en cualquier lugar fuera de la ventana modal para cerrarla"
+      "click_anywhere": "Puede hacer clic en cualquier lugar fuera de la ventana modal para cerrarla",
+      "drawer_width": "Ancho del formulario",
+      "drawer_size": "Tamaño del formulario"
     }
   }
 </i18n>
@@ -20,7 +26,15 @@
     :show="show"
     :overlay-blur-enabled="shouldBlurOverlay"
     class="tabbed-modal"
-    :class="{ 'studio-record-drawer': studioDrawer }"
+    :class="{
+      'studio-record-drawer': studioDrawer,
+      'studio-record-motion': studioDrawer && uiAnimationsEnabled,
+      'studio-modal-pending':
+        studioTabModal && activeTab?.pending && !studioDrawer,
+    }"
+    :right-panel="studioDrawer"
+    :panel-resize-label="$t('drawer_width').toString()"
+    :panel-size-label="$t('drawer_size').toString()"
     :label="activeTab?.title"
     :focus-trap="studioTabModal"
     :width="modalWidth"
@@ -31,8 +45,8 @@
     :name="uid"
     :transition="modalTransition"
     :overlay-transition="modalOverlayTransition"
-    :resizable="!$isMobile && !studioDrawer"
-    :draggable="$isMobile || studioDrawer ? false : '.tab-headers'"
+    :resizable="!$isMobile"
+    :draggable="$isMobile ? false : '.tab-headers'"
     @before-close="beforeClose"
     @opened="onOpened"
     @closed="onClosed"
@@ -177,11 +191,14 @@ const selectedTab = computed(() => {
 const activeTab = computed(() => displayedTabs.value?.[selectedTab.value])
 // Reka switches content trees when modal mode changes. Keep the mode stable as the view loads.
 const studioTabModal = computed(
-  () => hasTabs.value && isEditorialStudio(store.state.settings.currentThemeRef),
+  () =>
+    hasTabs.value && isEditorialStudio(store.state.settings.currentThemeRef),
 )
 const studioDrawer = computed(
   () =>
-    studioTabModal.value && !props.fullscreen && activeTab.value?.record === true,
+    studioTabModal.value &&
+    !props.fullscreen &&
+    activeTab.value?.record === true,
 )
 const shouldBlurOverlay = computed(
   () => activeTab.value?.overlayBlurEnabled ?? props.overlayBlurEnabled,

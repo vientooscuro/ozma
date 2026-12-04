@@ -43,6 +43,7 @@
     :view="view"
     :overlay-blur-enabled="overlayBlurEnabled"
     :record="isFormView"
+    :pending="isUserViewLoading"
     :title="titleOrNewEntry ?? undefined"
     @close="$emit('close')"
     @go-back="$emit('go-back')"
@@ -170,7 +171,7 @@ export class ModalUserView extends Vue {
 
   enableFilter = false
   filterString = ''
-  isUserViewLoading = false
+  isUserViewLoading = true
   isFormView = false
   isTableView = false
   isMenuView = false

@@ -6,6 +6,7 @@ export interface IModalTab {
   autofocus: boolean
   overlayBlurEnabled: boolean
   record: boolean
+  pending: boolean
   title?: string
   header: Slot
   content: Slot

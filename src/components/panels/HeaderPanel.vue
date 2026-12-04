@@ -5,21 +5,21 @@
     "students": "Students", "students_import": "Import", "student_create": "New student",
     "students_more": "More actions", "breadcrumb": "Breadcrumbs",
     "students_remove_filter": "Remove filter {label}", "yes": "yes", "no": "no",
-    "save_record": "Save", "saving_record": "Saving…"
+    "save_record": "Save", "saving_record": "Saving…", "open_fullscreen": "Open full screen"
   },
   "ru": {
     "shared_section": "общий блок", "student_history": "История изменений",
     "students": "Студенты", "students_import": "Импорт", "student_create": "Новый студент",
     "students_more": "Ещё действия", "breadcrumb": "Хлебные крошки",
     "students_remove_filter": "Убрать фильтр «{label}»", "yes": "да", "no": "нет",
-    "save_record": "Сохранить", "saving_record": "Сохранение…"
+    "save_record": "Сохранить", "saving_record": "Сохранение…", "open_fullscreen": "Открыть на весь экран"
   },
   "es": {
     "shared_section": "Sección compartida", "student_history": "Historial de cambios",
     "students": "Estudiantes", "students_import": "Importar", "student_create": "Nuevo estudiante",
     "students_more": "Más acciones", "breadcrumb": "Ruta de navegación",
     "students_remove_filter": "Quitar filtro {label}", "yes": "sí", "no": "no",
-    "save_record": "Guardar", "saving_record": "Guardando…"
+    "save_record": "Guardar", "saving_record": "Guardando…", "open_fullscreen": "Abrir a pantalla completa"
   }
 }
 </i18n>
@@ -444,6 +444,7 @@ import { themeVariantAttribute, interfaceButtonVariant } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
 import {
   editorialTableColumnsTarget,
+  isEditorialStudio,
   isEditorialTheme,
   isGlass2Theme,
   parseTableTitle,
@@ -850,7 +851,31 @@ export class HeaderPanel extends Vue {
   }
 
   get editorialUtilityButtons(): Button[] {
-    const { extraButton } = this.editorialPanelButtons
+    const { panelButtons, extraButton } = this.editorialPanelButtons
+    if (
+      this.studioCompactRecordActions &&
+      extraButton.type === 'button-group'
+    ) {
+      const fullscreenButtons = this.fullscreenButtons.map((button) => ({
+        ...button,
+        caption: this.$t('open_fullscreen').toString(),
+      }))
+      const buttons = [
+        ...panelButtons,
+        ...extraButton.buttons,
+        ...fullscreenButtons,
+      ]
+      return buttons.length
+        ? [
+            {
+              ...extraButton,
+              tooltip: this.$t('students_more').toString(),
+              buttons,
+              disabled: false,
+            },
+          ]
+        : []
+    }
     return [
       ...this.fullscreenButtons,
       ...(extraButton.disabled ? [] : [extraButton]),
@@ -860,7 +885,9 @@ export class HeaderPanel extends Vue {
   get editorialActionGroups() {
     const secondary = {
       kind: 'secondary',
-      buttons: this.editorialPanelButtons.panelButtons,
+      buttons: this.studioCompactRecordActions
+        ? []
+        : this.editorialPanelButtons.panelButtons,
     }
     const primary = {
       kind: 'primary',
@@ -963,13 +990,25 @@ export class HeaderPanel extends Vue {
     }
   }
 
-  useCompactLayout = false
+  private panelWidth = Number.POSITIVE_INFINITY
+
+  get useCompactLayout() {
+    return this.panelWidth < 480
+  }
+
+  private get studioCompactRecordActions() {
+    return (
+      this.panelWidth < 920 &&
+      this.type === 'modal' &&
+      this.useEditorialRecordLayout &&
+      isEditorialStudio(this.currentThemeRef)
+    )
+  }
+
   private panelResizeObserver: ResizeObserver | null = null
   private onPanelResize() {
-    const breakpoint = 480
     const ref = this.$refs['headerPanel'] as HTMLElement | undefined
-    const panelWidth = ref?.offsetWidth ?? breakpoint
-    this.useCompactLayout = panelWidth < breakpoint
+    this.panelWidth = ref?.offsetWidth ?? Number.POSITIVE_INFINITY
   }
   mounted() {
     if (this.$refs['headerPanel']) {

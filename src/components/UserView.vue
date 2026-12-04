@@ -145,20 +145,6 @@
     </UiDialog>
 
     <template v-if="state.state === 'show'">
-      <UserViewCommon
-        :uv="state.uv"
-        :is-root="isRoot"
-        :is-top-level="isTopLevel"
-        :table-view="isTableView"
-        :filter="filter"
-        :scope="scope"
-        :level="level"
-        :selection-mode="selectionMode"
-        :default-values="defaultValues"
-        @load-all-chunks-limitless="loadAllChunksLimitless"
-        @update:buttons="uvCommonButtons = $event"
-      />
-
       <!-- We don't use OzmaOverlay anymore basically but we need it for `infinite-wrapper`,
         just <div> doesn't work somehow (in nested views).
         TODO: Remove OzmaOverlay and do it another way -->
@@ -181,7 +167,13 @@
             :selection-mode="selectionMode"
             :default-values="defaultValues"
             :auto-saved="state.autoSaved"
-            v-bind="state.componentName === 'Form' ? { switchingFormMode } : {}"
+            v-bind="
+              state.componentName === 'Form'
+                ? { switchingFormMode }
+                : state.componentName === 'Table' && isTopLevel
+                  ? { settleTableRows }
+                  : {}
+            "
             @goto="$emit('goto', $event)"
             @goto-previous="$emit('goto-previous')"
             @select="$emit('select', $event)"
@@ -197,6 +189,22 @@
           />
         </transition>
       </OzmaOverlay>
+
+      <UserViewCommon
+        :uv="state.uv"
+        :is-root="isRoot"
+        :is-top-level="isTopLevel"
+        :table-view="isTableView"
+        :filter="filter"
+        :scope="scope"
+        :level="level"
+        :selection-mode="selectionMode"
+        :default-values="defaultValues"
+        @clear-table-selection="clearTableSelection"
+        @goto="$emit('goto', $event)"
+        @load-all-chunks-limitless="loadAllChunksLimitless"
+        @update:buttons="uvCommonButtons = $event"
+      />
     </template>
 
     <ImportInitialInstance v-else-if="showImportInitialInstance" />
@@ -287,6 +295,7 @@ import { CurrentSettings, DisplayMode } from '@/state/settings'
 import { rawToUserString, UserString } from '@/state/translations'
 import LoadingIndicator from '@/components/LoadingIndicator.vue'
 import { formModes } from '@/components/views/form/form_modes'
+import type { UserViewTable } from '@/components/views/Table.vue'
 
 const types: RecordSet<string> = {
   form: null,
@@ -746,6 +755,11 @@ export class UserView extends Vue {
     return form?.finishFieldEditing?.() ?? true
   }
 
+  clearTableSelection() {
+    const table = this.$refs.userViewRef as UserViewTable | undefined
+    table?.clearStudioSelection?.()
+  }
+
   private async switchFormMode(argument: string, value: string) {
     if (this.switchingFormMode || !this.finishFieldEditing()) return
     const previous = this.formModeOverride
@@ -900,6 +914,20 @@ export class UserView extends Vue {
     if (next) {
       await next()
     }
+  }
+
+  async settleTableRows(loadAll = false): Promise<boolean> {
+    await this.$nextTick()
+    if (loadAll) await this.loadAllChunks()
+    while (this.nextUv !== null) {
+      const pending = this.nextUv
+      // A concurrent filter change can replace the pending request as it settles.
+      // eslint-disable-next-line no-await-in-loop
+      await pending
+      if (pending === this.nextUv) return false
+    }
+    await this.$nextTick()
+    return this.state.state === 'show' && this.state.componentName === 'Table'
   }
 
   async loadAllChunksLimitless(next?: () => void | Promise<void>) {
