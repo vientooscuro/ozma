@@ -14,6 +14,7 @@ import { cachedInSession } from '@/session_cache'
 const ThemeRef = z.object({
   schema: z.string(),
   name: z.string(),
+  appearance: z.literal('studio').optional(),
 })
 
 export type IThemeRef = z.infer<typeof ThemeRef>

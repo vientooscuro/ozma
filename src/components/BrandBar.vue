@@ -95,6 +95,13 @@
     </nav>
 
     <div class="glass2-brand-right">
+      <StudioNavigator
+        v-if="studioAppearance"
+        :tabs="tabs"
+        :active-tab-index="activeTabIndex"
+        :loading="storeTabs === null"
+        @goto="onEntryGoto"
+      />
       <button
         v-if="siblingThemeRef"
         type="button"
@@ -122,6 +129,7 @@ import { homeLink } from '@/utils'
 import {
   darkEditorialTheme,
   isEditorialTheme,
+  isEditorialStudio,
   lightEditorialTheme,
 } from '@/utils/glass2'
 import { defaultVariantAttribute } from '@/utils_colors'
@@ -132,6 +140,7 @@ import { CurrentSettings } from '@/state/settings'
 import type { ICurrentQueryHistory } from '@/state/query'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import ProfileButton from '@/components/ProfileButton.vue'
+import StudioNavigator from '@/components/StudioNavigator.vue'
 import MenuEntry from '@/components/views/menu/MenuEntry.vue'
 
 const settings = namespace('settings')
@@ -146,7 +155,9 @@ const siblingThemeNames: Partial<Record<string, string>> = {
 
 // Brand bar (Phase 2 §5): rendered by TopLevelUserView in glass2 themes
 // only. Brand + main-menu category tabs + theme quick-toggle + avatar.
-@Component({ components: { ButtonList, ProfileButton, Popper, MenuEntry } })
+@Component({
+  components: { ButtonList, ProfileButton, Popper, MenuEntry, StudioNavigator },
+})
 export class BrandBar extends Vue {
   @settings.State('current') currentSettings!: CurrentSettings
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
@@ -171,6 +182,10 @@ export class BrandBar extends Vue {
 
   get editorialMenu(): boolean {
     return isEditorialTheme(this.currentThemeRef)
+  }
+
+  get studioAppearance(): boolean {
+    return isEditorialStudio(this.currentThemeRef)
   }
 
   get brandTitle(): string {
@@ -215,12 +230,14 @@ export class BrandBar extends Vue {
     const targetName = siblingThemeNames[current.name] ?? 'dark-glass'
     const themes = this.currentSettings.themes
     if (themes[current.schema]?.[targetName] !== undefined) {
-      return { schema: current.schema, name: targetName }
+      return { ...current, name: targetName }
     }
     const fallback = Object.entries(themes).find(
       ([, schemaThemes]) => targetName in schemaThemes,
     )
-    return fallback ? { schema: fallback[0], name: targetName } : null
+    return fallback
+      ? { ...current, schema: fallback[0], name: targetName }
+      : null
   }
 
   get themeToggleIcon(): string {

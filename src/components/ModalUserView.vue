@@ -42,6 +42,8 @@
     :autofocus="autofocus"
     :view="view"
     :overlay-blur-enabled="overlayBlurEnabled"
+    :record="isFormView"
+    :title="titleOrNewEntry ?? undefined"
     @close="$emit('close')"
     @go-back="$emit('go-back')"
   >

@@ -3,6 +3,8 @@
         "en": {
             "account": "Account",
             "theme": "Theme",
+            "studio_light": "Editorial Studio · Light",
+            "studio_dark": "Editorial Studio · Dark",
             "invite_user": "Invite",
             "workspaces": "Workspaces",
             "documentation": "Documentation",
@@ -31,6 +33,8 @@
         "ru": {
             "account": "Профиль",
             "theme": "Тема",
+            "studio_light": "Editorial Studio · Светлая",
+            "studio_dark": "Editorial Studio · Тёмная",
             "invite_user": "Пригласить",
             "workspaces": "Базы",
             "documentation": "Документация",
@@ -59,6 +63,8 @@
         "es": {
             "account": "La cuenta",
             "theme": "El tema",
+            "studio_light": "Editorial Studio · Clara",
+            "studio_dark": "Editorial Studio · Oscura",
             "invite_user": "Invitar",
             "workspaces": "Espacios de Trabajo",
             "documentation": "La documentación",
@@ -154,6 +160,7 @@ import Popper from '@/components/common/OzmaPopper.vue'
 import * as Api from '@/api'
 import { Button } from '@/components/buttons/buttons'
 import { defaultVariantAttribute, IThemeRef } from '@/utils_colors'
+import { darkEditorialTheme, isEditorialTheme } from '@/utils/glass2'
 import { CurrentAuth, getAuthedLink, INoAuth } from '@/state/auth'
 import { eventBus } from '@/eventBus'
 import { CurrentSettings, DisplayMode } from '@/state/settings'
@@ -219,7 +226,7 @@ export class AppHeader extends Vue {
     const locale = this.$i18n.locale
     return Object.entries(this.currentSettings.themes).flatMap(
       ([schemaName, themesSchema]) => {
-        return Object.entries(themesSchema).map(([themeName, theme]) => {
+        return Object.entries(themesSchema).flatMap(([themeName, theme]) => {
           const ref = {
             schema: schemaName,
             name: themeName,
@@ -232,12 +239,31 @@ export class AppHeader extends Vue {
           } else {
             name = `${schemaName}.${themeName}`
           }
-          return {
-            caption: name,
-            variant: defaultVariantAttribute,
-            type: 'callback',
-            callback: () => this.setCurrentTheme(ref),
+          const options: Button[] = [
+            {
+              caption: name,
+              variant: defaultVariantAttribute,
+              type: 'callback',
+              callback: () => {
+                void this.setCurrentTheme(ref)
+              },
+            },
+          ]
+          if (isEditorialTheme(ref)) {
+            options.push({
+              caption: this.$t(
+                themeName === darkEditorialTheme
+                  ? 'studio_dark'
+                  : 'studio_light',
+              ).toString(),
+              variant: defaultVariantAttribute,
+              type: 'callback',
+              callback: () => {
+                void this.setCurrentTheme({ ...ref, appearance: 'studio' })
+              },
+            })
           }
+          return options
         })
       },
     )

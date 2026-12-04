@@ -32,6 +32,8 @@
             :style="[surfaceStyle, styles]"
             @interact-outside.prevent
             @escape-key-down="onEscape"
+            @close-auto-focus="restoreFocus"
+            @keydown.esc="onContentEscape"
             @pointerdown="onSurfacePointerDown"
           >
             <DialogTitle class="oz:sr-only!">{{ label }}</DialogTitle>
@@ -180,9 +182,21 @@ function onBackdropClick() {
 }
 
 function onEscape(event: KeyboardEvent) {
-  if (event.defaultPrevented) return
+  if (event.defaultPrevented || event.isComposing) return
   event.preventDefault()
   if (isTopOverlayLayer(layer)) setVisible(false)
+}
+
+function onContentEscape(event: KeyboardEvent) {
+  if (props.focusTrap && isTopOverlayLayer(layer)) onEscape(event)
+}
+
+let previousFocus: HTMLElement | null = null
+
+function restoreFocus(event: Event) {
+  if (!props.focusTrap || !previousFocus?.isConnected) return
+  event.preventDefault()
+  if (!open.value) previousFocus.focus({ preventScroll: true })
 }
 
 let stopGesture: (() => void) | undefined
@@ -281,6 +295,10 @@ watch(
   open,
   (visible) => {
     if (visible) {
+      previousFocus =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
       present.value = true
       zIndex.value = openOverlayLayer(layer)
     } else {
@@ -314,6 +332,7 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
 }
 
 .vm--overlay.vm--overlay-no-blur {

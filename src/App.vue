@@ -120,6 +120,7 @@ import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import InviteUserModal from '@/components/InviteUserModal.vue'
 import { EntityRef } from '@/links'
 import { safeJsonParse } from '@/utils'
+import { isEditorialStudio } from '@/utils/glass2'
 import { equalEntityRef } from '@/values'
 import { IQuery, QueryKey } from '@/state/query'
 import { Language, type UserString } from '@/state/translations'
@@ -390,6 +391,15 @@ export class App extends Vue {
 
   get themeStyleName(): string {
     return this.currentThemeRef?.name ?? 'default'
+  }
+
+  get studioAppearance(): boolean {
+    return isEditorialStudio(this.currentThemeRef)
+  }
+
+  @Watch('studioAppearance', { immediate: true })
+  private syncStudioAppearance(enabled: boolean) {
+    document.documentElement.toggleAttribute('data-editorial-studio', enabled)
   }
 
   @Watch('themeStyleName', { immediate: true })

@@ -20,16 +20,19 @@
     :show="show"
     :overlay-blur-enabled="shouldBlurOverlay"
     class="tabbed-modal"
+    :class="{ 'studio-record-drawer': studioDrawer }"
+    :label="activeTab?.title"
+    :focus-trap="studioTabModal"
     :width="modalWidth"
     :height="modalHeight"
-    :min-width="$isMobile ? undefined : minWidth"
+    :min-width="$isMobile || studioDrawer ? undefined : minWidth"
     :min-height="100"
     :shift-y="0"
     :name="uid"
     :transition="modalTransition"
     :overlay-transition="modalOverlayTransition"
-    :resizable="!$isMobile"
-    :draggable="$isMobile ? false : '.tab-headers'"
+    :resizable="!$isMobile && !studioDrawer"
+    :draggable="$isMobile || studioDrawer ? false : '.tab-headers'"
     @before-close="beforeClose"
     @opened="onOpened"
     @closed="onClosed"
@@ -124,6 +127,8 @@ import {
 } from 'vue'
 import { useStore } from 'vuex'
 import type { CurrentSettings } from '@/state/settings'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialStudio } from '@/utils/glass2'
 import ModalContent from './ModalContent'
 import ModalDialog from './ModalDialog.vue'
 import ModalTabHeader from './ModalTabHeader.vue'
@@ -157,7 +162,7 @@ const emit = defineEmits<{
 const uid = `tabbed-modal-${useId()}`
 const instance = getCurrentInstance()
 const store = useStore<{
-  settings: { current: CurrentSettings }
+  settings: { current: CurrentSettings; currentThemeRef: IThemeRef | null }
   windows: { stack: string[] }
 }>()
 const isMobile = computed(() => instance?.proxy?.$isMobile ?? false)
@@ -170,6 +175,14 @@ const selectedTab = computed(() => {
   return Math.max(index, 0)
 })
 const activeTab = computed(() => displayedTabs.value?.[selectedTab.value])
+// Reka switches content trees when modal mode changes. Keep the mode stable as the view loads.
+const studioTabModal = computed(
+  () => hasTabs.value && isEditorialStudio(store.state.settings.currentThemeRef),
+)
+const studioDrawer = computed(
+  () =>
+    studioTabModal.value && !props.fullscreen && activeTab.value?.record === true,
+)
 const shouldBlurOverlay = computed(
   () => activeTab.value?.overlayBlurEnabled ?? props.overlayBlurEnabled,
 )
@@ -220,7 +233,9 @@ const uiAnimationsEnabled = computed(() =>
 )
 const modalTransition = computed(() =>
   uiAnimationsEnabled.value
-    ? 'tabbed-modal-transition'
+    ? studioDrawer.value
+      ? 'studio-record'
+      : 'tabbed-modal-transition'
     : 'tabbed-modal-transition-noop',
 )
 const modalOverlayTransition = computed(() =>

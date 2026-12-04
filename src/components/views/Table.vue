@@ -154,7 +154,7 @@
   <TableRoot :wrap="isRoot">
     <div
       ref="tableWrapper"
-      v-hotkey="keymap"
+      v-hotkey="{ keymap, enabled: checkWindow }"
       :class="[
         'table-wrapper',
         'default-variant',

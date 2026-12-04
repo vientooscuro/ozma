@@ -9,6 +9,9 @@ export const isEditorialTheme = (themeRef: IThemeRef | null): boolean => {
   return name === lightEditorialTheme || name === darkEditorialTheme
 }
 
+export const isEditorialStudio = (themeRef: IThemeRef | null): boolean =>
+  isEditorialTheme(themeRef) && themeRef?.appearance === 'studio'
+
 export const isEditorialFeaturedList = (
   themeRef: IThemeRef | null,
   attributes: AttributesMap | undefined,
