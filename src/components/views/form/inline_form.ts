@@ -16,6 +16,7 @@ export interface IInlineForm {
   enabled(): boolean
   editing(): boolean
   doubleTap(): boolean
+  singleClick(): boolean
   isActive(field: string): boolean
   open(field: string, finalize: () => boolean): void
   close(field: string): void

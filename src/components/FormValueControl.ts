@@ -26,6 +26,7 @@ export default defineComponent({
     inlineActive: { type: Boolean },
     inlineEditMode: { type: Boolean },
     inlineDoubleTap: { type: Boolean },
+    inlineSingleClick: { type: Boolean },
     inlinePending: { type: Boolean },
     inlineSaving: { type: Boolean },
     inlineError: { type: Boolean },
@@ -60,6 +61,10 @@ export default defineComponent({
           emit('close-modal-input', ...args),
         onGoto: (...args: unknown[]) => emit('goto', ...args),
         onBlur: (...args: unknown[]) => emit('blur', ...args),
+        onInlineOpen: (finalize: () => boolean) =>
+          emit('inline-open', finalize),
+        onInlineClose: () => emit('inline-close'),
+        onInlineCancel: () => emit('inline-cancel'),
       })
     }
   },

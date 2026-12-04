@@ -67,7 +67,7 @@
       'inline-field--active': active,
       'inline-field--editable': editable,
       'inline-field--editing': editMode && editable,
-      'inline-field--double-tap': doubleTap && editable,
+      'inline-field--click-edit': (singleClick || doubleTap) && editable,
       'inline-field--invalid': error || validationError,
       'inline-field--missing': editable && required && empty,
       'inline-field--optional-empty': editable && empty && !required,
@@ -267,6 +267,7 @@ export interface IInlineField {
   active: boolean
   editMode: boolean
   doubleTap: boolean
+  singleClick: boolean
   editable: boolean
   pending: boolean
   saving: boolean
@@ -296,6 +297,7 @@ export class InlineField extends Vue {
   @Prop({ type: Boolean }) active!: boolean
   @Prop({ type: Boolean }) editMode!: boolean
   @Prop({ type: Boolean }) doubleTap!: boolean
+  @Prop({ type: Boolean }) singleClick!: boolean
   @Prop({ type: Boolean }) editable!: boolean
   @Prop({ type: Boolean }) required!: boolean
   @Prop({ type: Boolean }) empty!: boolean
@@ -363,7 +365,9 @@ export class InlineField extends Vue {
 
   private get markdownHintKey(): string {
     if (!this.$isMobile) return 'markdown_hint'
-    return this.doubleTap ? 'markdown_double_tap_hint' : 'markdown_touch_hint'
+    return this.doubleTap && !this.singleClick
+      ? 'markdown_double_tap_hint'
+      : 'markdown_touch_hint'
   }
 
   private isTouchClick(event: MouseEvent): boolean {
@@ -413,6 +417,10 @@ export class InlineField extends Vue {
       }
       return
     }
+    if (this.singleClick) {
+      this.open()
+      return
+    }
     if (this.doubleTap && event.detail > 0) {
       this.handleTap('value')
       return
@@ -440,7 +448,9 @@ export class InlineField extends Vue {
 
   onCaptionClick(event: MouseEvent) {
     if (!this.editable) return
-    if (this.doubleTap && this.isTouchClick(event)) this.handleTap('caption')
+    if (this.singleClick) this.open()
+    else if (this.doubleTap && this.isTouchClick(event))
+      this.handleTap('caption')
     else if (this.$isMobile) this.open()
   }
 
@@ -615,7 +625,7 @@ export default toNative(InlineField)
   }
 }
 
-.inline-field--double-tap {
+.inline-field--click-edit {
   touch-action: manipulation;
 }
 

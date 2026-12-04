@@ -10,6 +10,7 @@
             "no": "No",
             "all_changes_saved": "All changes saved",
             "inline_edit_hint": "Double-click a value to edit it",
+            "inline_single_click_hint": "Select a value to edit it",
             "inline_edit_touch_hint": "Double-tap a value to edit it",
             "unsaved_changes": "Unsaved changes",
             "saving_changes": "Saving changes",
@@ -30,6 +31,7 @@
             "no": "Нет",
             "all_changes_saved": "Все изменения сохранены",
             "inline_edit_hint": "Двойной клик по значению – изменить его",
+            "inline_single_click_hint": "Нажмите на значение, чтобы изменить его",
             "inline_edit_touch_hint": "Двойной тап по значению – изменить его",
             "unsaved_changes": "Есть несохранённые изменения",
             "saving_changes": "Сохранение изменений",
@@ -50,6 +52,7 @@
             "no": "No",
             "all_changes_saved": "Todos los cambios guardados",
             "inline_edit_hint": "Haz doble clic en un valor para editarlo",
+            "inline_single_click_hint": "Selecciona un valor para editarlo",
             "inline_edit_touch_hint": "Toca dos veces un valor para editarlo",
             "unsaved_changes": "Cambios sin guardar",
             "saving_changes": "Guardando cambios",
@@ -116,7 +119,15 @@
             v-if="showSaveStatus && usesStudentGestures"
             class="inline-form-hint"
           >
-            {{ $t($isMobile ? 'inline_edit_touch_hint' : 'inline_edit_hint') }}
+            {{
+              $t(
+                inlineSingleClick
+                  ? 'inline_single_click_hint'
+                  : $isMobile
+                    ? 'inline_edit_touch_hint'
+                    : 'inline_edit_hint',
+              )
+            }}
           </span>
           <StudioFormOutline
             v-if="outlineSections.length"
@@ -564,6 +575,7 @@ export class UserViewForm extends BaseUserView<
       enabled: () => this.inlinePresentation,
       editing: () => this.forceInlineEditing,
       doubleTap: () => this.usesStudentGestures,
+      singleClick: () => this.inlineSingleClick,
       isActive: (field) => this.activeField?.key === field,
       open: (field, finalize) => {
         if (this.switchingFormMode || this.activeField?.key === field) return
@@ -588,6 +600,10 @@ export class UserViewForm extends BaseUserView<
     return (
       this.uv.args.args === null || this.uv.attributes['edit_mode'] === 'always'
     )
+  }
+
+  get inlineSingleClick(): boolean {
+    return isEditorialStudio(this.currentThemeRef)
   }
 
   get usesStudentGestures(): boolean {

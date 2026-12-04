@@ -24,6 +24,7 @@
       :inline-active="inlinePresentation && inlineForm.isActive(fieldKey)"
       :inline-edit-mode="inlinePresentation && inlineForm.editing()"
       :inline-double-tap="inlinePresentation && inlineForm.doubleTap()"
+      :inline-single-click="inlinePresentation && inlineForm.singleClick()"
       :inline-pending="Boolean(pendingValue)"
       :inline-saving="Boolean(pendingValue) && Boolean(staging.currentSubmit)"
       :inline-error="

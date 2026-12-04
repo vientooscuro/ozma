@@ -715,6 +715,7 @@ export class FormControl extends Vue {
   @Prop({ type: Boolean }) inlineActive!: boolean
   @Prop({ type: Boolean }) inlineEditMode!: boolean
   @Prop({ type: Boolean }) inlineDoubleTap!: boolean
+  @Prop({ type: Boolean }) inlineSingleClick!: boolean
   @Prop({ type: Boolean }) inlinePending!: boolean
   @Prop({ type: Boolean }) inlineSaving!: boolean
   @Prop({ type: Boolean }) inlineError!: boolean
@@ -911,6 +912,7 @@ export class FormControl extends Vue {
       active: this.isInlineEditing,
       editMode: this.inlineEditMode,
       doubleTap: this.inlineDoubleTap,
+      singleClick: this.inlineSingleClick,
       editable: !this.isDisabled,
       pending: this.inlinePending,
       saving: this.inlineSaving,
