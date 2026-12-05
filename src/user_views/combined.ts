@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { Store } from 'vuex'
 import {
   IExecutedValue,
@@ -1401,6 +1402,8 @@ export class CombinedUserView<
       setUpdatedPun(summaries.entries, value, ref)
     } else {
       void (async () => {
+        // The view is rendered by now, writes to the raw object go unnoticed.
+        const shownValue = reactive(value) as TValue
         try {
           const puns = (await this.store.dispatch('entries/getEntriesByIds', {
             ref: entriesRef,
@@ -1409,14 +1412,14 @@ export class CombinedUserView<
           })) as Record<RowId, string>
           const pending = puns[ref]
           if (pending !== undefined) {
-            value.pun = pending
+            shownValue.pun = pending
           } else {
-            value.pun = null
+            shownValue.pun = null
           }
         } catch (e) {
-          this.setPunFromCache(value, fieldType.entity, ref)
+          this.setPunFromCache(shownValue, fieldType.entity, ref)
         }
-        delayedUpdateValue(value)
+        delayedUpdateValue(shownValue)
       })()
     }
   }
