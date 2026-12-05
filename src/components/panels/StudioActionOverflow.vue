@@ -2,7 +2,8 @@
   <OzmaPopper
     class="studio-action-overflow buttons-panel"
     :force-show="open"
-    :append-to-body="!inOverlay"
+    :append-to-body="!inOverlay || Boolean(popupHost)"
+    :portal-target="popupHost"
     :visible-arrow="false"
     :options="{ placement: 'bottom-end', positionFixed: true }"
     @created="focusFirstAction"
@@ -48,7 +49,10 @@ import { inject, nextTick, ref, useId, useTemplateRef } from 'vue'
 import type { Button, IButton } from '@/components/buttons/buttons'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import OzmaPopper from '@/components/common/OzmaPopper.vue'
-import { overlayParent } from '@/components/modal/overlayLayers'
+import {
+  modalPopupHost,
+  overlayParent,
+} from '@/components/modal/overlayLayers'
 import type { ILinkHandlerParams } from '@/links'
 
 defineProps<{ actions: Button[]; label: string }>()
@@ -56,8 +60,10 @@ const emit = defineEmits<{
   goto: [Parameters<NonNullable<ILinkHandlerParams['goto']>>[0]]
 }>()
 const panelId = useId()
-// A modal keeps keyboard focus inside its own DOM tree.
+// A modal keeps keyboard focus inside its own DOM tree, but the header
+// around the trigger clips the panel, so it moves to the modal's popup host.
 const inOverlay = Boolean(inject(overlayParent, undefined))
+const popupHost = inject(modalPopupHost, undefined)
 const open = ref(false)
 const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger')
 const panel = useTemplateRef<HTMLElement>('panel')
