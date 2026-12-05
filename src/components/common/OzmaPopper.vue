@@ -364,13 +364,14 @@ function onDocumentKeyDown(event: KeyboardEvent) {
 
 watch(
   open,
-  (visible) => {
+  (visible, wasVisible) => {
     if (visible) {
       hasPosition = false
       positioned.value = false
       zIndex.value = openOverlayLayer(layer)
       emit('show', exposed)
-    } else {
+    } else if (wasVisible) {
+      // The initial run is not a close: consumers treat `hide` as losing focus.
       pendingUpdate += 1
       closeOverlayLayer(layer)
       emit('hide', exposed)
