@@ -1,6 +1,11 @@
 import { IActionRef } from '@ozma-io/ozmadb-js/client'
 import { z } from 'zod'
-import { hideToast, toast } from '@/components/ui/overlays/services'
+import { attrToConfirm, IButtonConfirm } from '@/components/buttons/buttons'
+import {
+  confirm as requestConfirmation,
+  hideToast,
+  toast,
+} from '@/components/ui/overlays/services'
 import { eventBus } from '@/eventBus'
 
 import { app } from '@/main'
@@ -82,6 +87,14 @@ export interface IToastLink {
   next: Link | null
 }
 
+// Asks a yes/no question and follows one of the links. Closing the dialog means "no".
+export interface IQuestionLink {
+  type: 'question'
+  question: IButtonConfirm
+  yes: Link | null
+  no: Link | null
+}
+
 export type Link =
   | IHrefLink
   | IQueryLink
@@ -89,6 +102,7 @@ export type Link =
   | IQRCodeLink
   | IDocumentLink
   | IToastLink
+  | IQuestionLink
 
 export interface IAttrToLinkOpts extends IAttrToQueryOpts {
   defaultTarget?: TargetType
@@ -247,6 +261,20 @@ export const attrToToastLink = (
   return { type: 'toast', message, title, variant, noAutoHide, next }
 }
 
+export const attrToQuestionLink = (
+  linkedAttr: Record<string, unknown>,
+  opts?: IAttrToLinkOpts,
+): IQuestionLink | null => {
+  const rawQuestion = linkedAttr['question']
+  if (typeof rawQuestion !== 'object' || rawQuestion === null) return null
+  const question = attrToConfirm(rawQuestion)
+  if (question === undefined) return null
+  const yes = attrToLink(linkedAttr['yes'], opts)
+  const no = attrToLink(linkedAttr['no'], opts)
+  if (yes === null && no === null) return null
+  return { type: 'question', question, yes, no }
+}
+
 export const attrToLink = (
   linkedAttr: unknown,
   opts?: IAttrToLinkOpts,
@@ -299,6 +327,11 @@ export const attrToLink = (
   const toastLink = attrToToastLink(linkedAttrObj, opts)
   if (toastLink !== null) {
     return toastLink
+  }
+
+  const questionLink = attrToQuestionLink(linkedAttrObj, opts)
+  if (questionLink !== null) {
+    return questionLink
   }
 
   return null
@@ -544,6 +577,39 @@ export const linkHandler = (
         noAutoHide,
       })
       await nextHandler?.handler()
+    }
+  } else if (link.type === 'question') {
+    const { question, yes, no } = link
+    handler = async () => {
+      const title =
+        app.$ustOrEmpty(question.title ?? '') || i18n.t('question_title')
+      const variantClass = (variant: IButtonConfirm['okVariant']) =>
+        variant?.type === 'existing' ? variant.className : undefined
+      const okVariant = variantClass(question.okVariant)
+      const cancelVariant = variantClass(question.cancelVariant)
+      const answer = await requestConfirmation(
+        app.$ustOrEmpty(question.message ?? '') || title,
+        {
+          title,
+          okTitle:
+            app.$ustOrEmpty(question.okTitle ?? '') || i18n.t('question_yes'),
+          cancelTitle:
+            app.$ustOrEmpty(question.cancelTitle ?? '') ||
+            i18n.t('question_no'),
+          ...(okVariant ? { okVariant } : {}),
+          ...(cancelVariant ? { cancelVariant } : {}),
+          centered: true,
+          frameClass: 'glass-confirm-modal',
+          shellClass: 'glass-confirm-dialog',
+          contentClass: 'glass-confirm-content',
+          bodyClass: 'glass-confirm-body',
+          footerClass: 'glass-confirm-footer',
+        },
+      )
+      const next = answer === true ? yes : no
+      if (next !== null) {
+        await linkHandler(next, params).handler()
+      }
     }
   } else {
     throw new Error('Impossible')
