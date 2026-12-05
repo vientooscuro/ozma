@@ -45,6 +45,9 @@ const routes: RouteRecordRaw[] = [
 
 const globalMessages = {
   en: {
+    question_title: 'Confirm action',
+    question_yes: 'Yes',
+    question_no: 'No',
     confirm_reset: 'You have unsaved changes, do you want to discard them?',
     no_generator: 'File generation is not available',
     generation_start_title: 'File generation is started',
@@ -62,6 +65,9 @@ const globalMessages = {
     computed_attributes: 'Computed attributes',
   },
   ru: {
+    question_title: 'Подтвердите действие',
+    question_yes: 'Да',
+    question_no: 'Нет',
     confirm_reset: 'У вас есть несохранённые изменения, отбросить их?',
     no_generator: 'Создание файлов недоступно',
     generation_start_title: 'Началось создание файла',
@@ -79,6 +85,9 @@ const globalMessages = {
     computed_attributes: 'Вычисленные атрибуты',
   },
   es: {
+    question_title: 'Confirmar acción',
+    question_yes: 'Sí',
+    question_no: 'No',
     confirm_reset: 'Usted tiene los cambios sin guardar, ¿quiere cancelarlos?',
     generation_start_title: 'Se inicia la generación de archivos',
     generation_start_description: 'Puede tardar unos segundos',

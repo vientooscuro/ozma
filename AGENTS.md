@@ -92,6 +92,23 @@ yarn build
 | `form_block` | int | Номер блока (0-based, по `@block_sizes`) |
 | `form_sub_block` | int | Номер под-блока внутри блока |
 
+### Вопрос «да/нет» в ответе действия
+
+Действие может вернуть вопрос вместо ссылки. После ответа выполняется ссылка
+`yes` или `no`, закрытие окна считается ответом «нет». Ссылки – любого вида,
+в том числе ещё одно действие. Формат `question` тот же, что у `confirm`.
+
+```js
+return {
+    question: { title: 'Лист ожидания', message: 'Создать лист ожидания?' },
+    yes: { action: { schema: 'crm', name: 'create_wait_list' }, args: { id } },
+    no: { ref: { schema: 'crm', name: 'class_form' }, args: { id }, target: 'root' },
+};
+```
+
+С `@post_create_link = { action: { schema: 'crm', name: 'offer_wait_list' } }` так можно спросить сразу после
+создания записи: `id` новой записи подставится в аргументы действия.
+
 ### Атрибуты таблицы
 
 | Атрибут | Тип | Описание |
