@@ -337,7 +337,7 @@
 </template>
 
 <script lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, markRaw } from 'vue'
 import { toNative, Component, Vue, Prop, Watch } from 'vue-facing-decorator'
 import type {
   AttributesMap,
@@ -356,6 +356,7 @@ import { valueIsNull, valueToText } from '@/values'
 import { IQuery, attrToQuerySelf, attrObjectToQuery } from '@/state/query'
 import { ISelectOption } from '@/components/multiselect/MultiSelect.vue'
 import { AutoSaveLock } from '@/state/staging_changes'
+import { AutoSaveLockHolder } from '@/state/auto_save_lock'
 
 import {
   colorVariantFromAttribute,
@@ -672,7 +673,7 @@ export class FormControl extends Vue {
       ? {}
       : { '--nested-header-height': `${this.nestedHeaderHeight}px` }
   }
-  private autoSaveLock: AutoSaveLock | null = null
+  private autoSaveLock = markRaw(new AutoSaveLockHolder())
 
   argumentEditorProps: IArgumentEditorProps | null = null
   sortEditorProps: ISortEditorProps | null = null
@@ -1363,10 +1364,7 @@ export class FormControl extends Vue {
   }
 
   private removeAutoSaveLockFormControl() {
-    if (this.autoSaveLock === null) return
-
-    void this.removeAutoSaveLock(this.autoSaveLock)
-    this.autoSaveLock = null
+    this.autoSaveLock.release((lock) => this.removeAutoSaveLock(lock))
   }
 
   async onFocus() {
@@ -1374,10 +1372,7 @@ export class FormControl extends Vue {
       eventBus.emit('form-input-focused')
     }
 
-    if (this.autoSaveLock === null) {
-      const lock = await this.addAutoSaveLock()
-      this.autoSaveLock = lock
-    }
+    await this.autoSaveLock.acquire(() => this.addAutoSaveLock())
 
     this.$emit('focus')
   }
