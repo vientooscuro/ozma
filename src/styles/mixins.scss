@@ -59,6 +59,26 @@ $color-transition:
   text-decoration: var(--#{$name}-textDecorationStyle, none);
 }
 
+@mixin card-section-heading($background, $accent) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  border-bottom: 1px solid var(--border-subtle, var(--default-borderColor));
+  background: $background;
+  padding: 8px 12px;
+  min-height: 36px;
+
+  &::before {
+    flex: none;
+    border-radius: 2px;
+    background: $accent;
+    width: 6px;
+    height: 6px;
+    content: '';
+  }
+}
+
 /* 24px is material icons best size and 14px is default font size */
 @function icon-size($base-size: 24px) {
   @return (calc($base-size / 16px)) + rem;

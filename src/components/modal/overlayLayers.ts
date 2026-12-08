@@ -1,4 +1,4 @@
-import { computed, shallowReactive, type InjectionKey } from 'vue'
+import { computed, shallowReactive, type InjectionKey, type Ref } from 'vue'
 
 interface OverlayLayer {
   parent: OverlayLayer | undefined
@@ -10,6 +10,9 @@ interface OverlayLayer {
 
 export const overlayParent: InjectionKey<OverlayLayer> =
   Symbol('overlay-parent')
+
+export const modalPopupHost: InjectionKey<Readonly<Ref<HTMLElement | null>>> =
+  Symbol('modal-popup-host')
 
 const layers = shallowReactive<OverlayLayer[]>([])
 const baseZIndex = 100050

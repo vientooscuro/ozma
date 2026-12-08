@@ -50,7 +50,14 @@
     @document-click="onPopupDocumentClick"
     @escape="visible = false"
   >
-    <div class="popper oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!">
+    <div
+      class="popper"
+      :class="
+        editorial
+          ? 'editorial-argument-popper'
+          : 'oz:shadow-[0_.5rem_1rem_rgb(0_0_0/.15)]!'
+      "
+    >
       <div
         class="arguments-editor"
         @keyup.enter="apply"
@@ -116,6 +123,7 @@ import {
 import { namespace } from '@/state/decorators'
 
 import Popper from '@/components/common/OzmaPopper.vue'
+import { formModes } from '@/components/views/form/form_modes'
 import {
   deserializeValueFunction,
   fieldToValueType,
@@ -167,6 +175,7 @@ export class ArgumentEditor extends Vue {
     ArgumentName,
     unknown
   > | null
+  @Prop({ type: Boolean, default: false }) editorial!: boolean
 
   @settings.Getter('developmentModeEnabled') developmentModeEnabled!: boolean
 
@@ -320,7 +329,9 @@ export class ArgumentEditor extends Vue {
     a: Record<string, unknown>,
     b: Record<string, unknown>,
   ): boolean {
+    const formModeArgument = formModes(this.userView)?.argument
     for (const argInfo of this.userView.info.arguments) {
+      if (argInfo.name === formModeArgument) continue
       const valueType = fieldToValueType(argInfo.argType)
       if (!valueEquals(valueType, a[argInfo.name], b[argInfo.name])) {
         return false
@@ -333,7 +344,9 @@ export class ArgumentEditor extends Vue {
     if (this.initialSnapshotArguments === null) return
     // Override every visible argument explicitly so currentArguments
     // recomputes to the snapshot.
+    const formModeArgument = formModes(this.userView)?.argument
     this.updatedArguments = { ...this.initialSnapshotArguments }
+    if (formModeArgument) delete this.updatedArguments[formModeArgument]
     if (this.autoApply) {
       this.debouncedApply()
     }
@@ -360,7 +373,9 @@ export class ArgumentEditor extends Vue {
   }
 
   get args(): IArgumentInfo[] {
+    const formModeArgument = formModes(this.userView)?.argument
     return mapMaybe((parameter) => {
+      if (parameter.name === formModeArgument) return undefined
       const attributes = this.userView.argumentAttributes[parameter.name] ?? {}
       if (attributes['visible'] === false) {
         return undefined
@@ -422,5 +437,79 @@ export default toNative(ArgumentEditor)
 
 .filters-modal > :deep(.vm--modal) {
   border-radius: 1.25rem;
+}
+
+.editorial-argument-popper.popper {
+  box-shadow: 0 12px 28px -8px rgb(0 0 0 / 20%) !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  color: var(--text-primary);
+
+  .arguments-editor {
+    gap: 0;
+    width: min(30rem, calc(100vw - 24px));
+    max-height: min(65dvh, 30rem);
+  }
+
+  .layout-container--fluid {
+    padding: 12px;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+
+  .layout-container--fluid
+    :deep(.layout-row > .layout-col--12:not(:last-child)) {
+    margin-bottom: 8px;
+  }
+
+  :deep(.input_container .border-label) {
+    top: auto;
+    z-index: auto;
+    margin: 0 0 4px;
+    background: transparent;
+    padding: 0;
+    max-width: 100%;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  :deep(.input-slot) {
+    border-radius: var(--radius-input);
+  }
+
+  :deep(.input-slot :is(.ui-input, .select-container, .focus-entire)) {
+    box-shadow: none !important;
+    border-color: var(--border-subtle) !important;
+    border-radius: var(--radius-input) !important;
+    background: var(--surface-inset) !important;
+    min-height: 32px;
+    color: var(--text-primary);
+    font-size: 13px;
+
+    &:is(:focus, :focus-within) {
+      border-color: var(--border-focus) !important;
+    }
+  }
+
+  .footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: end;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border-subtle);
+    padding: 8px 12px;
+  }
+
+  .apply-button {
+    margin: 0;
+    border-radius: var(--radius-button);
+    width: auto;
+    min-height: 32px;
+    font-size: 12.5px;
+  }
 }
 </style>

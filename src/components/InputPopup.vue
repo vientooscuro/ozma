@@ -30,6 +30,7 @@
     leave-active-class="ozma-popover-leave-active"
     :visible-arrow="false"
     :options="popperOptions"
+    :portal-target="popupHost"
     :force-show="show"
     @document-click="close"
     @escape="close"
@@ -43,7 +44,11 @@
       <div class="popup-inner-slot">
         <slot name="inner" />
       </div>
-      <div class="resize-handle" @pointerdown.prevent.stop="onResizeStart" />
+      <div
+        v-if="resizable"
+        class="resize-handle"
+        @pointerdown.prevent.stop="onResizeStart"
+      />
     </div>
   </Popper>
 </template>
@@ -52,6 +57,7 @@
 import {
   computed,
   getCurrentInstance,
+  inject,
   onBeforeUnmount,
   ref,
   useTemplateRef,
@@ -59,6 +65,7 @@ import {
 } from 'vue'
 import Popper from '@/components/common/OzmaPopper.vue'
 import TabbedModal from '@/components/modal/TabbedModal.vue'
+import { modalPopupHost } from '@/components/modal/overlayLayers'
 import type { UserString } from '@/state/translations'
 
 const props = withDefaults(
@@ -69,16 +76,19 @@ const props = withDefaults(
     popupMinWidth?: string
     popupMaxWidth?: string
     popupHeight?: string
+    resizable?: boolean
   }>(),
   {
     popupMinWidth: '20rem',
     popupMaxWidth: '40rem',
     popupHeight: '19rem',
+    resizable: true,
   },
 )
 
 const emit = defineEmits<{ 'update:show': [visible: boolean] }>()
 const instance = getCurrentInstance()
+const popupHost = inject(modalPopupHost, undefined)
 const mode = computed(() => (instance?.proxy?.$isMobile ? 'modal' : 'popup'))
 const popup = useTemplateRef<InstanceType<typeof Popper>>('popup')
 const popupEl = useTemplateRef<HTMLElement>('popupEl')

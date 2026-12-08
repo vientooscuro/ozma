@@ -516,7 +516,7 @@ stage_seed_field_attributes() {
 
   run_script_on_server << 'REMOTE_SCRIPT'
     set -euo pipefail
-    docker exec ozma-postgres-1 psql -U postgres -d ozmadb << 'SQL'
+    docker exec -i ozma-postgres-1 psql -U postgres -d ozmadb << 'SQL'
       INSERT INTO public.fields_attributes (schema_id, field_entity_id, field_name, attributes, priority, allow_broken)
       SELECT
         (SELECT id FROM public.schemas WHERE name = 'admin'),
@@ -559,6 +559,256 @@ REMOTE_SCRIPT
 
 stage_seed_field_attributes
 
+stage_seed_base_themes() {
+  info "\n==> Stage 7a: Seed base color themes"
+
+  local seed_file
+  seed_file="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ozmadb/seed_color_themes.sql"
+  [[ -f "$seed_file" ]] || fail "seed file not found: $seed_file"
+
+  # The baked catalog is applied from the local checkout (not the server's
+  # cloned copy), so any deploy ships the full theme set regardless of branch.
+  if [[ "$DEPLOY_MODE" == "remote" ]]; then
+    ssh "$DEPLOY_HOST" 'docker exec -i ozma-postgres-1 psql -U postgres -d ozmadb -v ON_ERROR_STOP=1' \
+      < "$seed_file" || fail "base theme seeding failed"
+  else
+    docker exec -i ozma-postgres-1 psql -U postgres -d ozmadb -v ON_ERROR_STOP=1 \
+      < "$seed_file" || fail "base theme seeding failed"
+  fi
+
+  ok "Base color themes seeded"
+}
+
+stage_seed_base_themes
+
+stage_seed_glass_cool_theme() {
+  info "\n==> Stage 7b: Seed light-glass-cool theme"
+
+  run_script_on_server << 'REMOTE_SCRIPT'
+    set -euo pipefail
+    docker exec -i ozma-postgres-1 psql -U postgres -d ozmadb << 'SQL'
+      INSERT INTO funapp.color_themes (schema_id, name, localized_name)
+      SELECT schema_id, 'light-glass-cool',
+             '{"ru": "Светлая стеклянная (холодная)", "en": "Light glass (cool)"}'
+      FROM funapp.color_themes
+      WHERE name = 'light-glass'
+        AND NOT EXISTS (
+          SELECT 1 FROM funapp.color_themes WHERE name = 'light-glass-cool'
+        )
+      LIMIT 1;
+
+      INSERT INTO funapp.color_variants
+        (name, theme_id, foreground, background, border,
+         font_weight, font_style, text_decoration)
+      SELECT v.name, t_new.id, v.foreground, v.background, v.border,
+             v.font_weight, v.font_style, v.text_decoration
+      FROM funapp.color_variants v
+      JOIN funapp.color_themes t_old
+        ON v.theme_id = t_old.id AND t_old.name = 'light-glass'
+      JOIN funapp.color_themes t_new
+        ON t_new.name = 'light-glass-cool'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM funapp.color_variants x WHERE x.theme_id = t_new.id
+      );
+
+      UPDATE funapp.color_variants cv
+      SET background = '#e9f2f2', foreground = '#0b1b1e',
+          border = 'rgba(10, 35, 40, 0.12)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'light-glass-cool'
+        AND cv.name = 'pageBackground';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#ffffff', foreground = '#0b1b1e',
+          border = 'rgba(10, 35, 40, 0.12)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'light-glass-cool'
+        AND cv.name = 'default';
+SQL
+REMOTE_SCRIPT
+
+  ok "light-glass-cool theme seeded"
+}
+
+stage_seed_glass_cool_theme
+
+stage_seed_glass_warm_theme() {
+  info "\n==> Stage 7b2: Seed light-glass-warm theme"
+
+  run_script_on_server << 'REMOTE_SCRIPT'
+    set -euo pipefail
+    docker exec -i ozma-postgres-1 psql -U postgres -d ozmadb << 'SQL'
+      INSERT INTO funapp.color_themes (schema_id, name, localized_name)
+      SELECT schema_id, 'light-glass-warm',
+             '{"ru": "Светлая стеклянная (тёплая)", "en": "Light glass (warm)"}'
+      FROM funapp.color_themes
+      WHERE name = 'light-glass'
+        AND NOT EXISTS (
+          SELECT 1 FROM funapp.color_themes WHERE name = 'light-glass-warm'
+        )
+      LIMIT 1;
+
+      INSERT INTO funapp.color_variants
+        (name, theme_id, foreground, background, border,
+         font_weight, font_style, text_decoration)
+      SELECT v.name, t_new.id, v.foreground, v.background, v.border,
+             v.font_weight, v.font_style, v.text_decoration
+      FROM funapp.color_variants v
+      JOIN funapp.color_themes t_old
+        ON v.theme_id = t_old.id AND t_old.name = 'light-glass'
+      JOIN funapp.color_themes t_new
+        ON t_new.name = 'light-glass-warm'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM funapp.color_variants x WHERE x.theme_id = t_new.id
+      );
+
+      UPDATE funapp.color_variants cv
+      SET background = '#f3efe6', foreground = '#241f18',
+          border = 'rgba(60, 48, 30, 0.13)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'light-glass-warm'
+        AND cv.name = 'pageBackground';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#fffdf8', foreground = '#241f18',
+          border = 'rgba(60, 48, 30, 0.13)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'light-glass-warm'
+        AND cv.name = 'default';
+SQL
+REMOTE_SCRIPT
+
+  ok "light-glass-warm theme seeded"
+}
+
+stage_seed_glass_warm_theme
+
+stage_retint_dark_glass() {
+  info "\n==> Stage 7c: Retint dark-glass variants to Glass 2.0 palette"
+
+  run_script_on_server << 'REMOTE_SCRIPT'
+    set -euo pipefail
+    docker exec -i ozma-postgres-1 psql -U postgres -d ozmadb << 'SQL'
+      UPDATE funapp.color_variants cv
+      SET background = '#0e1920', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.11)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'default';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#081217', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.11)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'pageBackground';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#04090b', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.08)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'background';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#0d181f', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.11)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'reference';
+
+      UPDATE funapp.color_variants cv
+      SET background = 'rgba(14, 25, 32, 0.42)', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.11)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'interface';
+
+      UPDATE funapp.color_variants cv
+      SET background = 'rgba(14, 25, 32, 0.56)', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.11)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'menuEntry';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#12212a', foreground = '#f1f7f7',
+          border = 'rgba(255, 255, 255, 0.12)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'kanbanCard';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#0a1418', foreground = '#d7e4e4',
+          border = 'rgba(255, 255, 255, 0.14)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'dark';
+
+      UPDATE funapp.color_variants cv
+      SET background = '#2dd4bf', foreground = '#04211d',
+          border = '#2dd4bf'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'button';
+
+      UPDATE funapp.color_variants cv
+      SET background = 'rgba(45, 212, 191, 0.2)', foreground = '#f1f7f7',
+          border = 'rgba(45, 212, 191, 0.42)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'primary';
+
+      UPDATE funapp.color_variants cv
+      SET background = 'rgba(70, 200, 207, 0.15)', foreground = '#f1f7f7',
+          border = 'rgba(70, 200, 207, 0.3)'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'info';
+
+      UPDATE funapp.color_variants cv
+      SET foreground = '#f1f7f7'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'secondary';
+
+      UPDATE funapp.color_variants cv
+      SET foreground = '#2dd4bf', border = '#2dd4bf'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'outline-primary';
+
+      UPDATE funapp.color_variants cv
+      SET foreground = '#46c8cf', border = '#46c8cf'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'outline-info';
+
+      UPDATE funapp.color_variants cv
+      SET foreground = '#cfe0e0', border = '#33464a'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'outline-dark';
+
+      UPDATE funapp.color_variants cv
+      SET foreground = '#cfe0e0', border = '#7f9598'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.name = 'outline-light';
+
+      UPDATE funapp.color_variants cv
+      SET foreground = '#f1f7f7'
+      FROM funapp.color_themes ct
+      WHERE cv.theme_id = ct.id AND ct.name = 'dark-glass'
+        AND cv.foreground IN ('#E6EDF3', '#e2e8f0', '#e7ecef', '#d8e0e5');
+SQL
+REMOTE_SCRIPT
+
+  ok "dark-glass variants retinted"
+}
+
+stage_retint_dark_glass
+
 stage_clear_settings() {
   info "\n==> Stage 8: Clear default settings"
 
@@ -575,19 +825,27 @@ REMOTE_SCRIPT
 stage_clear_settings
 
 stage_seed_base_settings() {
-  info "\n==> Stage 8a: Seed base settings (default font size)"
+  info "\n==> Stage 8a: Seed base settings (font size, header geometry)"
 
-  # Set-if-absent so a redeploy never clobbers an instance's own font size.
+  # Set-if-absent so a redeploy never clobbers an instance's own values.
+  # Header values are pixels: a slightly tighter page header than the
+  # stylesheet fallback, and editable afterwards in Settings.
   run_script_on_server << 'REMOTE_SCRIPT'
     set -euo pipefail
     docker exec ozma-postgres-1 psql -U postgres -d ozmadb -c "
-      INSERT INTO funapp.settings (name, value)
-      SELECT 'font_size', '14'
-      WHERE NOT EXISTS (SELECT 1 FROM funapp.settings WHERE name = 'font_size');
+      insert into funapp.settings (name, value)
+      select d.name, d.value
+      from (values
+        ('font_size', '14'),
+        ('header_title_font_size', '20'),
+        ('header_padding_top', '10'),
+        ('header_padding_bottom', '4')
+      ) as d(name, value)
+      where not exists (select 1 from funapp.settings s where s.name = d.name);
     "
 REMOTE_SCRIPT
 
-  ok "Base settings seeded (font_size=14)"
+  ok "Base settings seeded (font_size, header_title_font_size, header_padding_top/bottom)"
 }
 
 stage_seed_base_settings

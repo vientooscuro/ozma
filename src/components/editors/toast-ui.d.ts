@@ -11,6 +11,7 @@ declare module '@toast-ui/editor' {
   interface EditorOptions extends ViewerOptions {
     height: string
     minHeight: string
+    hideModeSwitch?: boolean
     useCommandShortcut: boolean
     initialEditType: EditorMode
     previewStyle: 'tab'

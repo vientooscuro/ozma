@@ -1,13 +1,19 @@
 <i18n>
     {
         "en": {
-            "add_child_tooplip": "Add child row"
+            "add_child_tooplip": "Add child row",
+            "yes": "Yes",
+            "no": "No"
         },
         "ru": {
-            "add_child_tooplip": "Добавить подстроку"
+            "add_child_tooplip": "Добавить подстроку",
+            "yes": "Да",
+            "no": "Нет"
         },
         "es": {
-            "add_child_tooplip": "Agregar la  fila secundaria"
+            "add_child_tooplip": "Agregar la  fila secundaria",
+            "yes": "Sí",
+            "no": "No"
         }
     }
 </i18n>
@@ -24,7 +30,14 @@
       cellVariantClassName,
       'cell-local-variant',
       {
+        'has-cell-variant': cellVariantClassName !== null,
         'cell-alpha-blur': cellHasAlphaColor,
+        'table-multiline-cell': getCellAttr('editorial_wrap_cells') === true,
+        'table-plain-cell': getCellAttr('editorial_plain_cells') === true,
+        'table-status-cell': statusTone !== null,
+        'editorial-cell': editorial,
+        'table-fit-content-cell': fitsSingleLine,
+        'editorial-editable-cell': isEditorialEditable,
         'fixed-cell': column.fixed,
         'last-fixed-cell': lastFixed,
         select_fixed: value.extra.selected && column.fixed,
@@ -34,15 +47,102 @@
         'disabled-cell': value.info === undefined && from !== 'existing',
       },
     ]"
+    :data-editorial-cell-style="editorialCellStyle"
+    :data-payment-direction="paymentDirection"
+    :data-amount-sign="amountSign"
+    :data-signed-number="hasExplicitNumberSign ? '' : undefined"
+    @pointerenter="getReferencePeek()?.hoverFrom($event)"
+    @pointerleave="getReferencePeek()?.leaveHover()"
+    @pointerdown="getReferencePeek()?.cancelHover()"
     @click="$emit('cell-click', $refs.cell, $event)"
     @mousedown="$emit('cell-mousedown', $refs.cell, $event)"
     @mouseover="$emit('cell-mouseover', $refs.cell, $event)"
     @mouseup="$emit('cell-mouseup', $refs.cell, $event)"
     @contextmenu.prevent="$emit('cell-contextmenu', $refs.cell, $event)"
   >
-    <div v-if="value.extra.selected" class="selection-overlay" />
+    <div v-if="!editorial && value.extra.selected" class="selection-overlay" />
     <div class="default-variant td-content">
-      <template v-if="column.type == 'buttons'">
+      <template v-if="studentsSurnameLink">
+        <OzmaLink
+          class="students-person-link"
+          :link="studentsSurnameLink"
+          :intercept-click="openStudentRecord"
+          :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
+          @keydown="onReferenceKeydown"
+          @click="getReferencePeek()?.cancelHover()"
+          @goto="$emit('goto', $event)"
+        >
+          <span
+            class="students-person-avatar"
+            :data-tone="studentsAvatarTone"
+            aria-hidden="true"
+          >
+            {{ studentsInitials }}
+          </span>
+          <span class="students-person-name">{{ studentsSurname }}</span>
+          <AppIcon class="students-person-open" name="north_east" />
+        </OzmaLink>
+        <StudioReferencePeek
+          v-if="referencePeekLink"
+          ref="referencePeek"
+          :link="referencePeekLink"
+          :label="studentsSurname"
+          :intercept-record-click="openStudentRecord"
+          @goto="$emit('goto', $event)"
+        />
+      </template>
+      <template v-else-if="showEditorialBoolean">
+        <span
+          v-if="value.value === true"
+          class="editorial-boolean-check"
+          :class="{ 'students-client-check': isStudentClient }"
+          role="img"
+          :aria-label="$t('yes').toString()"
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+        </span>
+        <span v-else-if="!isStudentClient && !isNull">{{ $t('no') }}</span>
+      </template>
+      <template
+        v-else-if="
+          studentsList &&
+          statusTone === null &&
+          link !== null &&
+          valueHtml.length > 0
+        "
+      >
+        <OzmaLink
+          class="students-cell-link"
+          :link="link"
+          :intercept-click="navigateStudentsLink"
+          :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
+          @keydown="onReferenceKeydown"
+          @click="getReferencePeek()?.cancelHover()"
+          @goto="$emit('goto', $event)"
+        >
+          <span>{{ formattedValue }}</span>
+        </OzmaLink>
+        <StudioReferencePeek
+          v-if="referencePeekLink"
+          ref="referencePeek"
+          :link="referencePeekLink"
+          :label="formattedValue"
+          @goto="$emit('goto', $event)"
+        />
+      </template>
+      <template v-else-if="column.type == 'buttons'">
         <ButtonsPanel
           class="cell-buttons-panel"
           :buttons="buttons"
@@ -56,23 +156,38 @@
             'reference-option',
             optionVariantClassName,
             'option-local-variant',
+            { 'table-status-pill': statusTone !== null },
           ]"
           :style="optionVariantVariables"
+          :data-status-tone="statusTone"
         >
           <OzmaLink
             class="option-link oz:rounded-[50%]!"
             :link="link"
+            :aria-keyshortcuts="referencePeekLink ? 'Space' : undefined"
+            @keydown="onReferenceKeydown"
+            @click="getReferencePeek()?.cancelHover()"
             @goto="$emit('goto', $event)"
           >
-            <span
-              class="material-icons md-14 reference-open-modal oz:rounded-[50%]!"
-            >
-              open_in_new
-            </span>
+            <AppIcon
+              class="md-14 reference-open-modal oz:rounded-[50%]!"
+              name="open_in_new"
+            />
           </OzmaLink>
           <!-- eslint-disable vue/no-v-html -->
-          <span class="reference-text" v-html="valueHtml || '&nbsp;'" />
+          <span
+            class="reference-text"
+            :title="editorial ? formattedValue : undefined"
+            v-html="valueHtml || '&nbsp;'"
+          />
           <!-- eslint-enable -->
+          <StudioReferencePeek
+            v-if="referencePeekLink"
+            ref="referencePeek"
+            :link="referencePeekLink"
+            :label="formattedValue"
+            @goto="$emit('goto', $event)"
+          />
         </div>
       </template>
       <template v-else>
@@ -99,9 +214,11 @@
                 valueHtml.length > 0,
               tree: showTree && column.treeUnfoldColumn,
               'date-time': valueType.type === 'datetime',
+              'table-status-pill': statusTone !== null,
             },
           ]"
           :style="optionVariantVariables"
+          :data-status-tone="statusTone"
         >
           <ButtonItem
             v-if="addChildButton"
@@ -124,7 +241,7 @@
               @click.stop="toggleChildren"
               @dblclick.stop
             >
-              <span class="material-icons">arrow_forward_ios</span>
+              <AppIcon name="arrow_forward_ios" />
             </div>
           </div>
 
@@ -140,9 +257,11 @@
 <script lang="ts">
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { ValueType } from '@ozma-io/ozmadb-js/client'
-import { parseToRgba } from 'color2k'
+import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
+import { getNumberFormatter } from '@/utils'
+import { isEditorialStudio } from '@/utils/glass2'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
@@ -161,10 +280,98 @@ import {
   getColorVariantAttributeClassName,
   getColorVariantAttributeVariables,
   interfaceButtonVariant,
+  type IThemeRef,
 } from '@/utils_colors'
 import { currentValue } from '@/user_views/combined'
-import { attrToLinkRef } from '@/links'
-import { formatValueToHtml } from '@/user_views/format'
+import { attrToLinkRef, type IQueryLink } from '@/links'
+import { formatValue, formatValueToHtml } from '@/user_views/format'
+import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
+import { editorialSignedAmount } from './editorial_cell_options'
+
+import { statusToneFromAttribute, StatusTone } from './status_tone'
+import StudioReferencePeek from './StudioReferencePeek.vue'
+
+const statusVariantTones = new Map<string, StatusTone>([
+  ['success', 'success'],
+  ['green', 'success'],
+  ['lime', 'success'],
+  ['teal', 'teal'],
+  ['warning', 'warning'],
+  ['yellow', 'warning'],
+  ['amber', 'warning'],
+  ['orange', 'warning'],
+  ['clay', 'clay'],
+  ['danger', 'danger'],
+  ['red', 'danger'],
+  ['rose', 'danger'],
+  ['info', 'info'],
+  ['primary', 'info'],
+  ['blue', 'info'],
+  ['sky', 'info'],
+  ['indigo', 'info'],
+  ['purple', 'violet'],
+  ['violet', 'violet'],
+  ['gray', 'neutral'],
+  ['grey', 'neutral'],
+  ['secondary', 'neutral'],
+])
+
+const incomingPayments = new Set([
+  'incoming',
+  'in',
+  'income',
+  'credit',
+  'входящее',
+  'приход',
+  'поступление',
+])
+const outgoingPayments = new Set([
+  'outgoing',
+  'out',
+  'outcome',
+  'expense',
+  'debit',
+  'исходящее',
+  'расход',
+  'списание',
+])
+
+const normalizeSemanticValue = (value: unknown) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : ''
+
+const amountFormatter = new Intl.NumberFormat('ru-RU', {
+  maximumSignificantDigits: 21,
+  useGrouping: true,
+})
+
+const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
+  if (variant.type === 'existing') {
+    const className = variant.className.toLowerCase()
+    const configuredTone = statusVariantTones.get(className)
+    if (configuredTone) return configuredTone
+
+    for (const name of className.split(/[-_\s]+/u)) {
+      const tone = statusVariantTones.get(name)
+      if (tone) return tone
+    }
+    return null
+  }
+
+  const background = variant.variables['--backgroundColor']
+  if (!background) return null
+  try {
+    const [hue, saturation, , alpha] = parseToHsla(background)
+    if (saturation < 0.2 || alpha === 0) return null
+    if (hue < 16 || hue >= 330) return 'danger'
+    if (hue < 65) return 'warning'
+    if (hue < 155) return 'success'
+    if (hue < 192) return 'teal'
+    if (hue < 253) return 'info'
+    return 'violet'
+  } catch (_) {
+    return null
+  }
+}
 
 @Component({
   emits: [
@@ -175,11 +382,13 @@ import { formatValueToHtml } from '@/user_views/format'
     'cell-contextmenu',
     'toggle-children',
     'add-child',
+    'open-record',
     'goto',
   ],
   components: {
     Checkbox,
     ButtonItem,
+    StudioReferencePeek,
   },
 })
 export class TableCell extends Vue {
@@ -190,6 +399,8 @@ export class TableCell extends Vue {
   // See https://forum.vuejs.org/t/performance-for-large-numbers-of-components/13545/10
   @Prop({ type: Object, required: true }) uv!: ITableCombinedUserView
   @Prop({ type: Object, required: true }) row!: ITableExtendedRow
+  @Prop({ type: Boolean, default: false }) studentsList!: boolean
+  @Prop({ type: Boolean, default: false }) editorial!: boolean
   @Prop({ type: Object, required: true }) value!: ITableExtendedValue
   @Prop({ type: Object, required: true }) column!: IColumn
   @Prop({ type: Number, required: true }) columnIndex!: number
@@ -211,6 +422,28 @@ export class TableCell extends Vue {
 
   get fieldTypeName(): string | null {
     return this.value.info?.field?.fieldType?.type ?? null
+  }
+
+  get isEditorialEditable(): boolean {
+    if (
+      !this.editorial ||
+      this.column.type === 'buttons' ||
+      !this.value.info?.field ||
+      this.getCellAttr('soft_disabled')
+    ) {
+      return false
+    }
+
+    const control = this.getCellAttr('control')
+    return !(
+      control === 'user_view' ||
+      control === 'static_text' ||
+      control === 'static_image' ||
+      control === 'buttons' ||
+      control === 'iframe' ||
+      control === 'barcode' ||
+      control === 'qrcode'
+    )
   }
 
   get requiredButEmpty() {
@@ -261,12 +494,234 @@ export class TableCell extends Vue {
     })
   }
 
+  get paymentDirection(): 'incoming' | 'outgoing' | null {
+    const columns = this.uv.attributes['editorial_direction_columns']
+    if (
+      !Array.isArray(columns) ||
+      !columns.includes(this.column.columnInfo.name)
+    ) {
+      return null
+    }
+    for (const value of [
+      currentValue(this.value),
+      this.value.pun,
+      this.valueHtml,
+    ]) {
+      const direction = normalizeSemanticValue(value)
+      if (incomingPayments.has(direction)) return 'incoming'
+      if (outgoingPayments.has(direction)) return 'outgoing'
+    }
+    return null
+  }
+
+  get statusTone(): StatusTone | null {
+    if (!this.editorial) return null
+
+    const statusDot = this.getCellAttr('status_dot')
+    if (
+      statusDot === false ||
+      this.column.type === 'buttons' ||
+      this.valueType.type === 'bool' ||
+      this.isNull ||
+      this.valueHtml.trim() === ''
+    ) {
+      return null
+    }
+
+    const name = this.column.columnInfo.name
+    const caption = this.$ustOrEmpty(this.column.caption).trim()
+    const isStage =
+      /(?:^|_)(?:stage|warmup|warming)(?:_|$)/iu.test(name) ||
+      /^(?:прогрев|warmup|warming)(?:\s|$)/iu.test(caption)
+    const isStatus =
+      isStage ||
+      /(?:^|_)status(?:_|$)/iu.test(name) ||
+      /^(?:статус|status)(?:\s|$)/iu.test(caption)
+    const configuredTone = statusToneFromAttribute(
+      this.getCellAttr('status_tone'),
+    )
+    const option = this.optionColorVariantAttribute
+    const optionTone = toneFromVariant(option)
+    if (statusDot !== true && !isStatus && configuredTone === null) {
+      const valueType = this.valueType.type
+      const numeric = valueType === 'decimal' || valueType === 'int'
+      if (numeric && this.fieldTypeName !== 'reference' && this.link === null)
+        return null
+
+      const hasCustomOption =
+        option.type === 'inline' ||
+        !['', 'option', 'default', 'transparent'].includes(option.className)
+      return hasCustomOption ? (optionTone ?? 'neutral') : null
+    }
+
+    return (
+      configuredTone ??
+      optionTone ??
+      toneFromVariant(this.cellColorVariantAttribute) ??
+      'neutral'
+    )
+  }
+
+  get isStudentClient(): boolean {
+    const columns = this.uv.attributes['editorial_compact_boolean_columns']
+    return (
+      this.studentsList &&
+      Array.isArray(columns) &&
+      columns.includes(this.column.columnInfo.name)
+    )
+  }
+
+  get showEditorialBoolean(): boolean {
+    return (
+      this.isStudentClient ||
+      (this.editorial &&
+        this.column.type !== 'buttons' &&
+        this.valueType.type === 'bool' &&
+        this.link === null)
+    )
+  }
+
+  private get signedAmount(): number | null {
+    const amount = this.value.value
+    const type = this.valueType.type
+    if (
+      !this.editorial ||
+      (type !== 'int' && type !== 'decimal') ||
+      typeof amount !== 'number' ||
+      !Number.isFinite(amount)
+    ) {
+      return null
+    }
+
+    return editorialSignedAmount(
+      amount,
+      this.getCellAttr('editorial_amount_sign'),
+      this.hasExplicitNumberSign,
+    )
+  }
+
+  get amountSign(): 'negative' | 'positive' | 'zero' | null {
+    const amount = this.signedAmount
+    if (amount === null) return null
+    if (amount === 0) return 'zero'
+    return amount < 0 ? 'negative' : 'positive'
+  }
+
+  get hasExplicitNumberSign(): boolean {
+    return (
+      (this.valueType.type === 'int' || this.valueType.type === 'decimal') &&
+      this.getCellAttr('number_sign') === 'except_zero'
+    )
+  }
+
+  private get signedAmountText(): string | null {
+    const amount = this.signedAmount
+    if (amount === null) return null
+    if (amount === 0) return '0'
+    const sign = amount < 0 ? '−' : '+'
+    const fractionDigits = this.getCellAttr('fraction_digits')
+    const formatter =
+      typeof fractionDigits === 'number' &&
+      Number.isInteger(fractionDigits) &&
+      fractionDigits >= 0 &&
+      fractionDigits <= 20
+        ? getNumberFormatter('ru', fractionDigits)
+        : amountFormatter
+    const grouped = formatter.format(Math.abs(amount))
+    return `${sign}${grouped}`
+  }
+
   get valueHtml() {
-    return formatValueToHtml(this.valueType, this.value, {
+    return (
+      this.signedAmountText ??
+      formatValueToHtml(this.valueType, this.value, {
+        getCellAttr: (name) => this.getCellAttr(name),
+        columnAttributeMappings:
+          this.uv.columnAttributeMappings[this.columnIndex],
+      })
+    )
+  }
+
+  get studentsSurnameLink() {
+    return this.studentsList &&
+      this.column.columnInfo.name ===
+        this.uv.attributes['editorial_avatar_column']
+      ? this.row.extra.link
+      : null
+  }
+
+  get editorialCellStyle(): string | undefined {
+    const styles = this.uv.attributes['editorial_column_styles']
+    if (!this.studentsList || !styles || typeof styles !== 'object')
+      return undefined
+    const style = (styles as Record<string, unknown>)[
+      this.column.columnInfo.name
+    ]
+    return typeof style === 'string' ? style : undefined
+  }
+
+  navigateStudentsLink(event: MouseEvent, navigate: () => void) {
+    event.stopPropagation()
+    if (
+      this.fieldTypeName === 'reference' &&
+      this.isEditorialEditable &&
+      event.detail > 0 &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    ) {
+      this.$emit('cell-click', this.$refs.cell, event, navigate)
+    } else {
+      navigate()
+    }
+  }
+
+  openStudentRecord(event: MouseEvent, navigate: () => void) {
+    event.stopPropagation()
+    this.$emit('open-record', navigate)
+  }
+
+  get studentsSurname(): string {
+    const surname = currentValue(this.value)
+    return typeof surname === 'string' ? surname.trim() : ''
+  }
+
+  get formattedValue(): string {
+    return formatValue(this.valueType, this.value, {
       getCellAttr: (name) => this.getCellAttr(name),
       columnAttributeMappings:
         this.uv.columnAttributeMappings[this.columnIndex],
     })
+  }
+
+  get fitsSingleLine(): boolean {
+    return this.column.fitContent && isSingleLineCellText(this.formattedValue)
+  }
+
+  get studentsInitials(): string {
+    const columns = this.uv.attributes['editorial_avatar_initial_columns']
+    if (!Array.isArray(columns))
+      return this.studentsSurname.charAt(0).toLocaleUpperCase()
+    return columns
+      .map((column) => {
+        const index = this.uv.info.columns.findIndex(
+          ({ name }) => name === column,
+        )
+        const value = index < 0 ? null : currentValue(this.row.values[index])
+        return typeof value === 'string' ? value.trim().charAt(0) : ''
+      })
+      .join('')
+      .toLocaleUpperCase()
+  }
+
+  get studentsAvatarTone(): number {
+    const name = this.studentsSurname
+    let hash = 0
+    for (const letter of name) {
+      hash = (hash * 31 + letter.charCodeAt(0)) % 97
+    }
+    return hash % 8
   }
 
   get link() {
@@ -280,6 +735,53 @@ export class TableCell extends Vue {
       currentValue(this.value),
       this.uv.extra.linkOpts,
     )
+  }
+
+  get referencePeekLink(): IQueryLink | null {
+    const theme = this.$store.state.settings.currentThemeRef as IThemeRef | null
+    if (
+      !this.editorial ||
+      !isEditorialStudio(theme) ||
+      this.notExisting ||
+      this.isNull
+    ) {
+      return null
+    }
+
+    const link = this.studentsSurnameLink ?? this.link
+    if (link?.type !== 'query' || link.query.args.source.type !== 'named')
+      return null
+
+    const id = link.query.args.args?.['id']
+    return typeof id === 'number' && Number.isSafeInteger(id) ? link : null
+  }
+
+  getReferencePeek() {
+    return this.$refs.referencePeek as
+      | InstanceType<typeof StudioReferencePeek>
+      | undefined
+  }
+
+  onReferenceKeydown(event: KeyboardEvent) {
+    if (event.key !== ' ' && event.key !== 'Enter') return
+    const peek = this.getReferencePeek()
+    if (
+      !peek ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      !(event.currentTarget instanceof HTMLElement)
+    )
+      return
+
+    event.stopPropagation()
+    if (event.key === 'Enter') return
+
+    event.preventDefault()
+    if (!event.repeat) peek.openFrom(event.currentTarget)
   }
 
   get treeLevel() {
@@ -333,23 +835,8 @@ export class TableCell extends Vue {
     this.$emit('toggle-children', !this.tree!.arrowDown)
   }
 
-  private getCellAttr(name: string) {
-    const valueAttr = this.value.attributes?.[name]
-    if (valueAttr !== undefined) {
-      return valueAttr
-    }
-
-    const columnAttr = this.uv.columnAttributes[this.columnIndex][name]
-    if (columnAttr !== undefined) {
-      return columnAttr
-    }
-
-    const rowAttr = this.row.attributes?.[name]
-    if (rowAttr !== undefined) {
-      return rowAttr
-    }
-
-    return this.uv.attributes[name]
+  getCellAttr(name: string) {
+    return tableCellAttr(this.uv, this.row, this.columnIndex, name)
   }
 
   get style() {
@@ -644,13 +1131,12 @@ export default toNative(TableCell)
   font-size: 0.875rem;
   user-select: none;
 
-  &.cursor {
+  &.cursor:not(.editorial-cell) {
     box-shadow:
       inset 2px 2px 0 var(--FocusBorderColor),
       inset -2px -2px 0 var(--FocusBorderColor);
   }
-  &.cursor,
-  &.selected {
+  &:is(.cursor, .selected):not(.editorial-cell) {
     border-bottom-color: var(--FocusBorderColor);
   }
 }
@@ -678,6 +1164,31 @@ export default toNative(TableCell)
 .table-td.fixed-cell > .td-content {
   position: relative;
   z-index: 1;
+}
+
+.editorial-cell:is(.cursor, .selected),
+.editorial-editable-cell:is(:hover, :focus-within) {
+  > .td-content {
+    position: relative;
+    z-index: 1;
+  }
+
+  &::after {
+    position: absolute;
+    inset: 3px 5px;
+    border-radius: 6px;
+    background: var(--surface-hover);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+.editorial-cell.selected::after {
+  background: color-mix(in srgb, var(--accent-500) 12%, var(--surface-inset));
+}
+
+.editorial-cell.cursor::after {
+  background: var(--surface-inset);
 }
 
 .selection-overlay {
@@ -787,6 +1298,10 @@ span.reference-text {
   overflow: hidden;
   color: var(--cell-foregroundColor);
   text-overflow: ellipsis;
+}
+
+.table-fit-content-cell .td-content :is(.cell-text, .reference-text, .text) {
+  white-space: pre !important;
 }
 
 .cell-buttons-panel {

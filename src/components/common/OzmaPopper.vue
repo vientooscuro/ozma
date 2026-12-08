@@ -11,7 +11,7 @@
     >
       <slot name="reference" />
     </span>
-    <Teleport to="body" :disabled="!appendToBody">
+    <Teleport :to="portalTarget ?? 'body'" :disabled="!appendToBody">
       <Transition
         :name="animationsEnabled ? transition : undefined"
         :css="animationsEnabled"
@@ -87,6 +87,7 @@ interface PopperOptions {
       enabled?: boolean
       boundariesElement?: string | Element
       escapeWithReference?: boolean
+      padding?: number
     }
     hide?: { enabled?: boolean }
     computeStyle?: { gpuAcceleration?: boolean }
@@ -108,6 +109,7 @@ const props = withDefaults(
     forceShow?: boolean
     dataValue?: unknown
     appendToBody?: boolean
+    portalTarget?: HTMLElement | null
     visibleArrow?: boolean
     transition?: string
     stopPropagation?: boolean
@@ -191,7 +193,7 @@ async function updatePopper() {
     ? document.querySelector(props.boundariesSelector)
     : modifiers?.preventOverflow?.boundariesElement
   const overflow = {
-    padding: 5,
+    padding: modifiers?.preventOverflow?.padding ?? 5,
     boundary:
       boundariesElement instanceof Element ? boundariesElement : undefined,
   }
@@ -379,7 +381,13 @@ watch(
 )
 
 watch(
-  [open, floating, () => props.reference, () => props.options],
+  [
+    open,
+    floating,
+    () => props.reference,
+    () => props.options,
+    () => props.portalTarget,
+  ],
   ([visible, element], _previous, cleanup) => {
     if (!visible || !element) return
     const reference = referenceElement()
@@ -389,9 +397,13 @@ watch(
     const stopPositioning = autoUpdate(reference, element, () => {
       void updatePopper()
     })
-    document.addEventListener('click', onDocumentClick)
+    // An autofocus popup can mount while the click that opened its editor is still bubbling.
+    const clickRegistration = setTimeout(() => {
+      document.addEventListener('click', onDocumentClick)
+    }, 0)
     document.addEventListener('keydown', onDocumentKeyDown, true)
     cleanup(() => {
+      clearTimeout(clickRegistration)
       stopPositioning()
       layer.element = undefined
       document.removeEventListener('click', onDocumentClick)

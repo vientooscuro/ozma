@@ -40,6 +40,15 @@
       <ToastDescription as="div" class="ui-toast-body">{{
         item.message
       }}</ToastDescription>
+      <ToastAction
+        v-if="item.options.action"
+        type="button"
+        class="ui-toast-action"
+        :alt-text="item.options.action.label"
+        @click="item.options.action.handler()"
+      >
+        {{ item.options.action.label }}
+      </ToastAction>
     </ToastRoot>
     <ToastViewport
       as="div"
@@ -74,6 +83,7 @@
 
 <script setup lang="ts">
 import {
+  ToastAction,
   ToastClose,
   ToastDescription,
   ToastProvider,
@@ -98,3 +108,22 @@ import './styles.css'
 
 const visibleMessages = computed(() => messageBoxes.slice(0, 1))
 </script>
+
+<style scoped>
+.ui-toast-action {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  margin: 0 12px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-button);
+  padding: 4px 9px;
+  min-height: 30px;
+  color: var(--accent-500);
+  font-weight: 600;
+}
+
+.ui-toast-action:focus-visible {
+  outline: 2px solid var(--border-focus);
+}
+</style>

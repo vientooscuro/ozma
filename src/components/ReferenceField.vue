@@ -28,6 +28,7 @@
       @update:value="$emit('update:value', $event)"
       @popup-opened="$emit('popup-opened')"
       @popup-closed="$emit('popup-closed')"
+      @escape="$emit('escape')"
       @goto="$emit('goto', $event)"
     />
   </div>
@@ -58,7 +59,7 @@ import { UserString, isOptionalUserString } from '@/state/translations'
 const query = namespace('query')
 
 @Component({
-  emits: ['goto', 'popup-closed', 'popup-opened', 'update:value'],
+  emits: ['escape', 'goto', 'popup-closed', 'popup-opened', 'update:value'],
   components: {
     ReferenceMultiSelect,
   },

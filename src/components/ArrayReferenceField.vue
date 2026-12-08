@@ -37,6 +37,7 @@
     @clear-values="clearValues"
     @popup-opened="$emit('popup-opened')"
     @popup-closed="$emit('popup-closed')"
+    @escape="$emit('escape')"
   />
 </template>
 
@@ -52,7 +53,7 @@ import type { ColorVariantAttribute } from '@/utils_colors'
 import type { IConvertedBoundMapping } from '@/user_views/combined'
 
 @Component({
-  emits: ['popup-closed', 'popup-opened', 'update:value'],
+  emits: ['escape', 'popup-closed', 'popup-opened', 'update:value'],
   components: {
     ReferenceMultiSelect,
   },

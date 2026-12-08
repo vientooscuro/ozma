@@ -12,7 +12,7 @@
   }
 </i18n>
 <template>
-  <div ref="editorContainer" />
+  <div ref="editorContainer" :class="{ 'markdown-editor--inline': inline }" />
 </template>
 
 <script lang="ts">
@@ -36,6 +36,7 @@ export default defineComponent({
       default: 'markdown',
     },
     readOnly: Boolean,
+    inline: Boolean,
     autofocus: Boolean,
   },
   emits: ['update:content', 'focus', 'blur'],
@@ -55,6 +56,9 @@ export default defineComponent({
       this.mountEditor()
     },
     readOnly() {
+      this.mountEditor()
+    },
+    inline() {
       this.mountEditor()
     },
     editorHeight(height: string) {
@@ -105,7 +109,8 @@ export default defineComponent({
         new Editor({
           el,
           height: this.editorHeight,
-          minHeight: '205px',
+          minHeight: this.inline ? '80px' : '205px',
+          hideModeSwitch: this.inline,
           useCommandShortcut: true,
           usageStatistics: false,
           initialValue: this.content,
@@ -113,7 +118,7 @@ export default defineComponent({
           previewStyle: 'tab',
           language: this.$i18n.locale,
           placeholder: this.$t('input_placeholder'),
-          autofocus: this.autofocus,
+          autofocus: !this.inline && this.autofocus,
           events: {
             change: () => {
               const editor = this.editor
@@ -129,12 +134,24 @@ export default defineComponent({
           },
         }),
       )
+      if (this.inline && this.autofocus) {
+        const container = this.editType === 'wysiwyg' ? 'ww' : 'md'
+        el
+          .querySelector<HTMLElement>(
+            `.toastui-editor-${container}-container [contenteditable="true"]`,
+          )
+          ?.focus({ preventScroll: true })
+      }
     },
   },
 })
 </script>
 
 <style lang="scss" scoped>
+.markdown-editor--inline :deep(.toastui-editor-toolbar) {
+  display: none;
+}
+
 :deep(.toastui-editor-defaultUI) {
   border-color: var(--cell-borderColor);
   border-radius: 0.5rem;

@@ -22,6 +22,7 @@ export interface ToastOptions {
   noAutoHide?: boolean
   autoHideDelay?: number
   toastClass?: string
+  action?: { label: string; handler: () => void }
 }
 
 type DialogResult = true | false | null

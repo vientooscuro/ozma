@@ -6,6 +6,9 @@
             "export_to_csv": "Export to .csv",
             "import_from_csv": "Import from .csv",
             "selected_n_entries": "{n} out of {loaded} entries are selected",
+            "students_selected": "Selected: {n}",
+            "students_clear_selection": "Clear selection",
+            "students_export_selection": "Export",
             "remove_selected_rows": "Delete selected entries",
             "error": "Error",
             "help_button_caption": "Help page",
@@ -18,6 +21,9 @@
             "export_to_csv": "Экспорт в .csv",
             "import_from_csv": "Импорт из .csv",
             "selected_n_entries": "Выбрано {n} из {loaded} записей",
+            "students_selected": "Выбрано: {n}",
+            "students_clear_selection": "Снять выделение",
+            "students_export_selection": "Экспорт",
             "remove_selected_rows": "Удалить выбранные записи",
             "error": "Ошибка",
             "help_button_caption": "Справка",
@@ -30,6 +36,9 @@
             "export_to_csv": "Exportar a .csv",
             "import_from_csv": "Importar desde .csv",
             "selected_n_entries": "{n} de las entradas {cargadas} están seleccionadas",
+            "students_selected": "Seleccionadas: {n}",
+            "students_clear_selection": "Borrar selección",
+            "students_export_selection": "Exportar",
             "remove_selected_rows": "Eliminar las entradas seleccionadas",
             "error": "El error",
             "help_button_caption": "La página de ayuda",
@@ -40,7 +49,14 @@
 </i18n>
 
 <template>
-  <span>
+  <div :class="{ 'oz:shrink-0': useStudioSelectionBar }">
+    <StudioSelectionBar
+      v-if="useStudioSelectionBar"
+      :count="selectedLength"
+      :buttons="selectedSome ? editorialSelectionButtons : []"
+      @clear="$emit('clear-table-selection')"
+      @goto="$emit('goto', $event)"
+    />
     <SelectUserView
       v-if="modalView && modalReferenceField"
       :select-view="modalView"
@@ -67,11 +83,11 @@
       text-input
       @select="selectFromScanner(barCodeColumnIndex, $event)"
     />
-  </span>
+  </div>
 </template>
 
 <script lang="ts">
-import { toNative, Component, Watch } from 'vue-facing-decorator'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import {
   OzmaDBError,
   IEntity,
@@ -130,7 +146,10 @@ import {
 } from '@/eventBus'
 import { formatValue } from '@/user_views/format'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
+import StudioSelectionBar from '@/components/views/StudioSelectionBar.vue'
 import type { ICallApi } from '@/state/auth'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialStudio, isEditorialTheme } from '@/utils/glass2'
 
 interface IModalReferenceField {
   field: ValueRef
@@ -152,10 +171,11 @@ const settings = namespace('settings')
 const uvHelpPageKey = (ref: IEntityRef) => `uv_${ref.schema}.${ref.name}`
 
 @Component({
-  emits: ['update:buttons'],
+  emits: ['clear-table-selection', 'goto', 'update:buttons'],
   components: {
     SelectUserView,
     QRCodeScannerModal,
+    StudioSelectionBar,
   },
 })
 export class UserViewCommon extends BaseUserView<
@@ -163,6 +183,7 @@ export class UserViewCommon extends BaseUserView<
   IBaseRowExtra,
   IBaseViewExtra
 > {
+  @Prop({ type: Boolean, default: false }) tableView!: boolean
   @Action('callApi') callApi!: ICallApi
   @Action('reload') reload!: () => Promise<void>
   @staging.Action('addAutoSaveLock')
@@ -174,6 +195,7 @@ export class UserViewCommon extends BaseUserView<
     ref: IEntityRef,
   ) => Promise<IEntity>
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
 
   modalView: IQuery | null = null
   private showDeleteEntiesButton = false
@@ -292,7 +314,7 @@ export class UserViewCommon extends BaseUserView<
     }
   }
 
-  private async exportToCsv() {
+  private async exportToCsv(selectedOnly = false) {
     // Gods do I hate Excel:
     //
     // *. It doesn't open CSV files in UTF-8 encoding automatically. You need to specify BOM;
@@ -310,7 +332,7 @@ export class UserViewCommon extends BaseUserView<
     // I'd like the reader to think long and hard about benefits of open standards and avoidance of vendor lock-ins right here, right now.
     try {
       let data: ICommonUserViewData
-      if (this.uv.rowLoadState.complete) {
+      if (selectedOnly || this.uv.rowLoadState.complete) {
         data = this.uv
       } else {
         const fetched = await fetchUserViewData(
@@ -349,7 +371,13 @@ export class UserViewCommon extends BaseUserView<
       })
       output += '\n'
 
-      data.rows!.forEach((row) => {
+      const rows = selectedOnly
+        ? mapMaybe(
+            (ref) => this.uv.getRowByRef(ref) ?? undefined,
+            this.uv.extra.selectedRows.keys(),
+          )
+        : data.rows!
+      rows.forEach((row) => {
         columnIndices.forEach((colI) => {
           const cell = row.values[colI]
           const info = this.uv.info.columns[colI]
@@ -915,8 +943,55 @@ export class UserViewCommon extends BaseUserView<
     })
   }
 
+  get useStudioSelectionBar(): boolean {
+    return (
+      this.tableView &&
+      !this.selectionMode &&
+      isEditorialStudio(this.currentThemeRef)
+    )
+  }
+
+  get editorialSelectionButtons(): Button[] {
+    const buttons = [...this.selectionButtons]
+    if (
+      this.uv.attributes['export_to_csv'] ||
+      '__export_to_csv' in this.$route.query
+    ) {
+      buttons.push({
+        type: 'callback',
+        caption: this.$t('students_export_selection').toString(),
+        icon: 'file_download',
+        variant: defaultVariantAttribute,
+        callback: () => void this.exportToCsv(true),
+      })
+    }
+    return buttons
+  }
+
   private get selectionPanelState(): ISelectionPanelContent | null {
-    if (!this.selectedSome || this.selectionButtons.length === 0) return null
+    if (
+      this.useStudioSelectionBar ||
+      !this.selectedSome ||
+      this.selectionButtons.length === 0
+    )
+      return null
+    if (this.tableView && isEditorialTheme(this.currentThemeRef)) {
+      const buttons = [...this.editorialSelectionButtons]
+      buttons.push({
+        type: 'callback',
+        icon: 'close',
+        tooltip: this.$t('students_clear_selection').toString(),
+        variant: defaultVariantAttribute,
+        callback: () => this.selectAll(false),
+      })
+      return {
+        label: this.$t('students_selected', {
+          n: this.selectedLength,
+        }).toString(),
+        buttons,
+        editorialTable: true,
+      }
+    }
     return {
       label: this.$t('selected_n_entries', {
         n: this.selectedLength,

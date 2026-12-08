@@ -20,7 +20,10 @@ type EventHandler<T extends Event> = (event: T) => void
 type ClickOutsideValue =
   | EventHandler<Event>
   | { handler: EventHandler<Event>; middleware?: (event: Event) => boolean }
-type Hotkeys = Record<string, EventHandler<KeyboardEvent>>
+interface Hotkeys {
+  keymap: Record<string, EventHandler<KeyboardEvent>>
+  enabled(event: KeyboardEvent): boolean
+}
 
 function documentDirective<T extends Event, Value>(
   eventName: string,
@@ -133,8 +136,15 @@ const clickOutside: ObjectDirective<HTMLElement, ClickOutsideValue> = {
 
 const hotkey = documentDirective<KeyboardEvent, Hotkeys>(
   'keydown',
-  (el, event, keymap) => {
-    if (event.isComposing || event.key === 'Process') return
+  (el, event, { keymap, enabled }) => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.key === 'Process' ||
+      !enabled(event)
+    ) {
+      return
+    }
 
     const active = el.ownerDocument.activeElement
     if (

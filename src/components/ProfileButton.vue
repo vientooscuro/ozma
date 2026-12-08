@@ -3,6 +3,8 @@
         "en": {
             "account": "Account",
             "theme": "Theme",
+            "studio_light": "Editorial Studio · Light",
+            "studio_dark": "Editorial Studio · Dark",
             "invite_user": "Invite",
             "workspaces": "Workspaces",
             "documentation": "Documentation",
@@ -20,9 +22,6 @@
             "ui_animations": "Animations",
             "ui_animations_on": "on",
             "ui_animations_off": "off",
-            "form_sub_blocks": "Form sections",
-            "form_sub_blocks_on": "on",
-            "form_sub_blocks_off": "off",
             "form_sub_block_monochrome": "Monochrome blocks",
             "form_sub_block_monochrome_on": "on",
             "form_sub_block_monochrome_off": "off",
@@ -34,6 +33,8 @@
         "ru": {
             "account": "Профиль",
             "theme": "Тема",
+            "studio_light": "Editorial Studio · Светлая",
+            "studio_dark": "Editorial Studio · Тёмная",
             "invite_user": "Пригласить",
             "workspaces": "Базы",
             "documentation": "Документация",
@@ -51,9 +52,6 @@
             "ui_animations": "Анимации",
             "ui_animations_on": "вкл",
             "ui_animations_off": "выкл",
-            "form_sub_blocks": "Блоки формы",
-            "form_sub_blocks_on": "вкл",
-            "form_sub_blocks_off": "выкл",
             "form_sub_block_monochrome": "Однотонные блоки",
             "form_sub_block_monochrome_on": "вкл",
             "form_sub_block_monochrome_off": "выкл",
@@ -65,6 +63,8 @@
         "es": {
             "account": "La cuenta",
             "theme": "El tema",
+            "studio_light": "Editorial Studio · Clara",
+            "studio_dark": "Editorial Studio · Oscura",
             "invite_user": "Invitar",
             "workspaces": "Espacios de Trabajo",
             "documentation": "La documentación",
@@ -82,9 +82,6 @@
             "ui_animations": "Animaciones",
             "ui_animations_on": "activadas",
             "ui_animations_off": "desactivadas",
-            "form_sub_blocks": "Secciones de formulario",
-            "form_sub_blocks_on": "activadas",
-            "form_sub_blocks_off": "desactivadas",
             "form_sub_block_monochrome": "Bloques monocromáticos",
             "form_sub_block_monochrome_on": "activados",
             "form_sub_block_monochrome_off": "desactivados",
@@ -120,7 +117,13 @@
     @document-click="show = false"
     @escape="show = false"
   >
-    <div class="popper">
+    <div
+      class="popper"
+      :class="{
+        'editorial-header-dropdown editorial-profile-dropdown':
+          editorialDropdown,
+      }"
+    >
       <div class="profile-block">
         <Avatar round :size="2.625" :username="username" />
         <div class="user-info">
@@ -137,7 +140,9 @@
     <template #reference>
       <button
         type="button"
-        class="material-button oz:rounded-[50%]! clear-option-button"
+        class="profile-trigger material-button oz:rounded-[50%]! clear-option-button"
+        :aria-label="$t('account').toString()"
+        :aria-expanded="show ? 'true' : 'false'"
         :style="{ padding: 0 }"
         @click.capture="show = !show"
       >
@@ -148,13 +153,14 @@
 </template>
 
 <script lang="ts">
-import { toNative, Component, Vue } from 'vue-facing-decorator'
+import { toNative, Component, Prop, Vue } from 'vue-facing-decorator'
 import { namespace } from '@/state/decorators'
 import Popper from '@/components/common/OzmaPopper.vue'
 
 import * as Api from '@/api'
 import { Button } from '@/components/buttons/buttons'
 import { defaultVariantAttribute, IThemeRef } from '@/utils_colors'
+import { darkEditorialTheme, isEditorialTheme } from '@/utils/glass2'
 import { CurrentAuth, getAuthedLink, INoAuth } from '@/state/auth'
 import { eventBus } from '@/eventBus'
 import { CurrentSettings, DisplayMode } from '@/state/settings'
@@ -166,6 +172,7 @@ const settings = namespace('settings')
 
 @Component({ emits: ['goto'], components: { ButtonList, Popper, Avatar } })
 export class AppHeader extends Vue {
+  @Prop({ type: Boolean, default: false }) editorialDropdown!: boolean
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @settings.State('current') currentSettings!: CurrentSettings
   @settings.Action('setCurrentTheme') setCurrentTheme!: (
@@ -219,7 +226,7 @@ export class AppHeader extends Vue {
     const locale = this.$i18n.locale
     return Object.entries(this.currentSettings.themes).flatMap(
       ([schemaName, themesSchema]) => {
-        return Object.entries(themesSchema).map(([themeName, theme]) => {
+        return Object.entries(themesSchema).flatMap(([themeName, theme]) => {
           const ref = {
             schema: schemaName,
             name: themeName,
@@ -232,12 +239,31 @@ export class AppHeader extends Vue {
           } else {
             name = `${schemaName}.${themeName}`
           }
-          return {
-            caption: name,
-            variant: defaultVariantAttribute,
-            type: 'callback',
-            callback: () => this.setCurrentTheme(ref),
+          const options: Button[] = [
+            {
+              caption: name,
+              variant: defaultVariantAttribute,
+              type: 'callback',
+              callback: () => {
+                void this.setCurrentTheme(ref)
+              },
+            },
+          ]
+          if (isEditorialTheme(ref)) {
+            options.push({
+              caption: this.$t(
+                themeName === darkEditorialTheme
+                  ? 'studio_dark'
+                  : 'studio_light',
+              ).toString(),
+              variant: defaultVariantAttribute,
+              type: 'callback',
+              callback: () => {
+                void this.setCurrentTheme({ ...ref, appearance: 'studio' })
+              },
+            })
           }
+          return options
         })
       },
     )
@@ -285,22 +311,6 @@ export class AppHeader extends Vue {
       this.uiAnimationsEnabled ? 'ui_animations_on' : 'ui_animations_off',
     ).toString()
     return `${this.$t('ui_animations')}: ${stateText}`
-  }
-
-  private get formSubBlocksEnabled(): boolean {
-    return this.currentSettings.getEntry('form_sub_blocks', Boolean, false)
-  }
-
-  private toggleFormSubBlocks() {
-    const value = this.formSubBlocksEnabled ? 'false' : 'true'
-    void this.writeUserSettings({ name: 'form_sub_blocks', value })
-  }
-
-  private get formSubBlocksCaption(): string {
-    const stateText = this.$t(
-      this.formSubBlocksEnabled ? 'form_sub_blocks_on' : 'form_sub_blocks_off',
-    ).toString()
-    return `${this.$t('form_sub_blocks')}: ${stateText}`
   }
 
   private get formSubBlockMonochromeEnabled(): boolean {
@@ -364,20 +374,11 @@ export class AppHeader extends Vue {
     })
 
     buttons.push({
-      caption: this.formSubBlocksCaption,
+      caption: this.formSubBlockMonochromeCaption,
       type: 'callback',
-      callback: () => this.toggleFormSubBlocks(),
+      callback: () => this.toggleFormSubBlockMonochrome(),
       variant: defaultVariantAttribute,
     })
-
-    if (this.formSubBlocksEnabled) {
-      buttons.push({
-        caption: this.formSubBlockMonochromeCaption,
-        type: 'callback',
-        callback: () => this.toggleFormSubBlockMonochrome(),
-        variant: defaultVariantAttribute,
-      })
-    }
 
     buttons.push({
       caption: this.$t('change_language').toString(),

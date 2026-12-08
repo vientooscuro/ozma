@@ -1,3 +1,11 @@
+<i18n>
+{
+  "en": { "select_row": "Select row", "select_student_row": "Select student", "open_record": "Open record" },
+  "ru": { "select_row": "Выбрать строку", "select_student_row": "Выбрать студента", "open_record": "Открыть запись" },
+  "es": { "select_row": "Seleccionar fila", "select_student_row": "Seleccionar estudiante", "open_record": "Abrir registro" }
+}
+</i18n>
+
 <template>
   <tr :style="style" :class="['table-tr', { selected: row.extra.selected }]">
     <td
@@ -9,7 +17,15 @@
       @click="$emit('select', $event)"
     >
       <div class="cell-wrapper">
-        <Checkbox :checked="row.extra.selected" />
+        <input
+          v-if="editorial"
+          class="editorial-row-checkbox"
+          type="checkbox"
+          :checked="row.extra.selected"
+          :aria-label="selectRowLabel"
+          @click.stop="selectRowWithCheckbox"
+        />
+        <Checkbox v-else :checked="row.extra.selected" />
       </div>
     </td>
     <td
@@ -25,9 +41,14 @@
         v-if="row.extra.link"
         :link="row.extra.link"
         class="icon-link"
+        :intercept-click="openRecord"
         @goto="$emit('goto', $event)"
       >
-        <i class="material-icons edit-in-modal-icon">edit</i>
+        <AppIcon
+          :name="editorial ? 'open_in_new' : 'edit'"
+          aria-hidden="true"
+        />
+        <span class="oz:sr-only!">{{ $t('open_record') }}</span>
       </OzmaLink>
     </td>
     <TableCell
@@ -49,9 +70,11 @@
       :min-height="minHeight"
       :vertical-alignment="verticalAlignment"
       :show-add-child="Boolean(uv.emptyRow)"
+      :students-list="studentsList"
+      :editorial="editorial"
       @cell-click="
-        (cell: HTMLElement, event: MouseEvent) =>
-          $emit('cell-click', tableColI, cell, event)
+        (cell: HTMLElement, event: MouseEvent, navigate?: () => void) =>
+          $emit('cell-click', tableColI, cell, event, navigate)
       "
       @cell-mousedown="
         (cell: HTMLElement, event: MouseEvent) =>
@@ -71,6 +94,7 @@
       "
       @toggle-children="$emit('toggle-children', $event)"
       @add-child="$emit('add-child')"
+      @open-record="$emit('open-record', $event)"
       @goto="$emit('goto', $event)"
     />
   </tr>
@@ -82,6 +106,7 @@ import type { CSSProperties } from 'vue'
 
 import TableCell from '@/components/views/table/TableCell.vue'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
+import { rawToUserString } from '@/state/translations'
 import type {
   IColumn,
   ITableCombinedUserView,
@@ -98,6 +123,7 @@ import type {
     'cell-contextmenu',
     'toggle-children',
     'add-child',
+    'open-record',
     'goto',
   ],
   components: {
@@ -106,6 +132,14 @@ import type {
   },
 })
 export class TableRow extends Vue {
+  get selectRowLabel(): string {
+    const label = rawToUserString(
+      this.uv.attributes['editorial_select_row_label'],
+    )
+    return label === null
+      ? this.$t('select_row').toString()
+      : this.$ustOrEmpty(label)
+  }
   // The reason this is not a functional component is because of performance.
   // See https://forum.vuejs.org/t/performance-for-large-numbers-of-components/13545/10
   @Prop({ type: Object, required: true }) row!: ITableExtendedRowCommon
@@ -121,6 +155,19 @@ export class TableRow extends Vue {
   @Prop({ type: Boolean, default: false }) showTree!: boolean
   @Prop({ type: Boolean, default: false }) showLinkColumn!: boolean
   @Prop({ type: Boolean, default: false }) showSelectionColumn!: boolean
+  @Prop({ type: Boolean, default: false }) studentsList!: boolean
+  @Prop({ type: Boolean, default: false }) editorial!: boolean
+
+  openRecord(event: MouseEvent, navigate: () => void) {
+    event.stopPropagation()
+    this.$emit('open-record', navigate)
+  }
+
+  selectRowWithCheckbox(event: MouseEvent) {
+    this.$emit('select', event)
+    const checkbox = event.currentTarget as HTMLInputElement
+    checkbox.checked = this.row.extra.selected
+  }
 
   private getRowAttr(name: string) {
     return this.row.attributes?.[name] || this.uv.attributes[name]
