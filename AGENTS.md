@@ -292,7 +292,7 @@ Scoped SCSS в компонентах перебивает глобальный 
 
 Поповеры (`OzmaPopper`) переносятся в `<body>`, контейнеры модалок (`.vm--container`)
 рендерятся внутри `#app`. Порядок между ними задаёт общая лестница z-index —
-`src/utils/overlay_stack.ts`: кто открылся последним, тот сверху.
+`src/components/modal/overlayLayers.ts`: кто открылся последним, тот сверху.
 
 Из-за этого **на `#app` нельзя создавать stacking context** (`isolation`,
 `transform`, `filter`, `z-index` с позиционированием и т.п.): тогда любая модалка

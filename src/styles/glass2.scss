@@ -276,7 +276,7 @@ html[data-theme-style='dark-glass-editorial'] {
 @mixin glass2-shell {
   /* No `isolation: isolate` here: a stacking context on #app would trap every
      modal rendered inside it below the poppers appended to <body>, and the
-     shared z-index ladder (utils/overlay_stack.ts) could no longer order them.
+     shared z-index ladder (components/modal/overlayLayers.ts) could no longer order them.
      Nothing in these themes needs one — the orbs below are `content: none`. */
   position: relative;
   background: var(--glow-a), var(--glow-b),
