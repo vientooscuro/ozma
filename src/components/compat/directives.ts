@@ -57,18 +57,79 @@ function documentDirective<T extends Event, Value>(
   }
 }
 
-const clickOutside = documentDirective<MouseEvent, ClickOutsideValue>(
-  'click',
-  (el, event, value) => {
-    if (event.composedPath().includes(el)) return
+function callClickOutside(value: ClickOutsideValue, event: Event) {
+  if (typeof value === 'function') {
+    value(event)
+  } else if (!value.middleware || value.middleware(event)) {
+    value.handler(event)
+  }
+}
 
-    if (typeof value === 'function') {
-      value(event)
-    } else if (!value.middleware || value.middleware(event)) {
-      value.handler(event)
+const clickOutsideListeners = new WeakMap<
+  HTMLElement,
+  { update(value: ClickOutsideValue): void; stop(): void }
+>()
+
+// A click counts as outside only if the press that started it was outside the
+// element too and happened while the element was mounted. Otherwise the click
+// that mounts the element, such as the second click of a double click that
+// opens a table cell editor, would close it at once, and so would a text
+// selection dragged out of it. Clicks from the keyboard have no press and
+// always count. As in v-click-outside, focus moving into an iframe outside the
+// element counts as well.
+const clickOutside: ObjectDirective<HTMLElement, ClickOutsideValue> = {
+  mounted(el, { value }) {
+    let currentValue = value
+    let pressedOutside = false
+    const owner = el.ownerDocument
+    const view = owner.defaultView
+    const isOutside = (event: Event) => !event.composedPath().includes(el)
+
+    const onPointerDown = (event: PointerEvent) => {
+      pressedOutside = isOutside(event)
     }
+    const onClick = (event: MouseEvent) => {
+      // `detail` is 0 for clicks from the keyboard or from code.
+      const startedOutside = event.detail === 0 || pressedOutside
+      pressedOutside = false
+      if (startedOutside && isOutside(event)) {
+        callClickOutside(currentValue, event)
+      }
+    }
+    let blurTimer: ReturnType<typeof setTimeout> | undefined
+    const onWindowBlur = (event: FocusEvent) => {
+      // The iframe becomes the active element only after the window blurs.
+      blurTimer = setTimeout(() => {
+        const active = owner.activeElement
+        if (active instanceof HTMLIFrameElement && !el.contains(active)) {
+          callClickOutside(currentValue, event)
+        }
+      })
+    }
+
+    owner.addEventListener('pointerdown', onPointerDown, true)
+    owner.addEventListener('click', onClick)
+    view?.addEventListener('blur', onWindowBlur)
+    clickOutsideListeners.set(el, {
+      update(newValue) {
+        currentValue = newValue
+      },
+      stop() {
+        clearTimeout(blurTimer)
+        owner.removeEventListener('pointerdown', onPointerDown, true)
+        owner.removeEventListener('click', onClick)
+        view?.removeEventListener('blur', onWindowBlur)
+      },
+    })
   },
-)
+  updated(el, { value }) {
+    clickOutsideListeners.get(el)?.update(value)
+  },
+  unmounted(el) {
+    clickOutsideListeners.get(el)?.stop()
+    clickOutsideListeners.delete(el)
+  },
+}
 
 const hotkey = documentDirective<KeyboardEvent, Hotkeys>(
   'keydown',
