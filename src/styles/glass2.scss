@@ -2270,6 +2270,9 @@ html[data-theme-style='dark-glass-editorial'] {
     flex: 1 1 auto;
     align-items: center;
     gap: 4px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    /* The scrollbar is hidden, so a fade shows that more tabs follow. */
+    padding-inline-end: 24px;
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
@@ -2282,6 +2285,12 @@ html[data-theme-style='dark-glass-editorial'] {
 
   .glass2-brand-tabs::-webkit-scrollbar {
     display: none;
+  }
+
+  /* The flex items are the popper and link wrappers, not the tabs: if they
+     shrink, the tabs overflow them and overlap instead of scrolling. */
+  .glass2-brand-tabs > * {
+    flex: none;
   }
 
   .glass2-brand-tab {
