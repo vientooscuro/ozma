@@ -5,21 +5,24 @@
     "students": "Students", "students_import": "Import", "student_create": "New student",
     "more_actions": "More actions", "breadcrumb": "Breadcrumbs",
     "students_remove_filter": "Remove filter {label}", "yes": "yes", "no": "no",
-    "save_record": "Save", "saving_record": "Saving…", "open_fullscreen": "Open full screen"
+    "save_record": "Save", "saving_record": "Saving…", "open_fullscreen": "Open full screen",
+    "help": "Help"
   },
   "ru": {
     "shared_section": "общий блок", "student_history": "История изменений",
     "students": "Студенты", "students_import": "Импорт", "student_create": "Новый студент",
     "more_actions": "Ещё действия", "breadcrumb": "Хлебные крошки",
     "students_remove_filter": "Убрать фильтр «{label}»", "yes": "да", "no": "нет",
-    "save_record": "Сохранить", "saving_record": "Сохранение…", "open_fullscreen": "Открыть на весь экран"
+    "save_record": "Сохранить", "saving_record": "Сохранение…", "open_fullscreen": "Открыть на весь экран",
+    "help": "Помощь"
   },
   "es": {
     "shared_section": "Sección compartida", "student_history": "Historial de cambios",
     "students": "Estudiantes", "students_import": "Importar", "student_create": "Nuevo estudiante",
     "more_actions": "Más acciones", "breadcrumb": "Ruta de navegación",
     "students_remove_filter": "Quitar filtro {label}", "yes": "sí", "no": "no",
-    "save_record": "Guardar", "saving_record": "Guardando…", "open_fullscreen": "Abrir a pantalla completa"
+    "save_record": "Guardar", "saving_record": "Guardando…", "open_fullscreen": "Abrir a pantalla completa",
+    "help": "Ayuda"
   }
 }
 </i18n>
@@ -950,7 +953,14 @@ export class HeaderPanel extends Vue {
       if (button === this.editorialPrimaryButton) return []
       if (this.studioRecordActions && isSelectionOnly(button)) return []
       if (this.useEditorialRecordLayout && isHelpButton(button)) {
-        return [{ ...button, display: undefined }]
+        // It goes into the overflow menu, where an icon alone reads as blank.
+        return [
+          {
+            ...button,
+            caption: button.caption ?? this.$t('help').toString(),
+            display: undefined,
+          },
+        ]
       }
       const promoted =
         button.editorialPromote &&
