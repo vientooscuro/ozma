@@ -171,7 +171,7 @@ const settings = namespace('settings')
 const uvHelpPageKey = (ref: IEntityRef) => `uv_${ref.schema}.${ref.name}`
 
 @Component({
-  emits: ['clear-table-selection', 'goto'],
+  emits: ['clear-table-selection', 'goto', 'update:buttons'],
   components: {
     SelectUserView,
     QRCodeScannerModal,

@@ -100,6 +100,7 @@ import ButtonList from '@/components/buttons/ButtonList.vue'
 const settings = namespace('settings')
 
 @Component({
+  emits: ['button-click', 'goto'],
   components: {
     ButtonView,
     ButtonList,

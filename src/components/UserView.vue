@@ -412,6 +412,26 @@ const loadingState: IUserViewLoading = { state: 'loading', args: null }
  *      selected table rows selected when the table is reloaded, even when new rows were added).
  */
 @Component({
+  emits: [
+    'goto',
+    'goto-previous',
+    'select',
+    'update:argument-editor-props',
+    'update:body-style',
+    'update:buttons',
+    'update:current-page',
+    'update:description',
+    'update:enable-filter',
+    'update:icon',
+    'update:iframe-only',
+    'update:is-form-view',
+    'update:is-loading',
+    'update:is-menu-view',
+    'update:is-table-view',
+    'update:row-count',
+    'update:sort-editor-props',
+    'update:title',
+  ],
   components: {
     UserViewCommon,
     ArgumentEditor,

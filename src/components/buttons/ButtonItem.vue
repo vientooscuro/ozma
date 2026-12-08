@@ -109,6 +109,7 @@ import type { UserString } from '@/state/translations'
 import { linkHandler } from '@/links'
 
 @Component({
+  emits: ['button-click', 'goto'],
   components: {
     ButtonView,
   },

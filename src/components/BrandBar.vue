@@ -156,6 +156,7 @@ const siblingThemeNames: Partial<Record<string, string>> = {
 // Brand bar (Phase 2 §5): rendered by TopLevelUserView in glass2 themes
 // only. Brand + main-menu category tabs + theme quick-toggle + avatar.
 @Component({
+  emits: ['goto'],
   components: { ButtonList, ProfileButton, Popper, MenuEntry, StudioNavigator },
 })
 export class BrandBar extends Vue {

@@ -49,10 +49,7 @@ import { inject, nextTick, ref, useId, useTemplateRef } from 'vue'
 import type { Button, IButton } from '@/components/buttons/buttons'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 import OzmaPopper from '@/components/common/OzmaPopper.vue'
-import {
-  modalPopupHost,
-  overlayParent,
-} from '@/components/modal/overlayLayers'
+import { modalPopupHost, overlayParent } from '@/components/modal/overlayLayers'
 import type { ILinkHandlerParams } from '@/links'
 
 defineProps<{ actions: Button[]; label: string }>()

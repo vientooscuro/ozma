@@ -78,7 +78,7 @@ const scrollTo = (wrapper: HTMLElement, target: HTMLElement) => {
   )
 }
 
-@Component
+@Component({ emits: ['update:hour', 'update:min'] })
 export class TimePicker extends Vue {
   @Prop({ type: Number }) hour!: number | undefined
   @Prop({ type: Number }) min!: number | undefined

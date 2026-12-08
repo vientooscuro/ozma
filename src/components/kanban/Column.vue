@@ -140,7 +140,10 @@ export interface ICard<CardT> {
 
 const showStep = 10
 
-@Component({ components: { Card, draggable, InfiniteLoading } })
+@Component({
+  emits: ['add', 'create', 'drag-end', 'drag-start', 'move', 'remove'],
+  components: { Card, draggable, InfiniteLoading },
+})
 export class KanbanColumn extends Vue {
   @Prop({ type: String, required: true }) groupName!: string
   @Prop({ type: Array, required: true }) cards!: ICard<unknown>[]

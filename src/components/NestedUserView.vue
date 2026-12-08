@@ -25,7 +25,18 @@ import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { convertToWords } from '@/utils'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
 
-@Component
+@Component({
+  emits: [
+    'goto',
+    'update:argument-editor-props',
+    'update:buttons',
+    'update:enable-filter',
+    'update:is-loading',
+    'update:row-count',
+    'update:sort-editor-props',
+    'update:title',
+  ],
+})
 export class NestedUserView extends Vue {
   @Prop({ type: Object, required: true }) args!: Record<string, unknown>
   @Prop({ type: String, default: 'no_scope' }) scope!: string

@@ -54,7 +54,7 @@ import type { IInlineForm } from './inline_form'
 import { inlineFormKey } from './inline_form'
 import { currentFormMode, formModeAttributes } from './form_modes'
 
-@Component({ components: { FormValueControl } })
+@Component({ emits: ['goto', 'update'], components: { FormValueControl } })
 export class FormField extends Vue {
   @Prop({ type: Object, required: true }) uv!: IFormCombinedUserView
   @Prop({ type: Object, required: true }) row!: IFormExtendedRowCommon

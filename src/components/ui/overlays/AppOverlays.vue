@@ -18,7 +18,7 @@
       :id="item.options.id"
       :key="item.key"
       as="div"
-      class="ui-toast oz:mb-2"
+      class="ui-toast"
       :class="[
         item.options.toastClass,
         item.options.variant && `ui-toast--${item.options.variant}`,
@@ -29,7 +29,7 @@
       "
       @update:open="!$event && dismissToast(item.key)"
     >
-      <div class="ui-toast-header">
+      <div v-if="item.options.title" class="ui-toast-header">
         <ToastTitle as="strong" class="oz:me-auto">{{
           item.options.title
         }}</ToastTitle>
@@ -37,22 +37,33 @@
           >×</ToastClose
         >
       </div>
-      <ToastDescription as="div" class="ui-toast-body">{{
-        item.message
-      }}</ToastDescription>
-      <ToastAction
-        v-if="item.options.action"
-        type="button"
-        class="ui-toast-action"
-        :alt-text="item.options.action.label"
-        @click="item.options.action.handler()"
-      >
-        {{ item.options.action.label }}
-      </ToastAction>
+      <div class="ui-toast-row">
+        <ToastDescription as="div" class="ui-toast-body">{{
+          item.message
+        }}</ToastDescription>
+        <ToastAction
+          v-if="item.options.action"
+          type="button"
+          class="ui-toast-action"
+          :alt-text="item.options.action.label"
+          @click="item.options.action.handler()"
+        >
+          {{ item.options.action.label }}
+        </ToastAction>
+        <ToastClose
+          v-if="!item.options.title"
+          type="button"
+          class="ui-toast-close"
+          aria-label="Close"
+          >×</ToastClose
+        >
+      </div>
     </ToastRoot>
+    <!-- Bottom centre: at the top right toasts covered the header buttons
+         of modal windows, the close button included. -->
     <ToastViewport
       as="div"
-      class="ui-toast-viewport oz:fixed oz:end-2 oz:top-2 oz:m-0 oz:w-87.5 oz:max-w-[calc(100vw-1rem)] oz:p-0"
+      class="ui-toast-viewport oz:fixed oz:bottom-4 oz:left-1/2 oz:m-0 oz:flex oz:w-87.5 oz:max-w-[calc(100vw-1rem)] oz:-translate-x-1/2 oz:flex-col oz:gap-2 oz:p-0"
     />
   </ToastProvider>
 
@@ -112,14 +123,14 @@ const visibleMessages = computed(() => messageBoxes.slice(0, 1))
 <style scoped>
 .ui-toast-action {
   display: inline-flex;
+  flex: none;
   align-items: center;
   cursor: pointer;
-  margin: 0 12px 12px;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-default, rgb(0 0 0 / 15%));
   border-radius: var(--radius-button);
   padding: 4px 9px;
   min-height: 30px;
-  color: var(--accent-500);
+  color: var(--accent-500, #0d6efd);
   font-weight: 600;
 }
 

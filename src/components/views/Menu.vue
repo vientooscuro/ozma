@@ -82,7 +82,7 @@ import { rawToUserString, UserString } from '@/state/translations'
 const settings = namespace('settings')
 
 @UserView()
-@Component({ components: { MenuEntry } })
+@Component({ emits: ['goto'], components: { MenuEntry } })
 export class UserViewMenu extends BaseUserView<
   IBaseValueExtra,
   IBaseRowExtra,

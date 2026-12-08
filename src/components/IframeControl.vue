@@ -43,7 +43,10 @@ import Errorbox from '@/components/Errorbox.vue'
 import EmbeddedContainer from './EmbeddedContainer.vue'
 import type { ICallApi } from '@/state/auth'
 
-@Component({ components: { Errorbox, EmbeddedContainer } })
+@Component({
+  emits: ['goto', 'update:value'],
+  components: { Errorbox, EmbeddedContainer },
+})
 export class IframeControl extends Vue {
   @Prop({ type: String }) src!: string | undefined
   @Prop({ type: String }) srcdoc!: string | undefined

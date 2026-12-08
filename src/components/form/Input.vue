@@ -59,6 +59,7 @@ import type { TextLink } from '@/utils'
 import { themeVariantAttribute } from '@/utils_colors'
 
 @Component({
+  emits: ['blur', 'enter-pressed', 'focus', 'input', 'tab-pressed'],
   components: {
     Textarea,
     QRCodeScannerModal,

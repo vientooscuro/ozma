@@ -167,6 +167,7 @@
           'is-mobile': $isMobile,
         },
       ]"
+      :style="saveClusterStyle"
     >
       <transition name="fade-2">
         <button
@@ -272,6 +273,7 @@ import QRCodeScannerModal from './qrcode/QRCodeScannerModal.vue'
 import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
 import ProfileButton from './ProfileButton.vue'
+import { topWindowZIndex } from './modal/overlayLayers'
 import AlertBanner from './AlertBanner.vue'
 import BrandBar from './BrandBar.vue'
 import {
@@ -551,6 +553,12 @@ export class TopLevelUserView extends Vue {
     })
   }
 
+  // Saves changes from open modal windows too, so it stays above them.
+  get saveClusterStyle() {
+    const windowZIndex = topWindowZIndex.value
+    return windowZIndex === null ? undefined : { zIndex: windowZIndex + 1 }
+  }
+
   get canClearUnsavedChanges() {
     return this.errors.length !== 0 && !this.changes.isEmpty
   }
@@ -806,9 +814,8 @@ export default toNative(TopLevelUserView)
   bottom: 3rem;
   flex-direction: column;
   align-items: center;
-  /* Modals save through this cluster, so it must stay above them: they take
-     z-indexes from 100050 up (utils/overlay_stack.ts). */
-  z-index: 200000;
+  /* saveClusterStyle raises it above open modal windows. */
+  z-index: 1000;
 
   &.is-mobile {
     right: 1rem;

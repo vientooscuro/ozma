@@ -18,7 +18,7 @@
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import moment from 'moment'
 
-@Component
+@Component({ emits: ['click'] })
 export class MonthsInYear extends Vue {
   @Prop({ type: Boolean }) isCurrentYear!: boolean
 

@@ -91,7 +91,7 @@ export interface IRowCard {
   rows: CardRow[]
 }
 
-@Component
+@Component({ emits: ['goto'] })
 export class RowCard extends Vue {
   @Prop({ type: Object, required: true }) card!: IRowCard
   @Prop({ type: Boolean, default: false }) dragged!: boolean

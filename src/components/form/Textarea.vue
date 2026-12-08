@@ -68,7 +68,7 @@ import { toNative, Vue, Component, Prop, Watch } from 'vue-facing-decorator'
 
 import { valueIsNull } from '@/values'
 
-@Component
+@Component({ emits: ['blur', 'focus', 'update:value'] })
 export class Textarea extends Vue {
   @Prop({ type: String }) value!: string
   @Prop({ type: Boolean }) required!: boolean

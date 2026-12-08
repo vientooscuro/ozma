@@ -115,7 +115,11 @@ import type { IMenuCategory, IMenuLink, MenuValue } from '@/user_views/menu'
 const initialSize = 50
 const scaleFactor = 0.85
 
-@Component({ name: 'MenuEntry', components: { MenuHeading } })
+@Component({
+  emits: ['activate', 'goto'],
+  name: 'MenuEntry',
+  components: { MenuHeading },
+})
 export class MenuEntry extends Vue {
   @Prop({ type: Number, required: false, default: 0 }) level!: number
   @Prop({ type: Object, required: true }) entry!: MenuValue

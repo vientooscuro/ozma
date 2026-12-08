@@ -53,6 +53,7 @@ import type { ColorVariantAttribute } from '@/utils_colors'
 import type { IConvertedBoundMapping } from '@/user_views/combined'
 
 @Component({
+  emits: ['escape', 'popup-closed', 'popup-opened', 'update:value'],
   components: {
     ReferenceMultiSelect,
   },

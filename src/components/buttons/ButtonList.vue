@@ -32,6 +32,7 @@ import type { Button, IButton } from '@/components/buttons/buttons'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 
 @Component({
+  emits: ['button-click', 'goto'],
   components: {
     ButtonItem,
   },

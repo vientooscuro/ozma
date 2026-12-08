@@ -160,7 +160,9 @@ const scopeAttribute = ownerScope ? { [ownerScope]: '' } : {}
 const container = ref<HTMLElement | null>(null)
 const popupHost = ref<HTMLElement | null>(null)
 provide(modalPopupHost, popupHost)
-const layer = createOverlayLayer(inject(overlayParent, undefined))
+const layer = createOverlayLayer(inject(overlayParent, undefined), {
+  window: true,
+})
 provide(overlayParent, layer)
 const zIndex = ref(0)
 const localOpen = ref(false)

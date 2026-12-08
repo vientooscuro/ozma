@@ -65,7 +65,10 @@ import { toNative, Vue, Component, Prop } from 'vue-facing-decorator'
 import ModalWindow from './modal/ModalWindow.vue'
 import EmbeddedContainer from './EmbeddedContainer.vue'
 
-@Component({ components: { ModalWindow, EmbeddedContainer } })
+@Component({
+  emits: ['closed', 'dismiss', 'dismiss-all', 'goto'],
+  components: { ModalWindow, EmbeddedContainer },
+})
 export class HelpModal extends Vue {
   @Prop({ type: String, required: true }) markup!: string
 

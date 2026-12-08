@@ -34,6 +34,7 @@ import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import ButtonGroup from '@/components/buttons/ButtonGroup.vue'
 
 @Component({
+  emits: ['goto'],
   components: {
     ButtonItem,
     ButtonGroup,

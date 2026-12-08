@@ -277,6 +277,15 @@ const editorialSectionColors: Record<string, string> = {
 }
 
 @Component({
+  emits: [
+    'resize-cancel',
+    'resize-end',
+    'resize-key',
+    'resize-move',
+    'resize-reset',
+    'resize-start',
+    'stack-scale-draft',
+  ],
   name: 'FormGridBlock',
 })
 export class FormGridBlock extends Vue {

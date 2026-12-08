@@ -281,6 +281,7 @@ export interface IInlineField {
 }
 
 @Component({
+  emits: ['accept', 'cancel', 'goto', 'open', 'update-boolean'],
   components: {
     InlineFieldSheet,
     MarkdownEditor: defineAsyncComponent(
