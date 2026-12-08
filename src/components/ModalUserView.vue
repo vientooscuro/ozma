@@ -9,7 +9,8 @@
         "save_scoped": "Save scoped",
         "save_and_select_scoped": "Save and select",
         "disable_background_blur": "Disable background blur",
-        "enable_background_blur": "Enable background blur"
+        "enable_background_blur": "Enable background blur",
+        "queue_stayed": "The record stayed open. Finish saving to continue."
       },
       "ru": {
             "new_entry": "Новая запись",
@@ -20,7 +21,8 @@
             "save_scoped": "Сохранить вложенное",
             "save_and_select_scoped": "Сохранить и выбрать",
             "disable_background_blur": "Выключить размытие фона",
-            "enable_background_blur": "Включить размытие фона"
+            "enable_background_blur": "Включить размытие фона",
+            "queue_stayed": "Запись осталась открыта. Завершите сохранение, чтобы перейти дальше."
         },
         "es": {
             "new_entry": "La nueva entrada",
@@ -31,7 +33,8 @@
             "save_scoped": "Guardar con el ámbito",
             "save_and_select_scoped": "Guardar y seleccionar",
             "disable_background_blur": "Desactivar desenfoque de fondo",
-            "enable_background_blur": "Activar desenfoque de fondo"
+            "enable_background_blur": "Activar desenfoque de fondo",
+            "queue_stayed": "El registro sigue abierto. Termina de guardar para continuar."
         }
     }
 </i18n>
@@ -42,21 +45,32 @@
     :autofocus="autofocus"
     :view="view"
     :overlay-blur-enabled="overlayBlurEnabled"
+    :record="isFormView"
+    :pending="isUserViewLoading"
+    :title="titleOrNewEntry ?? undefined"
     @close="$emit('close')"
     @go-back="$emit('go-back')"
   >
     <template #header>
       <HeaderPanel
         :type="'modal'"
+        :record-view="isFormView"
+        :create-record="view.args.args === null"
+        :saving-record="savingRecord"
+        :table-view="isTableView"
+        :menu-view="isMenuView"
+        :inline-form-scope="uid"
         :title="titleOrNewEntry ?? undefined"
-        :buttons="buttons"
+        :buttons="headerButtons"
         :is-enable-filter="enableFilter"
         :filter-string="filterString"
         :view="view"
         :is-loading="isUserViewLoading"
         :argument-editor-props="argumentEditorProps"
-        :sort-editor-props="sortEditorProps"
+        :record-count="rowCount"
+        @update:filter-string="filterString = $event"
         @goto="$emit('goto', $event)"
+        @save="$emit('save')"
       >
         <template #left-slot>
           <ButtonsPanel
@@ -65,10 +79,22 @@
             :buttons="mainButtons"
           />
         </template>
+        <template v-if="recordQueue && queuePosition !== -1" #right-slot>
+          <StudioRecordQueue
+            :position="queuePosition"
+            :count="recordQueue.entries.length"
+            :selection="recordQueue.fromSelection"
+            :busy="queueMoving || isUserViewLoading || savingRecord"
+            @move="moveQueuedRecord"
+          />
+        </template>
       </HeaderPanel>
     </template>
 
-    <section ref="modalSection" class="section-modal">
+    <section
+      class="section-modal"
+      :class="{ 'section-modal--editorial-table': useEditorialTableLayout }"
+    >
       <div class="view-container">
         <UserView
           ref="userViewRef"
@@ -83,12 +109,15 @@
           @update:buttons="buttons = $event"
           @update:enable-filter="enableFilter = $event"
           @update:is-loading="isUserViewLoading = $event"
+          @update:is-form-view="isFormView = $event"
+          @update:is-table-view="isTableView = $event"
+          @update:is-menu-view="isMenuView = $event"
+          @update:row-count="rowCount = $event"
           @update:title="title = $event"
           @goto="$emit('goto', $event)"
           @goto-previous="$emit('goto-previous')"
           @select="$emit('select', $event)"
           @update:argument-editor-props="argumentEditorProps = $event"
-          @update:sort-editor-props="sortEditorProps = $event"
         />
       </div>
     </section>
@@ -100,7 +129,7 @@ import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { hideToast, toast } from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
 
-import type { IQuery } from '@/state/query'
+import type { IQuery, QueryWindowKey } from '@/state/query'
 import { queryLocation } from '@/state/query'
 import {
   CurrentChanges,
@@ -114,18 +143,36 @@ import HeaderPanel from '@/components/panels/HeaderPanel.vue'
 import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import { interfaceButtonVariant } from '@/utils_colors'
 import { convertToWords } from '@/utils'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialStudio, isEditorialTheme } from '@/utils/glass2'
+import StudioRecordQueue from '@/components/modal/StudioRecordQueue.vue'
+import {
+  studioRecordQueueIndex,
+  type StudioRecordQueue as RecordQueue,
+} from '@/state/studio_record_queue'
+import type { UserView } from '@/components/UserView.vue'
 import { ErrorKey } from '@/state/errors'
 import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
-import type { ISortEditorProps } from './SortEditor.vue'
 
 const staging = namespace('staging')
 const errors = namespace('errors')
 const auth = namespace('auth')
+const settings = namespace('settings')
+const query = namespace('query')
 
-@Component({ components: { ModalPortal, HeaderPanel, ButtonsPanel } })
+@Component({
+  components: { ModalPortal, HeaderPanel, ButtonsPanel, StudioRecordQueue },
+  emits: ['close', 'go-back', 'goto', 'goto-previous', 'save', 'select'],
+})
 export class ModalUserView extends Vue {
+  @query.Action('moveStudioRecord') navigateQueuedRecord!: (step: {
+    key: QueryWindowKey
+    from: number
+    to: number
+  }) => Promise<boolean>
   @auth.State('protectedCalls') protectedCalls!: number
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @staging.State('current') changes!: CurrentChanges
   @staging.Action('submit') submitChanges!: (_: {
     scope?: ScopeName
@@ -140,16 +187,72 @@ export class ModalUserView extends Vue {
   @Prop({ type: Boolean, default: false }) selectionMode!: boolean
   @Prop({ type: Object, required: true }) view!: IQuery
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
+  @Prop({ type: Boolean, default: false }) savingRecord!: boolean
+  @Prop({ type: Number }) queryWindowKey?: QueryWindowKey
+  @Prop({ type: Object }) recordQueue?: RecordQueue
 
   title: UserString | null = null
   buttons: Button[] = []
 
   enableFilter = false
   filterString = ''
-  isUserViewLoading = false
+  isUserViewLoading = true
+  isFormView = false
+  isTableView = false
+  isMenuView = false
+  rowCount: number | null = null
+  queueMoving = false
+
+  get queuePosition(): number {
+    return this.recordQueue &&
+      this.isFormView &&
+      isEditorialStudio(this.currentThemeRef)
+      ? studioRecordQueueIndex(this.recordQueue, this.view)
+      : -1
+  }
+
+  async moveQueuedRecord(step: -1 | 1) {
+    const from = this.queuePosition
+    const key = this.queryWindowKey
+    if (
+      key === undefined ||
+      from === -1 ||
+      !this.recordQueue?.entries[from + step] ||
+      this.queueMoving ||
+      this.isUserViewLoading ||
+      this.savingRecord ||
+      !this.finishFieldEditing()
+    )
+      return
+
+    const stay = () => {
+      toast(this.$t('queue_stayed').toString(), {
+        variant: 'warning',
+        autoHideDelay: 5000,
+      })
+    }
+    this.queueMoving = true
+    try {
+      if (!(await this.navigateQueuedRecord({ key, from, to: from + step }))) {
+        stay()
+      }
+    } catch {
+      stay()
+    } finally {
+      this.queueMoving = false
+    }
+  }
+
+  get useEditorialTableLayout(): boolean {
+    return this.isTableView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  finishFieldEditing(): boolean {
+    const view = this.$refs.userViewRef as UserView | undefined
+    return view?.finishFieldEditing() ?? true
+  }
 
   argumentEditorProps: IArgumentEditorProps | null = null
-  sortEditorProps: ISortEditorProps | null = null
   overlayBlurEnabled = true
 
   private savedRecently: { show: boolean; timeoutId: NodeJS.Timeout | null } = {
@@ -197,69 +300,54 @@ export class ModalUserView extends Vue {
     return []
   }
 
+  private get blurInMenu(): boolean {
+    return (
+      this.isFormView &&
+      !this.$isMobile &&
+      isEditorialTheme(this.currentThemeRef)
+    )
+  }
+
+  private get blurButton(): Button {
+    return {
+      type: 'callback',
+      icon: this.overlayBlurEnabled ? 'blur_off' : 'blur_on',
+      tooltip: this.$t(
+        this.overlayBlurEnabled
+          ? 'disable_background_blur'
+          : 'enable_background_blur',
+      ).toString(),
+      variant: interfaceButtonVariant,
+      callback: () => {
+        this.overlayBlurEnabled = !this.overlayBlurEnabled
+      },
+    }
+  }
+
+  get headerButtons(): Button[] {
+    return this.blurInMenu
+      ? [
+          ...this.buttons,
+          { ...this.blurButton, caption: this.blurButton.tooltip },
+        ]
+      : this.buttons
+  }
+
   get mainButtons(): Button[] {
-    return [
-      {
-        type: 'callback',
-        icon: 'arrow_back',
-        variant: interfaceButtonVariant,
-        callback: () => this.$emit('go-back'),
-      },
-      {
-        type: 'callback',
-        icon: this.overlayBlurEnabled ? 'blur_off' : 'blur_on',
-        tooltip: this.overlayBlurEnabled
-          ? this.$t('disable_background_blur').toString()
-          : this.$t('enable_background_blur').toString(),
-        variant: interfaceButtonVariant,
-        callback: () => {
-          this.overlayBlurEnabled = !this.overlayBlurEnabled
-          this.applyCurrentOverlayBlurState()
-        },
-      },
-    ]
+    const backButton: Button = {
+      type: 'callback',
+      icon: 'arrow_back',
+      variant: interfaceButtonVariant,
+      callback: () => this.$emit('go-back'),
+    }
+    return this.blurInMenu ? [backButton] : [backButton, this.blurButton]
   }
 
   private openFullscreen() {
     void router.push(queryLocation(this.view))
   }
 
-  private get currentModalOverlayEl(): HTMLElement | null {
-    const exact = document.body.querySelector(
-      `.vm--overlay[data-modal="${this.uid}"]`,
-    ) as HTMLElement | null
-    if (exact) return exact
-
-    const root = this.$refs.modalSection as HTMLElement | undefined
-    const container = root?.closest('.vm--container')
-    if (!container) return null
-
-    return container.querySelector('.vm--overlay') as HTMLElement | null
-  }
-
-  private applyCurrentOverlayBlurState() {
-    const overlayEl = this.currentModalOverlayEl
-    if (!overlayEl) return
-
-    if (this.overlayBlurEnabled) {
-      overlayEl.style.removeProperty('backdrop-filter')
-      overlayEl.style.removeProperty('-webkit-backdrop-filter')
-      return
-    }
-
-    overlayEl.style.setProperty('backdrop-filter', 'none')
-    overlayEl.style.setProperty('-webkit-backdrop-filter', 'none')
-  }
-
-  private mounted() {
-    void this.$nextTick(() => {
-      this.applyCurrentOverlayBlurState()
-    })
-  }
-
   private unmounted() {
-    this.overlayBlurEnabled = true
-    this.applyCurrentOverlayBlurState()
     void this.clearAdded({ scope: this.uid })
   }
 }

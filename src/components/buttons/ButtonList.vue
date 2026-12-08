@@ -58,6 +58,12 @@ export default toNative(ButtonList)
   overflow-y: auto;
 }
 
+/* A link wraps its item in an anchor, which would otherwise shrink to the text. */
+:deep(.ozmalink-wrapper > a) {
+  flex: 1;
+  min-width: 0;
+}
+
 .divider-top {
   opacity: 0.1;
   border-bottom: 1px solid #565656;

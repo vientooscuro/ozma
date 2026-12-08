@@ -15,6 +15,8 @@
             "creation_not_available": "FOR INSERT INTO clause is required for new entry mode.",
             "no_instance": "Instance not found.",
             "bad_request": "User view request error: {msg}",
+            "form_mode_error": "Could not switch the form layout",
+            "form_mode_unsaved_records": "Save the new entries before switching the form layout",
             "unknown_error": "Unknown user view fetch error: {msg}",
             "anonymous_query": "(anonymous query)",
             "edit_view": "Edit",
@@ -39,6 +41,8 @@
             "creation_not_available": "Для режима создания новой записи должна использоваться конструкция FOR INSERT INTO.",
             "no_instance": "База не найдена.",
             "bad_request": "Неверный запрос для этого представления: {msg}",
+            "form_mode_error": "Не удалось переключить вид формы",
+            "form_mode_unsaved_records": "Сохраните новые записи, чтобы переключить вид формы",
             "unknown_error": "Неизвестная ошибка загрузки представления: {msg}",
             "anonymous_query": "(анонимный запрос)",
             "edit_view": "Редактировать",
@@ -64,6 +68,8 @@
             "no_instance": "La instancia no está encontrada.",
             "not_found": "No se encontró la vista de usuario.",
             "bad_request": "El error de solicitud de vista de usuario: {msg}",
+            "form_mode_error": "No se pudo cambiar el diseño del formulario",
+            "form_mode_unsaved_records": "Guarda los registros nuevos antes de cambiar el diseño del formulario",
             "unknown_error": "El error de recuperación de vista de usuario desconocido: {msg}",
             "anonymous_query": "(La consulta anónima)",
             "edit_view": "Editar",
@@ -139,19 +145,6 @@
     </UiDialog>
 
     <template v-if="state.state === 'show'">
-      <UserViewCommon
-        :uv="state.uv"
-        :is-root="isRoot"
-        :is-top-level="isTopLevel"
-        :filter="filter"
-        :scope="scope"
-        :level="level"
-        :selection-mode="selectionMode"
-        :default-values="defaultValues"
-        @load-all-chunks-limitless="loadAllChunksLimitless"
-        @update:buttons="uvCommonButtons = $event"
-      />
-
       <!-- We don't use OzmaOverlay anymore basically but we need it for `infinite-wrapper`,
         just <div> doesn't work somehow (in nested views).
         TODO: Remove OzmaOverlay and do it another way -->
@@ -174,15 +167,20 @@
             :selection-mode="selectionMode"
             :default-values="defaultValues"
             :auto-saved="state.autoSaved"
+            v-bind="
+              state.componentName === 'Form'
+                ? { switchingFormMode }
+                : state.componentName === 'Table' && isTopLevel
+                  ? { settleTableRows }
+                  : {}
+            "
             @goto="$emit('goto', $event)"
             @goto-previous="$emit('goto-previous')"
             @select="$emit('select', $event)"
             @update:buttons="componentButtons = $event"
             @update:enable-filter="$emit('update:enable-filter', $event)"
-            @update:sort-editor-props="
-              $emit('update:sort-editor-props', $event)
-            "
             @update:current-page="$emit('update:current-page', $event)"
+            @update:row-count="$emit('update:row-count', $event)"
             @update:body-style="$emit('update:body-style', $event)"
             @load-next-chunk="loadNextChunk"
             @load-all-chunks="loadAllChunks"
@@ -191,6 +189,22 @@
           />
         </transition>
       </OzmaOverlay>
+
+      <UserViewCommon
+        :uv="state.uv"
+        :is-root="isRoot"
+        :is-top-level="isTopLevel"
+        :table-view="isTableView"
+        :filter="filter"
+        :scope="scope"
+        :level="level"
+        :selection-mode="selectionMode"
+        :default-values="defaultValues"
+        @clear-table-selection="clearTableSelection"
+        @goto="$emit('goto', $event)"
+        @load-all-chunks-limitless="loadAllChunksLimitless"
+        @update:buttons="uvCommonButtons = $event"
+      />
     </template>
 
     <ImportInitialInstance v-else-if="showImportInitialInstance" />
@@ -213,8 +227,13 @@ import {
   IEntityRef,
   IEntriesRequestOpts,
 } from '@ozma-io/ozmadb-js/client'
-import { hideDialog, showDialog } from '@/components/ui/overlays/services'
+import {
+  hideDialog,
+  showDialog,
+  toast,
+} from '@/components/ui/overlays/services'
 import { namespace } from '@/state/decorators'
+import type { IBrandBarTab } from '@/state/main_menu'
 
 import {
   RecordSet,
@@ -275,6 +294,8 @@ import Errorbox from '@/components/Errorbox.vue'
 import { CurrentSettings, DisplayMode } from '@/state/settings'
 import { rawToUserString, UserString } from '@/state/translations'
 import LoadingIndicator from '@/components/LoadingIndicator.vue'
+import { formModes } from '@/components/views/form/form_modes'
+import type { UserViewTable } from '@/components/views/Table.vue'
 
 const types: RecordSet<string> = {
   form: null,
@@ -290,6 +311,7 @@ const staging = namespace('staging')
 const query = namespace('query')
 const settings = namespace('settings')
 const errors = namespace('errors')
+const mainMenu = namespace('mainMenu')
 
 interface IUserViewComponent {
   type: 'component'
@@ -430,6 +452,7 @@ export class UserView extends Vue {
     mode: DisplayMode,
   ) => Promise<void>
   @errors.State('silent') silentErrors!: boolean
+  @mainMenu.State('tabs') mainMenuTabs!: IBrandBarTab[] | null
 
   @Prop({ type: Object, required: true }) args!: IUserViewArguments
   @Prop({ type: Boolean, default: false }) isRoot!: boolean
@@ -519,11 +542,25 @@ export class UserView extends Vue {
       }
     }
 
-    if (this.args.source.type === 'named') {
-      return this.args.source.ref.name
-    } else {
-      return this.$t('anonymous_query').toString()
+    const source = this.args.source
+    if (source.type !== 'named') return this.$t('anonymous_query').toString()
+
+    if (this.isRoot && this.isTopLevel) {
+      const menuEntry = this.mainMenuTabs
+        ?.flatMap((tab) => tab.entries)
+        .find(({ name, link }) => {
+          if (link.type !== 'query') return false
+          const target = link.query.args.source
+          return (
+            target.type === 'named' &&
+            equalEntityRef(target.ref, source.ref) &&
+            this.$ustOrEmpty(name).trim() !== ''
+          )
+        })
+      if (menuEntry) return menuEntry.name
     }
+
+    return source.ref.name
   }
 
   get description(): UserString | null {
@@ -533,6 +570,19 @@ export class UserView extends Vue {
       )
       if (descriptionAttr) {
         return descriptionAttr
+      }
+    }
+    return null
+  }
+
+  // Icon for the glass2 page header tile (§4): the view's `icon` attribute
+  // when present (a Material ligature name), otherwise null (the header
+  // falls back to the default `table` glyph).
+  get viewIcon(): string | null {
+    if (this.state.state === 'show') {
+      const iconAttr = this.state.uv.attributes['icon']
+      if (typeof iconAttr === 'string') {
+        return iconAttr
       }
     }
     return null
@@ -663,10 +713,71 @@ export class UserView extends Vue {
 
   get allButtons() {
     return [
+      ...this.formModeButtons,
       ...this.uvCommonButtons,
       ...this.componentButtons,
       ...this.uvButtons,
     ]
+  }
+
+  private get formModeButtons(): Button[] {
+    if (this.state.state !== 'show' || !this.isFormView) return []
+    const config = formModes(this.state.uv)
+    if (config === null) return []
+
+    const hasNewEntries = Boolean(
+      this.$store.state.staging.current.scopes[this.scope]?.addedCount,
+    )
+    return config.modes
+      .filter((mode) => mode.value !== config.current)
+      .map((mode) => ({
+        type: 'callback',
+        display: 'all',
+        caption: mode.caption,
+        variant: themeVariantAttribute('outline-primary'),
+        disabled: hasNewEntries || this.switchingFormMode,
+        tooltip: hasNewEntries
+          ? this.$t('form_mode_unsaved_records').toString()
+          : undefined,
+        callback: () => {
+          void this.switchFormMode(config.argument, mode.value)
+        },
+      }))
+  }
+
+  private formModeOverride: { argument: string; value: string } | null = null
+  switchingFormMode = false
+
+  finishFieldEditing(): boolean {
+    const form = this.$refs.userViewRef as
+      | (InstanceType<typeof Vue> & { finishFieldEditing?: () => boolean })
+      | undefined
+    return form?.finishFieldEditing?.() ?? true
+  }
+
+  clearTableSelection() {
+    const table = this.$refs.userViewRef as UserViewTable | undefined
+    table?.clearStudioSelection?.()
+  }
+
+  private async switchFormMode(argument: string, value: string) {
+    if (this.switchingFormMode || !this.finishFieldEditing()) return
+    const previous = this.formModeOverride
+    const next = { argument, value }
+    this.formModeOverride = next
+    this.switchingFormMode = true
+    try {
+      await this.reload({ differentComponent: true, formModeChange: true })
+    } catch {
+      if (this.formModeOverride === next) {
+        this.formModeOverride = previous
+        toast(this.$t('form_mode_error').toString(), {
+          variant: 'danger',
+        })
+      }
+    } finally {
+      this.switchingFormMode = false
+    }
   }
 
   @Watch('allButtons', { deep: true, immediate: true })
@@ -684,7 +795,6 @@ export class UserView extends Vue {
   private watchState() {
     if (this.state.state !== 'show') {
       this.$emit('update:argument-editor-props', null)
-      this.$emit('update:sort-editor-props', null)
       return
     }
 
@@ -806,6 +916,20 @@ export class UserView extends Vue {
     }
   }
 
+  async settleTableRows(loadAll = false): Promise<boolean> {
+    await this.$nextTick()
+    if (loadAll) await this.loadAllChunks()
+    while (this.nextUv !== null) {
+      const pending = this.nextUv
+      // A concurrent filter change can replace the pending request as it settles.
+      // eslint-disable-next-line no-await-in-loop
+      await pending
+      if (pending === this.nextUv) return false
+    }
+    await this.$nextTick()
+    return this.state.state === 'show' && this.state.componentName === 'Table'
+  }
+
   async loadAllChunksLimitless(next?: () => void | Promise<void>) {
     if (
       this.state.state !== 'show' ||
@@ -881,6 +1005,7 @@ export class UserView extends Vue {
   private reload(
     options: {
       differentComponent?: boolean
+      formModeChange?: boolean
       loadNextChunk?: boolean
       loadAllChunks?: boolean // With `fetchAllLimit`.
       loadAllChunksLimitless?: boolean // Load ALL rows.
@@ -897,9 +1022,14 @@ export class UserView extends Vue {
     } = options
     const search = 'search' in options ? options.search : this.remoteSearch
     const clonedArgs = deepClone(this.args)
+    const rawArguments = this.appliedArguments ?? clonedArgs.args
+    const mode = this.formModeOverride
     const args = {
       source: clonedArgs.source,
-      args: this.appliedArguments ?? clonedArgs.args,
+      args:
+        rawArguments && mode
+          ? { ...rawArguments, [mode.argument]: mode.value }
+          : rawArguments,
     }
     if (this.level >= maxLevel) {
       this.setState({
@@ -1063,7 +1193,7 @@ export class UserView extends Vue {
             autoSaved: options?.autoSaved ?? false,
           })
           // Don't reset argument editor state if we didn't switch user views.
-          if (!oldLocal) {
+          if (!oldLocal && !options.formModeChange) {
             this.scrollToTop()
           }
           this.nextUv = null
@@ -1104,13 +1234,15 @@ export class UserView extends Vue {
         if (abortController.signal.aborted) return
 
         if (pending.ref === this.nextUv) {
-          this.setState({
-            state: 'error',
-            args,
-            error: e instanceof UserViewError ? e.body.error : 'exception',
-            message:
-              e instanceof UserViewError ? this.uvErrorMessage(e) : String(e),
-          })
+          if (!options.formModeChange) {
+            this.setState({
+              state: 'error',
+              args,
+              error: e instanceof UserViewError ? e.body.error : 'exception',
+              message:
+                e instanceof UserViewError ? this.uvErrorMessage(e) : String(e),
+            })
+          }
           this.nextUv = null
         }
         throw e
@@ -1178,6 +1310,7 @@ export class UserView extends Vue {
 
   @Watch('args', { deep: true, immediate: true })
   private argsChanged() {
+    this.formModeOverride = null
     void this.reload({ differentComponent: true })
   }
 
@@ -1193,6 +1326,38 @@ export class UserView extends Vue {
     this.$emit('update:iframe-only', newValue)
   }
 
+  private get isFormView(): boolean {
+    return (
+      this.state.state === 'show' &&
+      this.state.componentName === 'Form' &&
+      !this.isFormWithOnlyIframe &&
+      !this.selectionMode
+    )
+  }
+
+  @Watch('isFormView', { immediate: true })
+  private updateIsFormView(value: boolean) {
+    this.$emit('update:is-form-view', value)
+  }
+
+  get isTableView(): boolean {
+    return this.state.state === 'show' && this.state.componentName === 'Table'
+  }
+
+  @Watch('isTableView', { immediate: true })
+  private updateIsTableView(value: boolean) {
+    this.$emit('update:is-table-view', value)
+  }
+
+  private get isMenuView(): boolean {
+    return this.state.state === 'show' && this.state.componentName === 'Menu'
+  }
+
+  @Watch('isMenuView', { immediate: true })
+  private updateIsMenuView(value: boolean) {
+    this.$emit('update:is-menu-view', value)
+  }
+
   // FIXME: Do not changed when modal is open — only default values
   // for title and description.
 
@@ -1204,6 +1369,11 @@ export class UserView extends Vue {
   @Watch('description', { immediate: true })
   private updateDescription() {
     this.$emit('update:description', this.description)
+  }
+
+  @Watch('viewIcon', { immediate: true })
+  private updateViewIcon() {
+    this.$emit('update:icon', this.viewIcon)
   }
 
   // Returns whether we need to reload.

@@ -22,8 +22,24 @@ export default defineComponent({
     modalOnly: { type: Boolean },
     isCellEdit: { type: Boolean },
     forceModalOnMobile: { type: Boolean },
+    inlinePresentation: { type: Boolean },
+    inlineActive: { type: Boolean },
+    inlineEditMode: { type: Boolean },
+    inlineDoubleTap: { type: Boolean },
+    inlineSingleClick: { type: Boolean },
+    inlinePending: { type: Boolean },
+    inlineSaving: { type: Boolean },
+    inlineError: { type: Boolean },
   },
-  emits: ['update', 'close-modal-input', 'goto', 'blur'],
+  emits: [
+    'update',
+    'close-modal-input',
+    'goto',
+    'blur',
+    'inline-open',
+    'inline-close',
+    'inline-cancel',
+  ],
   setup(props, { emit }) {
     const control = resolveComponent('FormControl')
     return () => {
@@ -45,6 +61,10 @@ export default defineComponent({
           emit('close-modal-input', ...args),
         onGoto: (...args: unknown[]) => emit('goto', ...args),
         onBlur: (...args: unknown[]) => emit('blur', ...args),
+        onInlineOpen: (finalize: () => boolean) =>
+          emit('inline-open', finalize),
+        onInlineClose: () => emit('inline-close'),
+        onInlineCancel: () => emit('inline-cancel'),
       })
     }
   },

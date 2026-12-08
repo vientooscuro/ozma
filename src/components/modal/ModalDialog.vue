@@ -32,18 +32,43 @@
             :style="[surfaceStyle, styles]"
             @interact-outside.prevent
             @escape-key-down="onEscape"
+            @close-auto-focus="restoreFocus"
+            @keydown.esc="onContentEscape"
             @pointerdown="onSurfacePointerDown"
           >
             <DialogTitle class="oz:sr-only!">{{ label }}</DialogTitle>
             <slot />
+            <div v-if="focusTrap" ref="popupHost" class="vm--popup-host" />
             <div v-if="$slots['top-right']" class="vm--top-right">
               <slot name="top-right" />
             </div>
+            <button
+              v-if="resizable && rightPanel"
+              type="button"
+              class="vm--panel-resize"
+              :aria-label="panelResizeLabel"
+              aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"
+              :title="panelResizeLabel"
+              @pointerdown.stop="startResize"
+              @click="togglePanelWidth"
+              @keydown="onPanelResizeKeydown"
+            />
             <div
-              v-if="resizable"
+              v-if="resizable && !rightPanel"
               class="vm--resize-handle"
               aria-hidden="true"
               @pointerdown.stop="startResize"
+            />
+            <button
+              v-if="resizable && rightPanel"
+              type="button"
+              class="vm--panel-corner-resize"
+              :aria-label="panelSizeLabel"
+              :title="panelSizeLabel"
+              aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+              @pointerdown.stop="startResize($event, true)"
+              @click="restorePanelHeight"
+              @keydown="onPanelResizeKeydown($event, true)"
             />
           </DialogContent>
         </Transition>
@@ -72,6 +97,7 @@ import {
   isTopOverlayLayer,
   openOverlayLayer,
   overlayParent,
+  modalPopupHost,
 } from './overlayLayers'
 
 defineOptions({ inheritAttrs: false })
@@ -90,6 +116,9 @@ const props = withDefaults(
     shiftY?: number
     draggable?: boolean | string
     resizable?: boolean
+    rightPanel?: boolean
+    panelResizeLabel?: string
+    panelSizeLabel?: string
     adaptive?: boolean
     scrollable?: boolean
     focusTrap?: boolean
@@ -129,6 +158,8 @@ const instance = getCurrentInstance()
 const ownerScope = instance?.vnode.scopeId ?? instance?.parent?.vnode.scopeId
 const scopeAttribute = ownerScope ? { [ownerScope]: '' } : {}
 const container = ref<HTMLElement | null>(null)
+const popupHost = ref<HTMLElement | null>(null)
+provide(modalPopupHost, popupHost)
 const layer = createOverlayLayer(inject(overlayParent, undefined))
 provide(overlayParent, layer)
 const zIndex = ref(0)
@@ -139,22 +170,40 @@ const frame = ref<{ x: number; y: number; width?: number; height?: number }>({
   x: 0,
   y: 0,
 })
+const panelInset = 12
+const panelFrame = ref<{
+  right?: number
+  top?: number
+  width?: number
+  height?: number
+}>({})
 
 const cssLength = (value?: string | number) =>
   typeof value === 'number' ? `${value}px` : value
-const surfaceStyle = computed(() => ({
-  width: cssLength(frame.value.width ?? props.width),
-  height: cssLength(frame.value.height ?? props.height),
-  minWidth: cssLength(props.minWidth),
-  minHeight: cssLength(props.minHeight),
-  maxWidth: cssLength(props.maxWidth) ?? (props.adaptive ? '100%' : undefined),
-  maxHeight:
-    cssLength(props.maxHeight) ?? (props.adaptive ? '100%' : undefined),
-  left: `clamp(0px, calc(${props.shiftX * 100}% + ${frame.value.x}px), 100%)`,
-  top: `clamp(0px, calc(${props.shiftY * 100}% + ${frame.value.y}px), 100%)`,
-  translate: `${-props.shiftX * 100}% ${-props.shiftY * 100}%`,
-  overflow: props.scrollable ? 'auto' : undefined,
-}))
+const surfaceStyle = computed(() =>
+  props.rightPanel
+    ? {
+        '--modal-panel-inset': cssLength(panelInset),
+        '--modal-panel-right': cssLength(panelFrame.value.right),
+        '--modal-panel-top': cssLength(panelFrame.value.top),
+        '--modal-panel-width': cssLength(panelFrame.value.width),
+        '--modal-panel-height': cssLength(panelFrame.value.height),
+      }
+    : {
+        width: cssLength(frame.value.width ?? props.width),
+        height: cssLength(frame.value.height ?? props.height),
+        minWidth: cssLength(props.minWidth),
+        minHeight: cssLength(props.minHeight),
+        maxWidth:
+          cssLength(props.maxWidth) ?? (props.adaptive ? '100%' : undefined),
+        maxHeight:
+          cssLength(props.maxHeight) ?? (props.adaptive ? '100%' : undefined),
+        left: `clamp(0px, calc(${props.shiftX * 100}% + ${frame.value.x}px), 100%)`,
+        top: `clamp(0px, calc(${props.shiftY * 100}% + ${frame.value.y}px), 100%)`,
+        translate: `${-props.shiftX * 100}% ${-props.shiftY * 100}%`,
+        overflow: props.scrollable ? 'auto' : undefined,
+      },
+)
 
 function transitionAllowed(event: 'before-open' | 'before-close'): boolean {
   let allowed = true
@@ -180,9 +229,21 @@ function onBackdropClick() {
 }
 
 function onEscape(event: KeyboardEvent) {
-  if (event.defaultPrevented) return
+  if (event.defaultPrevented || event.isComposing) return
   event.preventDefault()
   if (isTopOverlayLayer(layer)) setVisible(false)
+}
+
+function onContentEscape(event: KeyboardEvent) {
+  if (props.focusTrap && isTopOverlayLayer(layer)) onEscape(event)
+}
+
+let previousFocus: HTMLElement | null = null
+
+function restoreFocus(event: Event) {
+  if (!props.focusTrap || !previousFocus?.isConnected) return
+  event.preventDefault()
+  if (!open.value) previousFocus.focus({ preventScroll: true })
 }
 
 let stopGesture: (() => void) | undefined
@@ -227,6 +288,30 @@ function capturePointer(
   stopGesture = stop
 }
 
+function panelSurface() {
+  return container.value?.querySelector<HTMLElement>('.vm--modal')
+}
+
+function movePanel(rect: DOMRect, dx: number, dy: number) {
+  const viewportWidth = container.value?.clientWidth ?? window.innerWidth
+  const viewportHeight = container.value?.clientHeight ?? window.innerHeight
+  const { height } = panelFrame.value
+  panelFrame.value = {
+    ...panelFrame.value,
+    right: Math.max(
+      panelInset,
+      Math.min(
+        viewportWidth - rect.width - panelInset,
+        viewportWidth - rect.right - dx,
+      ),
+    ),
+    top:
+      height === undefined
+        ? rect.top + dy
+        : Math.min(viewportHeight - rect.height - panelInset, rect.top + dy),
+  }
+}
+
 function onSurfacePointerDown(event: PointerEvent) {
   if (!props.draggable || !(event.target instanceof Element)) return
   if (
@@ -238,6 +323,13 @@ function onSurfacePointerDown(event: PointerEvent) {
     !event.target.closest(props.draggable)
   )
     return
+  if (props.rightPanel) {
+    const surface = panelSurface()
+    if (!surface || getComputedStyle(surface).position === 'fixed') return
+    const rect = surface.getBoundingClientRect()
+    capturePointer(event, (dx, dy) => movePanel(rect, dx, dy), 4)
+    return
+  }
   const start = frame.value
   capturePointer(
     event,
@@ -248,11 +340,24 @@ function onSurfacePointerDown(event: PointerEvent) {
   )
 }
 
-function startResize(event: PointerEvent) {
-  const rect = container.value
-    ?.querySelector('.vm--modal')
-    ?.getBoundingClientRect()
+let panelResizeDragged = false
+
+function startResize(event: PointerEvent, resizesHeight = false) {
+  const rect = panelSurface()?.getBoundingClientRect()
   if (!rect) return
+  if (props.rightPanel) {
+    panelResizeDragged = false
+    const start = panelFrame.value
+    capturePointer(
+      event,
+      (dx, dy) => {
+        panelResizeDragged = true
+        resizePanel(rect, dx, resizesHeight ? dy : 0, start)
+      },
+      3,
+    )
+    return
+  }
   capturePointer(event, (dx, dy) => {
     frame.value = {
       ...frame.value,
@@ -262,9 +367,55 @@ function startResize(event: PointerEvent) {
   })
 }
 
+function togglePanelWidth(event: MouseEvent) {
+  if (event.detail !== 0 && panelResizeDragged) return
+  const rect = panelSurface()?.getBoundingClientRect()
+  const viewportWidth = container.value?.clientWidth ?? window.innerWidth
+  if (rect && rect.width < viewportWidth - panelInset * 2 - 1) {
+    panelFrame.value = {
+      ...panelFrame.value,
+      right: panelInset,
+      width: viewportWidth,
+    }
+  } else {
+    panelFrame.value = {}
+  }
+}
+
+function restorePanelHeight(event: MouseEvent) {
+  if (event.detail !== 0 && panelResizeDragged) return
+  panelFrame.value = { ...panelFrame.value, height: undefined }
+}
+
+function resizePanel(
+  rect: DOMRect,
+  dx: number,
+  dy: number,
+  start = panelFrame.value,
+) {
+  panelFrame.value = {
+    ...start,
+    width: dx ? rect.width - dx : start.width,
+    height: dy ? rect.height + dy : start.height,
+  }
+}
+
+function onPanelResizeKeydown(event: KeyboardEvent, resizesHeight = false) {
+  const rect = panelSurface()?.getBoundingClientRect()
+  if (!rect) return
+  const dx =
+    event.key === 'ArrowLeft' ? -32 : event.key === 'ArrowRight' ? 32 : 0
+  const dy = event.key === 'ArrowUp' ? -24 : event.key === 'ArrowDown' ? 24 : 0
+  if (!(dx || ((event.shiftKey || resizesHeight) && dy))) return
+  event.preventDefault()
+  if (event.shiftKey) movePanel(rect, dx, dy)
+  else resizePanel(rect, dx, resizesHeight ? dy : 0)
+}
+
 function onClosed() {
   if (open.value) return
   present.value = false
+  panelFrame.value = {}
   if (props.reset) frame.value = { x: 0, y: 0 }
   emit('closed')
 }
@@ -281,6 +432,10 @@ watch(
   open,
   (visible) => {
     if (visible) {
+      previousFocus =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
       present.value = true
       zIndex.value = openOverlayLayer(layer)
     } else {
@@ -314,6 +469,7 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
 }
 
 .vm--overlay.vm--overlay-no-blur {
@@ -329,6 +485,16 @@ onBeforeUnmount(() => {
   background: var(--default-backgroundColor, white);
   overflow: hidden;
   color: var(--default-foregroundColor, #222);
+}
+
+.vm--popup-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vm--popup-host > .ozma-popper-positioner {
+  pointer-events: auto;
 }
 
 .vm--top-right {

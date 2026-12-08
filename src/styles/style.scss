@@ -449,8 +449,7 @@ html {
 }
 
 /* Full gelfand.dev visual language applied to ozma glass themes. */
-html[data-theme-style='light-glass'],
-html[data-theme-style='dark-glass'] {
+html[data-theme-style='light-glass'] {
   --bg: #f6f4ef;
   --card: #fffdf8;
   --ink: #1f1f1f;
@@ -481,49 +480,6 @@ html[data-theme-style='dark-glass'] {
   --sub-block-border: rgb(196 182 163 / 25%);
 }
 
-html[data-theme-style='dark-glass'] {
-  --bg: #070e17;
-  --card: #0b1623;
-  --ink: #e7ecef;
-  --muted: #95a7b6;
-  --accent: #4fd6be;
-  --accent-2: #f6b941;
-  --line: rgb(140 176 200 / 14%);
-  --control-line: rgb(140 176 200 / 10%);
-  --surface: rgb(17 32 46 / 42%);
-  --surface-strong: rgb(17 32 46 / 56%);
-  --panel-bg: rgb(10 20 33 / 28%);
-  --panel-border: rgb(169 209 232 / 16%);
-  --text-soft: #d4dee6;
-  --glow-1: #0b2633;
-  --glow-2: #050a18;
-  --shape-1: #071427;
-  --shape-2: #0b5e52;
-  --contact-hover-border: rgb(169 209 232 / 18%);
-  --contact-hover-shadow: 0 34px 90px rgb(0 0 0 / 55%);
-  --shadow: 0 18px 50px rgb(0 0 0 / 28%);
-  --overlay-bg: rgb(2 8 17 / 58%);
-  --table-horizontal-borderColor: rgb(140 176 200 / 10%);
-
-  /* Sub-block tokens (dark) */
-  --sub-block-bg: rgb(255 255 255 / 3%);
-  --sub-block-border: rgb(255 255 255 / 6%);
-
-  /* Form design tokens — dark-glass */
-  --cell-borderColor: rgba(255, 255, 255, 0.1);
-  --cell-backgroundColor: rgba(255, 255, 255, 0.05);
-  --cell-foregroundColor: #e7ecef;
-  --cell-foregroundDarkerColor: rgba(255, 255, 255, 0.22);
-  --default-backgroundColor: rgba(255, 255, 255, 0.07);
-  --default-borderColor: rgba(255, 255, 255, 0.14);
-  --default-foregroundColor: #e7ecef;
-  --default-foregroundDarkerColor: rgba(255, 255, 255, 0.35);
-  --FocusBorderColor: rgba(89, 214, 207, 0.5);
-  --radius-input: 10px;
-  --MainTextColor: #e7ecef;
-  --MainTextColorLight: rgba(255, 255, 255, 0.22);
-}
-
 html[data-theme-style='light-glass'] {
   /* Form design tokens — light-glass-warm */
   --cell-borderColor: rgba(143, 214, 228, 0.45);
@@ -546,8 +502,7 @@ html[data-theme-style='light-glass'] {
   --sea-foam: rgba(143, 214, 228, 0.45);
 }
 
-#app[data-theme-style='light-glass'],
-#app[data-theme-style='dark-glass'] {
+#app[data-theme-style='light-glass'] {
   --MainTextColor: var(--ink);
   --MainTextColorLight: var(--muted);
   --MainBackgroundColor: var(--card);
@@ -561,15 +516,26 @@ html[data-theme-style='light-glass'] {
   --default-shadowColor: rgb(15 23 42 / 40%);
 
   position: relative;
+
+  /* The two leading layers are the ambient orbs. They used to be `::before` /
+     `::after` at `z-index: -1`, which required `isolation: isolate` on #app —
+     and that stacking context trapped every modal rendered inside #app below
+     the poppers appended to <body> (on mobile a select opened from a popup
+     landed behind it). Colors are `--shape-1` / `--shape-2` at 55%. */
   background: radial-gradient(
-      circle at 0% 0%,
-      var(--glow-1) 0%,
-      transparent 35%
+      circle 240px at 100px 80px,
+      rgb(253 230 138 / 55%) 0%,
+      rgb(253 230 138 / 0%) 100%
     ),
+    radial-gradient(
+      circle 210px at calc(100% - 60px) calc(20% + 140px),
+      rgb(167 243 208 / 55%) 0%,
+      rgb(167 243 208 / 0%) 100%
+    ),
+    radial-gradient(circle at 0% 0%, var(--glow-1) 0%, transparent 35%),
     radial-gradient(circle at 90% 20%, var(--glow-2) 0%, transparent 35%),
     radial-gradient(circle at 92% 88%, var(--glow-3) 0%, transparent 42%),
     var(--bg);
-  isolation: isolate;
   color: var(--ink);
   font-family:
     Manrope,
@@ -585,15 +551,10 @@ html[data-theme-style='light-glass'] {
 }
 
 #app[data-theme-style='light-glass'] h1,
-#app[data-theme-style='dark-glass'] h1,
 #app[data-theme-style='light-glass'] h2,
-#app[data-theme-style='dark-glass'] h2,
 #app[data-theme-style='light-glass'] h3,
-#app[data-theme-style='dark-glass'] h3,
 #app[data-theme-style='light-glass'] .menu-header,
-#app[data-theme-style='dark-glass'] .menu-header,
-#app[data-theme-style='light-glass'] .button-caption,
-#app[data-theme-style='dark-glass'] .button-caption {
+#app[data-theme-style='light-glass'] .button-caption {
   font-family:
     'Space Grotesk',
     Manrope,
@@ -605,35 +566,10 @@ html[data-theme-style='light-glass'] {
     sans-serif;
 }
 
+/* The ambient orbs are background layers on #app now, see the note there. */
 #app[data-theme-style='light-glass']::before,
-#app[data-theme-style='dark-glass']::before,
-#app[data-theme-style='light-glass']::after,
-#app[data-theme-style='dark-glass']::after {
-  position: fixed;
-  opacity: 0.55;
-  z-index: -1;
-  filter: blur(80px);
-  border-radius: 999px;
-  pointer-events: none;
-  content: '';
-}
-
-#app[data-theme-style='light-glass']::before,
-#app[data-theme-style='dark-glass']::before {
-  top: -80px;
-  left: -60px;
-  background: var(--shape-1);
-  width: 320px;
-  height: 320px;
-}
-
-#app[data-theme-style='light-glass']::after,
-#app[data-theme-style='dark-glass']::after {
-  top: 20%;
-  right: -80px;
-  background: var(--shape-2);
-  width: 280px;
-  height: 280px;
+#app[data-theme-style='light-glass']::after {
+  content: none;
 }
 
 @keyframes glass-rise {
@@ -649,17 +585,11 @@ html[data-theme-style='light-glass'] {
 }
 
 #app[data-theme-style='light-glass'] .header-panel,
-#app[data-theme-style='dark-glass'] .header-panel,
 #app[data-theme-style='light-glass'] .menu_category_block,
-#app[data-theme-style='dark-glass'] .menu_category_block,
 #app[data-theme-style='light-glass'] .root-wrapper,
-#app[data-theme-style='dark-glass'] .root-wrapper,
 html[data-theme-style='light-glass'] .vm--modal,
-html[data-theme-style='dark-glass'] .vm--modal,
 html[data-theme-style='light-glass'] .input-modal-content,
-html[data-theme-style='dark-glass'] .input-modal-content,
-html[data-theme-style='light-glass'] .ui-dialog-content,
-html[data-theme-style='dark-glass'] .ui-dialog-content {
+html[data-theme-style='light-glass'] .ui-dialog-content {
   backdrop-filter: blur(40px) saturate(140%);
   -webkit-backdrop-filter: blur(40px) saturate(140%);
   animation: glass-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1);
@@ -669,13 +599,11 @@ html[data-theme-style='dark-glass'] .ui-dialog-content {
   background: var(--panel-bg);
 }
 
-html[data-theme-style='light-glass'] .glass-confirm-dialog,
-html[data-theme-style='dark-glass'] .glass-confirm-dialog {
+html[data-theme-style='light-glass'] .glass-confirm-dialog {
   max-width: min(560px, calc(100vw - 1.5rem));
 }
 
-html[data-theme-style='light-glass'] .glass-confirm-content,
-html[data-theme-style='dark-glass'] .glass-confirm-content {
+html[data-theme-style='light-glass'] .glass-confirm-content {
   border-radius: 22px;
 }
 
@@ -689,50 +617,6 @@ html[data-theme-style='light-glass'] .glass-confirm-content {
     var(--panel-bg);
 }
 
-html[data-theme-style='dark-glass'] .glass-confirm-content,
-html[data-theme-style='dark-glass'] .glass-confirm-content .ui-dialog-title,
-html[data-theme-style='dark-glass'] .glass-confirm-content .ui-dialog-body {
-  color: var(--ink);
-}
-
-html[data-theme-style='dark-glass'] .glass-confirm-content .ui-dialog-close {
-  opacity: 0.88;
-  color: var(--ink);
-  text-shadow: none;
-}
-
-html[data-theme-style='dark-glass']
-  .glass-confirm-content
-  .ui-dialog-close:hover,
-html[data-theme-style='dark-glass']
-  .glass-confirm-content
-  .ui-dialog-close:focus {
-  opacity: 1;
-  color: #fff;
-}
-
-html[data-theme-style='dark-glass'] .input-modal-content,
-html[data-theme-style='dark-glass'] .ui-dialog-content,
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-title,
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-body,
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-header,
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-footer {
-  color: var(--ink);
-}
-
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-close {
-  opacity: 0.9;
-  color: var(--ink) !important;
-  text-shadow: none;
-}
-
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-close:hover,
-html[data-theme-style='dark-glass'] .ui-dialog-content .ui-dialog-close:focus {
-  opacity: 1;
-  color: #fff !important;
-}
-
-html[data-theme-style='light-glass'] .input-modal-content,
 html[data-theme-style='light-glass'] .ui-dialog-content,
 html[data-theme-style='light-glass'] .ui-dialog-content .ui-dialog-title,
 html[data-theme-style='light-glass'] .ui-dialog-content .ui-dialog-body,
@@ -753,8 +637,7 @@ html[data-theme-style='light-glass'] .ui-dialog-content .ui-dialog-close:focus {
   color: #fff !important;
 }
 
-html[data-theme-style='light-glass'] .glass-confirm-body,
-html[data-theme-style='dark-glass'] .glass-confirm-body {
+html[data-theme-style='light-glass'] .glass-confirm-body {
   padding: 1.5rem 1.75rem 1.15rem;
   font-weight: 600;
   font-size: clamp(1.05rem, 0.92rem + 0.65vw, 1.35rem);
@@ -765,12 +648,7 @@ html[data-theme-style='light-glass'] .glass-confirm-body {
   color: #fff;
 }
 
-html[data-theme-style='dark-glass'] .glass-confirm-body {
-  color: var(--ink);
-}
-
-html[data-theme-style='light-glass'] .glass-confirm-footer,
-html[data-theme-style='dark-glass'] .glass-confirm-footer {
+html[data-theme-style='light-glass'] .glass-confirm-footer {
   gap: 0.65rem;
   border-top: 1px solid var(--line);
   padding: 1rem 1.75rem 1.35rem;
@@ -778,17 +656,13 @@ html[data-theme-style='dark-glass'] .glass-confirm-footer {
 
 html[data-theme-style='light-glass']
   .glass-confirm-footer
-  .ui-button--outline-secondary,
-html[data-theme-style='dark-glass']
-  .glass-confirm-footer
   .ui-button--outline-secondary {
   border-color: var(--line);
   background: var(--surface-strong);
   color: var(--ink);
 }
 
-html[data-theme-style='light-glass'] .popper,
-html[data-theme-style='dark-glass'] .popper {
+html[data-theme-style='light-glass'] .popper {
   z-index: 100050;
   backdrop-filter: blur(40px) saturate(140%);
   -webkit-backdrop-filter: blur(40px) saturate(140%);
@@ -802,25 +676,21 @@ html[data-theme-style='dark-glass'] .popper {
 /* Glass dropdown/menu items: transparent so the frosted popper itself is the
    surface. Opaque items left page show-through gaps next to content-width
    link items; this keeps the panel uniform. */
-html[data-theme-style='light-glass'] .popper .ui-list-item,
-html[data-theme-style='dark-glass'] .popper .ui-list-item {
+html[data-theme-style='light-glass'] .popper .ui-list-item {
   background: transparent !important;
 }
 
-html[data-theme-style='light-glass'] .vm--modal,
-html[data-theme-style='dark-glass'] .vm--modal {
+html[data-theme-style='light-glass'] .vm--modal {
   overflow: hidden;
 }
 
-html[data-theme-style='light-glass'] .tabbed-modal .header,
-html[data-theme-style='dark-glass'] .tabbed-modal .header {
+html[data-theme-style='light-glass'] .tabbed-modal .header {
   flex-shrink: 0;
   border-top-right-radius: 20px;
   border-top-left-radius: 20px;
 }
 
-#app[data-theme-style='light-glass'] .tabbed-modal .header-panel,
-#app[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
+#app[data-theme-style='light-glass'] .tabbed-modal .header-panel {
   box-shadow: none !important;
   border: none !important;
   border-top: none !important;
@@ -831,20 +701,17 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header {
 }
 
 /* Glass tab header — visible bar above form content */
-#app[data-theme-style='light-glass'] .modal__tab_header.only_tab,
-#app[data-theme-style='dark-glass'] .modal__tab_header.only_tab {
+#app[data-theme-style='light-glass'] .ui-dialog-frame__tab_header.only_tab {
   border-bottom: 1px solid var(--line);
   background-color: var(--surface) !important;
 }
 
-html[data-theme-style='light-glass'] .tabbed-modal .header-panel,
-html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
+html[data-theme-style='light-glass'] .tabbed-modal .header-panel {
   border-bottom-right-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
 }
 
-#app[data-theme-style='light-glass'] .header-panel.is-root,
-#app[data-theme-style='dark-glass'] .header-panel.is-root {
+#app[data-theme-style='light-glass'] .header-panel.is-root {
   position: sticky;
   top: 0;
   z-index: 100;
@@ -856,40 +723,31 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
   width: calc(100% - 1.1rem);
 }
 
-#app[data-theme-style='light-glass'] .userview-upper-div > .userview-div,
-#app[data-theme-style='dark-glass'] .userview-upper-div > .userview-div {
+#app[data-theme-style='light-glass'] .userview-upper-div > .userview-div {
   box-sizing: border-box;
   margin: 0.5rem 0.55rem 0;
   width: calc(100% - 1.1rem);
 }
 
-#app[data-theme-style='light-glass'] .header-panel,
-#app[data-theme-style='dark-glass'] .header-panel {
+#app[data-theme-style='light-glass'] .header-panel {
   border-bottom-color: var(--line);
   background: var(--surface);
 }
 
-#app[data-theme-style='light-glass'] .profile-button-wrapper,
-#app[data-theme-style='dark-glass'] .profile-button-wrapper {
+#app[data-theme-style='light-glass'] .profile-button-wrapper {
   padding-right: 0;
 }
 
-#app[data-theme-style='light-glass'] .menu_category_block,
-#app[data-theme-style='dark-glass'] .menu_category_block {
+#app[data-theme-style='light-glass'] .menu_category_block {
   padding: 1rem;
 }
 
 #app[data-theme-style='light-glass']
-  .menu_category_block.menuEntry-variant.menuEntry-local-variant,
-#app[data-theme-style='dark-glass']
   .menu_category_block.menuEntry-variant.menuEntry-local-variant {
   border: none;
 }
 
 #app[data-theme-style='light-glass']
-  .menu_category_block.menuEntry-variant.menuEntry-local-variant
-  .menu-entry,
-#app[data-theme-style='dark-glass']
   .menu_category_block.menuEntry-variant.menuEntry-local-variant
   .menu-entry {
   transform: none !important;
@@ -900,44 +758,35 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
   background: transparent !important;
 }
 
-#app[data-theme-style='light-glass'] .table-wrapper,
-#app[data-theme-style='dark-glass'] .table-wrapper {
+#app[data-theme-style='light-glass'] .table-wrapper {
   background-color: transparent !important;
 }
 
-#app[data-theme-style='light-glass'] .table-wrapper.root,
-#app[data-theme-style='dark-glass'] .table-wrapper.root {
+#app[data-theme-style='light-glass'] .table-wrapper.root {
   border-color: var(--panel-border);
   padding-right: 0;
   padding-left: 0;
 }
 
-#app[data-theme-style='light-glass'] .root-wrapper,
-#app[data-theme-style='dark-glass'] .root-wrapper {
+#app[data-theme-style='light-glass'] .root-wrapper {
   padding: 0.5rem;
 }
 
-#app[data-theme-style='light-glass'] .custom-table,
-#app[data-theme-style='dark-glass'] .custom-table {
+#app[data-theme-style='light-glass'] .custom-table {
   border-collapse: separate !important;
   border-spacing: 0 6px !important;
   background: transparent;
 }
 
 #app[data-theme-style='light-glass'] .table-th,
-#app[data-theme-style='dark-glass'] .table-th,
-#app[data-theme-style='light-glass'] .table-footer-row .table-footer-cell,
-#app[data-theme-style='dark-glass'] .table-footer-row .table-footer-cell {
+#app[data-theme-style='light-glass'] .table-footer-row .table-footer-cell {
   border-color: var(--line);
   background: var(--surface);
 }
 
 #app[data-theme-style='light-glass'] th,
-#app[data-theme-style='dark-glass'] th,
 #app[data-theme-style='light-glass'] th.fixed-cell,
-#app[data-theme-style='dark-glass'] th.fixed-cell,
-#app[data-theme-style='light-glass'] .table-th,
-#app[data-theme-style='dark-glass'] .table-th {
+#app[data-theme-style='light-glass'] .table-th {
   backdrop-filter: blur(6px) saturate(130%);
   -webkit-backdrop-filter: blur(6px) saturate(130%);
   background: var(--surface);
@@ -945,21 +794,9 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
 
 /* ── Glass form controls — shared ── */
 #app[data-theme-style='light-glass'] .ui-list-item,
-#app[data-theme-style='dark-glass'] .ui-list-item,
-#app[data-theme-style='light-glass'] .ui-input-text,
-#app[data-theme-style='dark-glass'] .ui-input-text {
+#app[data-theme-style='light-glass'] .ui-input-text {
   border-color: var(--control-line, var(--line)) !important;
   background: var(--surface) !important;
-  color: var(--ink) !important;
-}
-
-/* ── Form inputs — dark-glass ── */
-#app[data-theme-style='dark-glass'] .ui-input,
-#app[data-theme-style='dark-glass'] .ui-select {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: var(--radius-input, 10px) !important;
-  background: var(--cell-backgroundColor) !important;
   color: var(--ink) !important;
 }
 
@@ -971,17 +808,18 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
     0 1px 4px rgba(28, 23, 15, 0.05) !important;
   border: 1px solid rgba(143, 214, 228, 0.45) !important;
   border-radius: var(--radius-input, 12px) !important;
-  background: var(--cell-backgroundColor) !important;
+  background-color: var(--cell-backgroundColor) !important;
   color: var(--ink) !important;
 }
 
-/* ── Input focus — dark-glass ── */
-#app[data-theme-style='dark-glass'] .ui-input:focus {
-  box-shadow:
-    0 0 0 3px rgba(89, 214, 207, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.15) !important;
-  border-color: rgba(89, 214, 207, 0.5) !important;
-  background: rgba(255, 255, 255, 0.08) !important;
+/* The dropdown caret is a background image; the rules here set
+   `background-color` only so it survives, but it needs an on-theme tint. */
+#app[data-theme-style='light-glass'] .ui-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3e%3cpath fill='none' stroke='%232185a0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3e%3c/svg%3e") !important;
+  background-position: right 0.75rem center !important;
+  background-size: 10px 6px !important;
+  background-repeat: no-repeat !important;
+  padding-right: 1.75rem !important;
 }
 
 /* ── Input focus — light-glass-warm ── */
@@ -994,28 +832,23 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
   background: rgba(220, 244, 248, 0.55) !important;
 }
 
-#app[data-theme-style='light-glass'] .select-container,
-#app[data-theme-style='dark-glass'] .select-container {
+#app[data-theme-style='light-glass'] .select-container {
   border-color: var(--control-line, var(--line));
   background: var(--surface);
   overflow: hidden;
 }
 
 #app[data-theme-style='light-glass'] .select-container:focus-within,
-#app[data-theme-style='dark-glass'] .select-container:focus-within,
-#app[data-theme-style='light-glass'] .select-container:focus,
-#app[data-theme-style='dark-glass'] .select-container:focus {
+#app[data-theme-style='light-glass'] .select-container:focus {
   box-shadow: 0 0 0 0.12rem rgb(15 118 110 / 10%);
   border-color: var(--accent);
 }
 
-#app[data-theme-style='light-glass'] .select-container .ui-input-append,
-#app[data-theme-style='dark-glass'] .select-container .ui-input-append {
+#app[data-theme-style='light-glass'] .select-container .ui-input-append {
   margin-left: 0;
 }
 
-#app[data-theme-style='light-glass'] .select-container .select-icon,
-#app[data-theme-style='dark-glass'] .select-container .select-icon {
+#app[data-theme-style='light-glass'] .select-container .select-icon {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -1031,13 +864,9 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
 }
 
 #app[data-theme-style='light-glass'] .ui-button,
-#app[data-theme-style='dark-glass'] .ui-button,
 #app[data-theme-style='light-glass'] .material-button,
-#app[data-theme-style='dark-glass'] .material-button,
 #app[data-theme-style='light-glass'] .menu-entry,
-#app[data-theme-style='dark-glass'] .menu-entry,
-#app[data-theme-style='light-glass'] .save-cluster-button,
-#app[data-theme-style='dark-glass'] .save-cluster-button {
+#app[data-theme-style='light-glass'] .save-cluster-button {
   transition:
     transform 0.5s ease,
     box-shadow 0.5s ease,
@@ -1047,54 +876,27 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
   background: var(--surface);
 }
 
-#app[data-theme-style='light-glass'] .ui-button,
-#app[data-theme-style='dark-glass'] .ui-button {
+#app[data-theme-style='light-glass'] .ui-button {
   border-radius: 999px;
 }
 
 #app[data-theme-style='light-glass'] .ui-button:hover:not(:disabled),
-#app[data-theme-style='dark-glass'] .ui-button:hover:not(:disabled),
 #app[data-theme-style='light-glass'] .material-button:hover:not(:disabled),
-#app[data-theme-style='dark-glass'] .material-button:hover:not(:disabled),
 #app[data-theme-style='light-glass'] .menu-entry:hover:not(.disabled),
-#app[data-theme-style='dark-glass'] .menu-entry:hover:not(.disabled),
 #app[data-theme-style='light-glass'] .ui-button:focus-visible:not(:disabled),
-#app[data-theme-style='dark-glass'] .ui-button:focus-visible:not(:disabled),
 #app[data-theme-style='light-glass']
   .material-button:focus-visible:not(:disabled),
-#app[data-theme-style='dark-glass']
-  .material-button:focus-visible:not(:disabled),
-#app[data-theme-style='light-glass'] .menu-entry:focus-visible:not(.disabled),
-#app[data-theme-style='dark-glass'] .menu-entry:focus-visible:not(.disabled) {
+#app[data-theme-style='light-glass'] .menu-entry:focus-visible:not(.disabled) {
   transform: translateY(-2px);
   box-shadow: var(--contact-hover-shadow);
   border-color: var(--contact-hover-border);
   background: var(--contact-hover-bg);
 }
 
-#app[data-theme-style='dark-glass']
-  .table-td
-  .reference-open-modal:hover:not(.disabled),
-#app[data-theme-style='dark-glass']
-  .table-td
-  .reference-open-modal:focus:not(.disabled),
-#app[data-theme-style='dark-glass']
-  .table-td
-  .reference-open-modal:focus-visible:not(.disabled) {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 14%) !important;
-  border-color: rgb(255 255 255 / 20%) !important;
-}
-
 #app[data-theme-style='light-glass']
   .menu_category_block.menuEntry-variant.menuEntry-local-variant
   .menu-entry:hover:not(.disabled),
-#app[data-theme-style='dark-glass']
-  .menu_category_block.menuEntry-variant.menuEntry-local-variant
-  .menu-entry:hover:not(.disabled),
 #app[data-theme-style='light-glass']
-  .menu_category_block.menuEntry-variant.menuEntry-local-variant
-  .menu-entry:focus-visible:not(.disabled),
-#app[data-theme-style='dark-glass']
   .menu_category_block.menuEntry-variant.menuEntry-local-variant
   .menu-entry:focus-visible:not(.disabled) {
   transform: none;
@@ -1102,36 +904,10 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
   border: none;
 }
 
-#app[data-theme-style='dark-glass']
-  .menu_category_block.menuEntry-variant.menuEntry-local-variant
-  .menu-entry:hover:not(.disabled),
-#app[data-theme-style='dark-glass']
-  .menu_category_block.menuEntry-variant.menuEntry-local-variant
-  .menu-entry:focus-visible:not(.disabled) {
-  background: rgb(169 209 232 / 10%);
-}
-
-#app[data-theme-style='light-glass'] .ui-badge,
-#app[data-theme-style='dark-glass'] .ui-badge {
+#app[data-theme-style='light-glass'] .ui-badge {
   border: 1px solid var(--line);
   background: var(--surface-strong);
   color: var(--text-soft);
-}
-
-/* ── Save button — dark-glass ── */
-#app[data-theme-style='dark-glass'] .save-button,
-#app[data-theme-style='dark-glass'] .saving-indicator {
-  box-shadow:
-    0 0 20px rgba(89, 214, 207, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  border: 1.5px solid rgba(89, 214, 207, 0.5) !important;
-  border-radius: 999px !important;
-  background: linear-gradient(
-    135deg,
-    rgba(89, 214, 207, 0.25),
-    rgba(15, 118, 110, 0.25)
-  ) !important;
-  color: #59d6cf !important;
 }
 
 /* ── Save button — light-glass-warm ── */
@@ -1151,14 +927,6 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
   color: #fff !important;
 }
 
-/* ── Delete button pill — dark-glass ── */
-#app[data-theme-style='dark-glass'] .ui-button--outline-danger {
-  border: 1px solid rgba(255, 80, 60, 0.25) !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  color: rgba(255, 120, 100, 0.7) !important;
-}
-
 /* ── Delete button pill — light-glass-warm ── */
 #app[data-theme-style='light-glass'] .ui-button--outline-danger {
   border: 1px solid rgba(220, 60, 40, 0.2) !important;
@@ -1168,24 +936,10 @@ html[data-theme-style='dark-glass'] .tabbed-modal .header-panel {
 }
 
 /* ── Overlay ── */
-html[data-theme-style='light-glass'] .vm--overlay,
-html[data-theme-style='dark-glass'] .vm--overlay {
+html[data-theme-style='light-glass'] .vm--overlay {
   backdrop-filter: blur(10px) saturate(130%);
   -webkit-backdrop-filter: blur(10px) saturate(130%);
   background: var(--overlay-bg) !important;
-}
-
-/* ── Form cards — dark-glass ── */
-#app[data-theme-style='dark-glass']
-  .first_level_grid_block:not(.has-sub-blocks) {
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 18px !important;
-  background: rgba(255, 255, 255, 0.07) !important;
 }
 
 /* ── Form cards — light-glass-warm ── */
@@ -1203,7 +957,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 /* ── Form blocks with sub-blocks: transparent in glass themes ── */
-#app[data-theme-style='dark-glass'] .first_level_grid_block.has-sub-blocks,
 #app[data-theme-style='light-glass'] .first_level_grid_block.has-sub-blocks {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -1216,7 +969,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 /* ── Inline blocks (no sub-block): glass background ── */
-#app[data-theme-style='dark-glass'] .form_inline_block,
 #app[data-theme-style='light-glass'] .form_inline_block {
   margin-bottom: 0.75rem !important;
   box-shadow: none !important;
@@ -1226,46 +978,25 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   padding: 1.25rem !important;
 }
 
-#app[data-theme-style='dark-glass'] .form_inline_block:last-child,
 #app[data-theme-style='light-glass'] .form_inline_block:last-child {
   margin-bottom: 0 !important;
 }
 
-#app[data-theme-style='dark-glass'] .form_inline_block .border-label,
 #app[data-theme-style='light-glass'] .form_inline_block .border-label {
   background-color: transparent !important;
-}
-
-#app[data-theme-style='dark-glass'] .form_inline_block .ui-input,
-#app[data-theme-style='dark-glass'] .form_inline_block .ui-select {
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  border-radius: var(--radius-input, 10px) !important;
-  background: var(--cell-backgroundColor) !important;
 }
 
 #app[data-theme-style='light-glass'] .form_inline_block .ui-input,
 #app[data-theme-style='light-glass'] .form_inline_block .ui-select {
   border-color: rgba(143, 214, 228, 0.45) !important;
   border-radius: var(--radius-input, 12px) !important;
-  background: var(--cell-backgroundColor) !important;
-}
-
-/* ── Form sub-blocks — dark-glass ── */
-#app[data-theme-style='dark-glass'] .form_sub_block {
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  margin-bottom: 0.75rem !important;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 18px !important;
-  background: var(--sub-block-color, rgba(255, 255, 255, 0.07)) !important;
-  padding: 1.5rem !important;
+  background-color: var(--cell-backgroundColor) !important;
 }
 
 /* ── Form sub-blocks — light-glass-warm ── */
 #app[data-theme-style='light-glass'] .form_sub_block {
+  --form-sub-block-padding: 1.25rem 1.375rem;
+
   backdrop-filter: blur(40px) saturate(180%) brightness(1.03) !important;
   -webkit-backdrop-filter: blur(40px) saturate(180%) brightness(1.03) !important;
   margin-bottom: 0.75rem !important;
@@ -1275,57 +1006,27 @@ html[data-theme-style='dark-glass'] .vm--overlay {
     inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
   border: 1px solid rgba(255, 255, 255, 0.75) !important;
   border-radius: 20px !important;
-  background: var(--sub-block-color, rgba(255, 255, 255, 0.42)) !important;
-  padding: 1.5rem !important;
+  background: rgb(255 255 255 / 42%) !important;
+  padding: var(--form-sub-block-padding) !important;
 }
 
-#app[data-theme-style='dark-glass'] .form_sub_block:last-child,
 #app[data-theme-style='light-glass'] .form_sub_block:last-child {
   margin-bottom: 0 !important;
 }
 
-#app[data-theme-style='dark-glass'] .form_sub_block__title,
-#app[data-theme-style='light-glass'] .form_sub_block__title {
-  margin-bottom: 1.25rem !important;
-  padding-bottom: 0 !important;
-  font-weight: 700 !important;
-  font-size: 9px !important;
-  font-family: 'Space Grotesk', Manrope, sans-serif !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-}
-
-#app[data-theme-style='dark-glass'] .form_sub_block__title {
-  color: rgba(89, 214, 207, 0.6) !important;
-}
-
-#app[data-theme-style='light-glass'] .form_sub_block__title {
-  color: #1a5f7a !important;
-}
-
 /* ── border-label inside sub-blocks: use sub-block bg ── */
-#app[data-theme-style='dark-glass'] .form_sub_block .border-label,
 #app[data-theme-style='light-glass'] .form_sub_block .border-label {
   background-color: transparent !important;
-}
-
-/* ── Inputs inside sub-blocks ── */
-#app[data-theme-style='dark-glass'] .form_sub_block .ui-input,
-#app[data-theme-style='dark-glass'] .form_sub_block .ui-select {
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  border-radius: var(--radius-input, 10px) !important;
-  background: var(--cell-backgroundColor) !important;
 }
 
 #app[data-theme-style='light-glass'] .form_sub_block .ui-input,
 #app[data-theme-style='light-glass'] .form_sub_block .ui-select {
   border-color: rgba(143, 214, 228, 0.45) !important;
   border-radius: var(--radius-input, 12px) !important;
-  background: var(--cell-backgroundColor) !important;
+  background-color: var(--cell-backgroundColor) !important;
 }
 
 /* ── Nested user-views inside sub-blocks: remove extra borders ── */
-#app[data-theme-style='dark-glass'] .form_sub_block .nested-userview,
 #app[data-theme-style='light-glass'] .form_sub_block .nested-userview {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
@@ -1334,23 +1035,9 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 /* ── Tables inside sub-blocks: glass-table styling ── */
-#app[data-theme-style='dark-glass'] .form_sub_block .table,
 #app[data-theme-style='light-glass'] .form_sub_block .table {
   border-collapse: separate !important;
   border-spacing: 0 6px !important;
-}
-
-#app[data-theme-style='dark-glass'] .form_sub_block .table td {
-  border: none !important;
-  background: rgb(255 255 255 / 2%) !important;
-}
-
-#app[data-theme-style='dark-glass'] .form_sub_block .table th {
-  border: none !important;
-  color: var(--muted) !important;
-  font-size: 0.7rem !important;
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase !important;
 }
 
 /* ── Glass table: floating rows ──
@@ -1365,132 +1052,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
      --backgroundColor on the td which cell-local-variant maps to --cell-backgroundColor
      at the td level, overriding the inherited tr value. ── */
 
-/* dark-glass — row variables */
-#app[data-theme-style='dark-glass'] .custom-table tbody tr {
-  --glass-row-bg: rgba(255, 255, 255, 0.012);
-  --glass-row-border: rgba(255, 255, 255, 0.03);
-  --glass-fixed-bg: #081120;
-  background: var(--glass-row-bg);
-}
-
-#app[data-theme-style='dark-glass'] .custom-table tbody tr td {
-  /* cell-local-variant computes --cell-backgroundColor from --backgroundColor.
-     default-variant class on td sets --backgroundColor: #0b1623 which overrides
-     the inherited value from tr. We override --backgroundColor directly on td
-     to force the glass row bg — variant chips override this at a more specific
-     level via their own variant class on the inner .option element. */
-  --backgroundColor: transparent;
-  --cell-backgroundColor: transparent;
-  border-top: 1px solid var(--glass-row-border) !important;
-  border-right: none !important;
-  border-bottom: 1px solid var(--glass-row-border) !important;
-  border-left: none !important;
-  background: transparent !important;
-  color: #e7ecef;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table tbody tr td:first-child {
-  border: none !important;
-  border-radius: 14px 0 0 14px !important;
-  background-image: linear-gradient(
-      to right,
-      transparent 14px,
-      var(--glass-row-border) 14px
-    ),
-    linear-gradient(to right, transparent 14px, var(--glass-row-border) 14px) !important;
-  background-position:
-    top left,
-    bottom left !important;
-  background-size:
-    100% 1px,
-    100% 1px !important;
-  background-repeat: no-repeat !important;
-  overflow: hidden;
-}
-
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr
-  td:first-child::before {
-  border-radius: 14px 0 0 14px;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table tbody tr td:last-child {
-  border: none !important;
-  border-radius: 0 14px 14px 0 !important;
-  background-image: linear-gradient(
-      to right,
-      var(--glass-row-border) calc(100% - 14px),
-      transparent calc(100% - 14px)
-    ),
-    linear-gradient(
-      to right,
-      var(--glass-row-border) calc(100% - 14px),
-      transparent calc(100% - 14px)
-    ) !important;
-  background-position:
-    top left,
-    bottom left !important;
-  background-size:
-    100% 1px,
-    100% 1px !important;
-  background-repeat: no-repeat !important;
-  overflow: hidden;
-}
-
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr
-  td:last-child::before {
-  border-radius: 0 14px 14px 0;
-}
-
-/* dark-glass — hover */
-#app[data-theme-style='dark-glass'] .custom-table tbody tr:hover {
-  --glass-row-bg: rgba(79, 214, 190, 0.08);
-  --glass-row-border: rgba(79, 214, 190, 0.18);
-  --glass-fixed-bg: #0b1e29;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table tbody tr:hover td {
-  --backgroundColor: transparent;
-  --cell-backgroundColor: transparent;
-}
-
-/* dark-glass — cursor (active row on tap/click) */
-#app[data-theme-style='dark-glass'] .custom-table tbody tr:has(td.cursor),
-#app[data-theme-style='dark-glass'] .custom-table tbody tr:has(td.selected) {
-  --glass-row-bg: rgba(79, 214, 190, 0.11);
-  --glass-row-border: rgba(79, 214, 190, 0.24);
-  --glass-fixed-bg: #0b1e29;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table tbody tr:has(td.cursor) td,
-#app[data-theme-style='dark-glass'] .custom-table tbody tr:has(td.selected) td {
-  --backgroundColor: transparent;
-  --cell-backgroundColor: transparent;
-}
-
-/* dark-glass — selected row */
-#app[data-theme-style='dark-glass'] .custom-table tbody tr.selected,
-#app[data-theme-style='dark-glass'] .custom-table tbody tr.table-tr.selected {
-  --glass-row-bg: rgba(79, 214, 190, 0.1);
-  --glass-row-border: rgba(79, 214, 190, 0.22);
-  --glass-fixed-bg: #0b1e29;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table tbody tr.selected td,
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr.table-tr.selected
-  td {
-  --backgroundColor: transparent;
-  --cell-backgroundColor: transparent;
-}
-
 /* light-glass — row variables */
 #app[data-theme-style='light-glass'] .custom-table tbody tr {
   --glass-row-bg: rgba(255, 255, 255, 0.22);
@@ -1500,8 +1061,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 #app[data-theme-style='light-glass'] .custom-table tbody tr td {
-  --backgroundColor: transparent;
-  --cell-backgroundColor: transparent;
   border-top: 1px solid var(--glass-row-border) !important;
   border-right: none !important;
   border-bottom: 1px solid var(--glass-row-border) !important;
@@ -1575,6 +1134,25 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   --glass-fixed-bg: #ebece8;
 }
 
+/* Гасим фон только у ячеек без явного варианта палитры: подсветка строки
+   (cell_variant / cell_color) иначе теряется в стеклянной теме. */
+#app[data-theme-style='light-glass']
+  .custom-table
+  tbody
+  tr
+  td:not(.has-cell-variant) {
+  --backgroundColor: transparent;
+  --cell-backgroundColor: transparent;
+}
+
+#app[data-theme-style='light-glass']
+  .custom-table
+  tbody
+  tr
+  td.has-cell-variant {
+  background: var(--cell-backgroundColor) !important;
+}
+
 #app[data-theme-style='light-glass'] .custom-table tbody tr:hover td {
   --backgroundColor: transparent;
   --cell-backgroundColor: transparent;
@@ -1616,21 +1194,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   --cell-backgroundColor: transparent;
 }
 
-/* Accent gradient on the active cell itself */
-#app[data-theme-style='dark-glass'] .custom-table tbody td.cursor::after,
-#app[data-theme-style='dark-glass'] .custom-table tbody td.selected::after {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    rgba(79, 214, 190, 0.22) 0%,
-    rgba(79, 214, 190, 0.08) 100%
-  );
-  pointer-events: none;
-  content: '';
-}
-
 #app[data-theme-style='light-glass'] .custom-table tbody td.cursor::after,
 #app[data-theme-style='light-glass'] .custom-table tbody td.selected::after {
   position: absolute;
@@ -1645,18 +1208,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   content: '';
 }
 
-/* ── Glass table: option chip pill shape ──
-   Reference fields with no explicit color get a subtle glass chip.
-   Explicitly coloured variants keep their chip appearance with pill shape. ── */
-
-#app[data-theme-style='dark-glass']
-  .custom-table
-  .option.option-variant.option-local-variant {
-  border-color: rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
 #app[data-theme-style='light-glass']
   .custom-table
   .option.option-variant.option-local-variant {
@@ -1665,7 +1216,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   background: rgba(255, 255, 255, 0.32);
 }
 
-#app[data-theme-style='dark-glass'] .custom-table .option:not(.option-variant),
 #app[data-theme-style='light-glass']
   .custom-table
   .option:not(.option-variant) {
@@ -1675,18 +1225,12 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 /* ── Glass table: vertical padding & utility columns ── */
 
 /* Reduce row height to match design (default is 1rem = 16px, design uses 11px) */
-#app[data-theme-style='dark-glass'] .custom-table tbody .table-td,
 #app[data-theme-style='light-glass'] .custom-table tbody .table-td {
   --td-vertical-padding: 11px;
 }
 
 /* Disable backdrop-filter on non-fixed tbody td — it kills scroll performance
    with many rows. Keep it on fixed-cell so pinned columns blur content behind. */
-#app[data-theme-style='dark-glass'] .custom-table tbody td:not(.fixed-cell),
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  td:not(.fixed-cell)::before,
 #app[data-theme-style='light-glass'] .custom-table tbody td:not(.fixed-cell),
 #app[data-theme-style='light-glass']
   .custom-table
@@ -1698,7 +1242,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 
 /* Fixed-cell (sticky) overlays — backdrop-filter can't blur sibling scroll
    content (same compositing layer), so we use an opaque --card background. */
-#app[data-theme-style='dark-glass'] .custom-table tbody td.fixed-cell.table-td,
 #app[data-theme-style='light-glass']
   .custom-table
   tbody
@@ -1707,10 +1250,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   -webkit-backdrop-filter: none !important;
 }
 
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  td.fixed-cell.table-td::before,
 #app[data-theme-style='light-glass']
   .custom-table
   tbody
@@ -1725,23 +1264,11 @@ html[data-theme-style='dark-glass'] .vm--overlay {
    Strategy: transparent bg + backdrop-filter blur on cell, then ::before adds the same
    semi-transparent tint on top → visually matches data fixed-cells.
    With padding: 0 on wrapper, sticky cells sit at left: 0 — no gap to cover. */
-#app[data-theme-style='dark-glass'] .custom-table tbody tr td.select-row-cell,
-#app[data-theme-style='dark-glass'] .custom-table tbody tr td.add-entry-cell,
 #app[data-theme-style='light-glass'] .custom-table tbody tr td.select-row-cell,
 #app[data-theme-style='light-glass'] .custom-table tbody tr td.add-entry-cell {
   background: transparent !important;
 }
 
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr
-  td.select-row-cell::before,
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr
-  td.add-entry-cell::before,
 #app[data-theme-style='light-glass']
   .custom-table
   tbody
@@ -1760,18 +1287,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   content: '';
 }
 
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr
-  td.select-row-cell
-  > *,
-#app[data-theme-style='dark-glass']
-  .custom-table
-  tbody
-  tr
-  td.add-entry-cell
-  > *,
 #app[data-theme-style='light-glass']
   .custom-table
   tbody
@@ -1789,17 +1304,8 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 /* ── Field row gap — glass themes ── */
-#app[data-theme-style='dark-glass'] .form_grid_block__column:not(:last-child),
 #app[data-theme-style='light-glass'] .form_grid_block__column:not(:last-child) {
   margin-bottom: 1rem !important;
-}
-
-/* ── Required indicator — glass themes ── */
-#app[data-theme-style='dark-glass'] .required-indicator.empty {
-  box-shadow: 0 0 6px rgba(255, 120, 100, 0.5) !important;
-  background-color: rgba(255, 120, 100, 0.8) !important;
-  width: 5px !important;
-  height: 5px !important;
 }
 
 #app[data-theme-style='light-glass'] .required-indicator.empty {
@@ -1810,14 +1316,12 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 /* ── Disabled indicator — glass themes ── */
-#app[data-theme-style='dark-glass'] .disabled-indicator .material-icons,
 #app[data-theme-style='light-glass'] .disabled-indicator .material-icons {
   opacity: 0.5;
   font-size: 1rem;
 }
 
 /* ── Floating label typography — glass themes ── */
-#app[data-theme-style='dark-glass'] .border-label,
 #app[data-theme-style='light-glass'] .border-label {
   top: -0.65rem !important;
   background-color: transparent !important;
@@ -1828,61 +1332,12 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   text-transform: uppercase;
 }
 
-#app[data-theme-style='dark-glass'] .border-label {
-  color: rgba(255, 255, 255, 0.35);
-}
-
 #app[data-theme-style='light-glass'] .border-label {
   color: #6f6a62;
 }
 
-/* Focused state */
-#app[data-theme-style='dark-glass'] .increase-z-index.border-label {
-  color: rgba(89, 214, 207, 0.7);
-}
-
 #app[data-theme-style='light-glass'] .increase-z-index.border-label {
   color: #1a5f7a;
-}
-
-/* ── Ambient orbs — dark-glass form cards ── */
-#app[data-theme-style='dark-glass']
-  .first_level_grid_block:not(.has-sub-blocks),
-#app[data-theme-style='dark-glass'] .form_sub_block {
-  position: relative;
-  isolation: isolate;
-}
-
-#app[data-theme-style='dark-glass']
-  .first_level_grid_block:not(.has-sub-blocks)::before,
-#app[data-theme-style='dark-glass'] .form_sub_block::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 0;
-  filter: blur(80px);
-  border-radius: 999px;
-  background: rgba(89, 214, 207, 0.07);
-  width: 300px;
-  height: 300px;
-  pointer-events: none;
-  content: '';
-}
-
-#app[data-theme-style='dark-glass']
-  .first_level_grid_block:not(.has-sub-blocks)::after,
-#app[data-theme-style='dark-glass'] .form_sub_block::after {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  z-index: 0;
-  filter: blur(70px);
-  border-radius: 999px;
-  background: rgba(15, 118, 110, 0.09);
-  width: 250px;
-  height: 250px;
-  pointer-events: none;
-  content: '';
 }
 
 /* ── Ambient orbs — light-glass-warm form cards ── */
@@ -1926,10 +1381,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 }
 
 /* ── Card content above orbs ── */
-#app[data-theme-style='dark-glass']
-  .first_level_grid_block:not(.has-sub-blocks)
-  > *,
-#app[data-theme-style='dark-glass'] .form_sub_block > *,
 #app[data-theme-style='light-glass']
   .first_level_grid_block:not(.has-sub-blocks)
   > *,
@@ -1940,8 +1391,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 
 /* ── Glass table: header th ── */
 
-#app[data-theme-style='dark-glass'] .custom-table th,
-#app[data-theme-style='dark-glass'] .custom-table th.fixed-cell,
 #app[data-theme-style='light-glass'] .custom-table th,
 #app[data-theme-style='light-glass'] .custom-table th.fixed-cell {
   /* --cell-backgroundColor controls the ::before pseudo-element on fixed-cell */
@@ -1954,18 +1403,7 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   background-color: transparent !important;
 }
 
-#app[data-theme-style='dark-glass'] .custom-table .table-th .column-capture,
 #app[data-theme-style='light-glass'] .custom-table .table-th .column-capture {
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase !important;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table .table-th {
-  background-color: transparent;
-  color: rgba(79, 214, 190, 0.55);
-  font-weight: 700;
-  font-size: 0.75rem !important;
-  font-family: 'Space Grotesk', sans-serif;
   letter-spacing: 0.1em !important;
   text-transform: uppercase !important;
 }
@@ -1978,25 +1416,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   font-family: 'Space Grotesk', sans-serif;
   letter-spacing: 0.1em !important;
   text-transform: uppercase !important;
-}
-
-/* ── Glass table: resize handle & drag affordance ── */
-
-#app[data-theme-style='dark-glass'] .custom-table .resize-column-thumb {
-  background-color: rgba(79, 214, 190, 0.12);
-  width: 4px;
-}
-
-#app[data-theme-style='dark-glass']
-  .custom-table
-  .resize-column-thumb
-  .material-icons {
-  color: rgba(79, 214, 190, 0.55);
-  font-size: 0.7rem;
-}
-
-#app[data-theme-style='dark-glass'] .custom-table th .table-th .material-icons {
-  color: rgba(79, 214, 190, 0.45);
 }
 
 #app[data-theme-style='light-glass'] .custom-table .resize-column-thumb {
@@ -2020,43 +1439,8 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   color: rgba(33, 133, 160, 0.45);
 }
 
-/* Column drop-target indicator */
-#app[data-theme-style='dark-glass'] .custom-table th.column-drop-target {
-  outline-color: rgba(79, 214, 190, 0.6);
-}
-
 #app[data-theme-style='light-glass'] .custom-table th.column-drop-target {
   outline-color: rgba(33, 133, 160, 0.5);
-}
-
-/* ── Glass table: vertical dividers (opt-in) ── */
-
-#app[data-theme-style='dark-glass']
-  .custom-table.show-vertical-borders
-  tbody
-  tr
-  td
-  + td {
-  border-left: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-#app[data-theme-style='dark-glass']
-  .custom-table.show-vertical-borders
-  tbody
-  tr:hover
-  td
-  + td {
-  border-left-color: rgba(79, 214, 190, 0.14);
-}
-
-#app[data-theme-style='dark-glass'] .custom-table.show-vertical-borders th {
-  border-right: 1px solid rgba(79, 214, 190, 0.1);
-}
-
-#app[data-theme-style='dark-glass']
-  .custom-table.show-vertical-borders
-  th:last-child {
-  border-right: none;
 }
 
 #app[data-theme-style='light-glass']
@@ -2087,18 +1471,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   border-right: none;
 }
 
-/* ── Glass table: footer row ── */
-
-#app[data-theme-style='dark-glass']
-  .custom-table
-  .table-footer-row
-  .table-footer-cell {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: none;
-  background: rgba(255, 255, 255, 0.035);
-  color: rgba(149, 167, 182, 0.7);
-}
-
 #app[data-theme-style='light-glass']
   .custom-table
   .table-footer-row
@@ -2109,33 +1481,14 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   color: rgba(111, 106, 98, 0.7);
 }
 
-/* ── Fixed column shadow border ── */
-
-#app[data-theme-style='dark-glass']
-  .custom-table.show-fixed-column-border
-  .last-fixed-cell {
-  border-right: 1px solid rgba(79, 214, 190, 0.16);
-}
-
 #app[data-theme-style='light-glass']
   .custom-table.show-fixed-column-border
   .last-fixed-cell {
   border-right: 1px solid rgba(33, 133, 160, 0.15);
 }
 
-/* ── Glass table: remove default td border-bottom (replaced by pill borders) ── */
-
-#app[data-theme-style='dark-glass'] .custom-table tbody td {
-  border-bottom: none !important;
-}
-
 #app[data-theme-style='light-glass'] .custom-table tbody td {
   border-bottom: none !important;
-}
-
-/* Also remove the horizontal border inherited on th */
-#app[data-theme-style='dark-glass'] .custom-table thead tr {
-  border-bottom: none;
 }
 
 #app[data-theme-style='light-glass'] .custom-table thead tr {
@@ -2145,7 +1498,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
 /* ══════════════════════════════════════════════
    Enum Chips — glass themes
    ══════════════════════════════════════════════ */
-#app[data-theme-style='dark-glass'] .chip,
 #app[data-theme-style='light-glass'] .chip {
   display: inline-block;
   border-radius: 999px;
@@ -2155,13 +1507,6 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   line-height: 1.4;
   font-family: 'Space Grotesk', Manrope, sans-serif;
   white-space: nowrap;
-}
-
-/* Neutral chip — dark-glass */
-#app[data-theme-style='dark-glass'] .chip {
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
 }
 
 /* Neutral chip — light-glass-warm */
@@ -2223,138 +1568,61 @@ html[data-theme-style='dark-glass'] .vm--overlay {
   color: #4d7c0f;
 }
 
-/* Coloured chips — dark-glass */
-#app[data-theme-style='dark-glass'] .chip.green {
-  border-color: rgba(34, 197, 94, 0.32);
-  background: rgba(34, 197, 94, 0.18);
-  color: #4ade80;
-}
-#app[data-theme-style='dark-glass'] .chip.teal {
-  border-color: rgba(20, 184, 166, 0.32);
-  background: rgba(20, 184, 166, 0.18);
-  color: #2dd4bf;
-}
-#app[data-theme-style='dark-glass'] .chip.blue {
-  border-color: rgba(59, 130, 246, 0.32);
-  background: rgba(59, 130, 246, 0.18);
-  color: #60a5fa;
-}
-#app[data-theme-style='dark-glass'] .chip.indigo {
-  border-color: rgba(99, 102, 241, 0.32);
-  background: rgba(99, 102, 241, 0.18);
-  color: #818cf8;
-}
-#app[data-theme-style='dark-glass'] .chip.purple {
-  border-color: rgba(168, 85, 247, 0.32);
-  background: rgba(168, 85, 247, 0.18);
-  color: #c084fc;
-}
-#app[data-theme-style='dark-glass'] .chip.amber {
-  border-color: rgba(245, 158, 11, 0.32);
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
-}
-#app[data-theme-style='dark-glass'] .chip.orange {
-  border-color: rgba(249, 115, 22, 0.32);
-  background: rgba(249, 115, 22, 0.18);
-  color: #fb923c;
-}
-#app[data-theme-style='dark-glass'] .chip.rose {
-  border-color: rgba(244, 63, 94, 0.32);
-  background: rgba(244, 63, 94, 0.18);
-  color: #fb7185;
-}
-#app[data-theme-style='dark-glass'] .chip.sky {
-  border-color: rgba(14, 165, 233, 0.32);
-  background: rgba(14, 165, 233, 0.18);
-  color: #38bdf8;
-}
-#app[data-theme-style='dark-glass'] .chip.lime {
-  border-color: rgba(132, 204, 22, 0.32);
-  background: rgba(132, 204, 22, 0.18);
-  color: #a3e635;
-}
-
 /* Disable form entry animation in glass themes — transform breaks scrollHeight on first scroll */
-#app[data-theme-style='dark-glass'] .view-form,
 #app[data-theme-style='light-glass'] .view-form {
   animation: none !important;
 }
 
 /* Remove overflow from nested scroll containers in glass themes — Chrome wastes the first
    scroll gesture on inner elements with overflow:auto before bubbling to the real scroller */
-html[data-theme-style='dark-glass'] .tabbed-modal .content,
 html[data-theme-style='light-glass'] .tabbed-modal .content,
-#app[data-theme-style='dark-glass'] .userview-wrapper,
 #app[data-theme-style='light-glass'] .userview-wrapper,
-#app[data-theme-style='dark-glass'] .view-container,
 #app[data-theme-style='light-glass'] .view-container,
-#app[data-theme-style='dark-glass'] .view-form,
 #app[data-theme-style='light-glass'] .view-form {
   overflow: visible !important;
 }
 
 /* Embedded tables in forms: userview-wrapper bg covers glass table content */
-#app[data-theme-style='dark-glass'] .form_sub_block .userview-wrapper,
 #app[data-theme-style='light-glass'] .form_sub_block .userview-wrapper,
-#app[data-theme-style='dark-glass'] .first_level_grid_block .userview-wrapper,
 #app[data-theme-style='light-glass'] .first_level_grid_block .userview-wrapper {
   background-color: transparent !important;
 }
 
+/* Pinned headers of a full-width nested view whose table keeps its own
+   horizontal scroll: Chrome doesn't feed the rows inside that scroller to the
+   backdrop blur of the panel or the header row, so make them opaque. */
+#app[data-theme-style='light-glass']
+  .full-width-element
+  .nested-userview:has(.table-wrapper.horizontal-overflow)
+  > .header-panel,
+#app[data-theme-style='light-glass']
+  .full-width-element
+  .nested-userview
+  .table-wrapper.horizontal-overflow
+  .custom-table
+  .table-th {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgb(250, 246, 242) !important;
+}
+
 /* Non-sticky fixed-cells: opaque overlay not needed when columns are static.
    stick-fixed-columns is toggled by Table.vue ResizeObserver (width > 1000px). */
-#app[data-theme-style='dark-glass']
+#app[data-theme-style='light-glass']
   .table-wrapper:not(.stick-fixed-columns)
   tbody
   td.fixed-cell.table-td::before,
 #app[data-theme-style='light-glass']
   .table-wrapper:not(.stick-fixed-columns)
   tbody
-  td.fixed-cell.table-td::before,
-#app[data-theme-style='dark-glass']
-  .table-wrapper:not(.stick-fixed-columns)
-  tbody
   tr
   td.select-row-cell::before,
-#app[data-theme-style='light-glass']
-  .table-wrapper:not(.stick-fixed-columns)
-  tbody
-  tr
-  td.select-row-cell::before,
-#app[data-theme-style='dark-glass']
-  .table-wrapper:not(.stick-fixed-columns)
-  tbody
-  tr
-  td.add-entry-cell::before,
 #app[data-theme-style='light-glass']
   .table-wrapper:not(.stick-fixed-columns)
   tbody
   tr
   td.add-entry-cell::before {
   background-color: transparent !important;
-}
-
-/* Sticky fixed-cells inside forms: nearly-opaque bg that lets ambient orb
-   colours subtly bleed through while fully hiding scrolling content. */
-#app[data-theme-style='dark-glass']
-  .form_sub_block
-  .table-wrapper.stick-fixed-columns
-  tbody
-  td.fixed-cell.table-td::before,
-#app[data-theme-style='dark-glass']
-  .form_sub_block
-  .table-wrapper.stick-fixed-columns
-  tbody
-  tr
-  td.select-row-cell::before,
-#app[data-theme-style='dark-glass']
-  .form_sub_block
-  .table-wrapper.stick-fixed-columns
-  tbody
-  tr
-  td.add-entry-cell::before {
-  background-color: rgba(8, 17, 32, 0.92) !important;
 }
 
 #app[data-theme-style='light-glass']
@@ -2379,27 +1647,16 @@ html[data-theme-style='light-glass'] .tabbed-modal .content,
 
 @supports not (backdrop-filter: blur(1px)) {
   #app[data-theme-style='light-glass'] .header-panel,
-  #app[data-theme-style='dark-glass'] .header-panel,
   #app[data-theme-style='light-glass'] .menu_category_block,
-  #app[data-theme-style='dark-glass'] .menu_category_block,
   #app[data-theme-style='light-glass'] .table-wrapper.root,
-  #app[data-theme-style='dark-glass'] .table-wrapper.root,
   html[data-theme-style='light-glass'] .popper,
-  html[data-theme-style='dark-glass'] .popper,
-  html[data-theme-style='light-glass'] .vm--modal,
-  html[data-theme-style='dark-glass'] .vm--modal {
+  html[data-theme-style='light-glass'] .vm--modal {
     background: var(--card) !important;
   }
 
-  #app[data-theme-style='dark-glass'] .form_sub_block,
   #app[data-theme-style='light-glass'] .form_sub_block,
-  #app[data-theme-style='dark-glass'] .form_inline_block,
   #app[data-theme-style='light-glass'] .form_inline_block {
     background: var(--card) !important;
-  }
-
-  #app[data-theme-style='dark-glass'] .custom-table tbody tr td {
-    background: rgba(17, 32, 46, 0.85) !important;
   }
 
   #app[data-theme-style='light-glass'] .custom-table tbody tr td {
@@ -2460,14 +1717,32 @@ html[data-theme-style='light-glass'] {
 }
 
 html[data-theme-style='dark-glass'] {
-  --status-error: #f87171;
-  --finish-toast-success-rgb: 79, 214, 190;
-  --finish-toast-warning-rgb: 246, 185, 65;
-  --finish-toast-error-rgb: 248, 113, 113;
+  --status-error: #ff5c6b;
+  --finish-toast-success-rgb: 52, 226, 138;
+  --finish-toast-warning-rgb: 255, 186, 83;
+  --finish-toast-error-rgb: 255, 92, 107;
+}
+
+html[data-theme-style='light-glass-cool'] {
+  --status-error: #e23d50;
+  --finish-toast-success-rgb: 15, 169, 104;
+  --finish-toast-warning-rgb: 196, 145, 20;
+  --finish-toast-error-rgb: 226, 61, 80;
+}
+
+html[data-theme-style='light-glass-warm'] {
+  --status-error: #c94f43;
+  --finish-toast-success-rgb: 30, 142, 90;
+  --finish-toast-warning-rgb: 180, 83, 9;
+  --finish-toast-error-rgb: 201, 79, 67;
 }
 
 html[data-theme-style='light-glass'],
-html[data-theme-style='dark-glass'] {
+html[data-theme-style='dark-glass'],
+html[data-theme-style='light-glass-cool'],
+html[data-theme-style='light-glass-warm'],
+html[data-theme-style='light-glass-editorial'],
+html[data-theme-style='dark-glass-editorial'] {
   /* Base glass structure — shared by all statuses.
      will-change: transform promotes the toast to its own GPU compositing layer,
      decoupling its repaint from the animated blobs inside #app. */
@@ -2569,5 +1844,97 @@ html[data-theme-style='dark-glass'] {
     .ui-toast-close:hover {
       opacity: 1;
     }
+  }
+}
+
+/* Glass Themes 2.0 — dark-glass (new look) + light-glass-cool. */
+@import 'glass2';
+@import 'editorial';
+@import 'editorial_student';
+@import 'editorial_v2_layout';
+@import 'editorial_table_header';
+@import 'editorial_table_list';
+@import 'editorial_studio';
+
+#app:not(
+    [data-theme-style='light-glass-editorial'],
+    [data-theme-style='dark-glass-editorial']
+  )
+  .form_sub_block--titled {
+  padding: 0 !important;
+
+  > .form-grid-fields {
+    padding: var(--form-sub-block-padding);
+  }
+
+  > .form_sub_block__title {
+    --form-heading-accent: var(
+      --link,
+      var(--primary, var(--default-foregroundColor))
+    );
+    --form-heading-source: var(
+      --form-section-color,
+      var(--form-heading-accent)
+    );
+    --form-heading-tint: color-mix(
+      in srgb,
+      var(--form-heading-source) 32%,
+      transparent
+    );
+    --form-heading-marker: var(--form-heading-accent);
+
+    @supports (color: rgb(from red r g b / 20%)) {
+      --form-heading-tint: rgb(
+        from var(--form-heading-source) r g b / min(alpha, 0.14)
+      );
+      --form-heading-marker: color-mix(
+        in srgb,
+        rgb(from var(--form-heading-source) r g b / 100%),
+        var(--text-primary, var(--default-foregroundColor)) 25%
+      );
+    }
+
+    @include card-section-heading(
+      var(--form-heading-tint),
+      var(--form-heading-marker)
+    );
+
+    box-shadow: none;
+    border-radius: inherit;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    color: var(--text-primary, var(--default-foregroundColor));
+    font-weight: 650;
+    font-size: 13px;
+    line-height: 1.35;
+    letter-spacing: normal;
+    text-transform: none;
+
+    .form-sub-block-caption {
+      flex: 1 1 auto;
+    }
+  }
+
+  > summary.form_sub_block__title {
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--form-heading-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  &:is(details:not([open])) > .form_sub_block__title {
+    border-bottom: 0;
+    border-radius: inherit;
+  }
+
+  &:is(details[open]) > .form_sub_block__title .material-icons {
+    rotate: 180deg;
   }
 }

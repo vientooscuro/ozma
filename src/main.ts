@@ -14,6 +14,7 @@ import OzmaLink from '@/components/OzmaLink'
 import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import ButtonGroup from '@/components/buttons/ButtonGroup.vue'
 import FormControl from '@/components/FormControl.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { VueIsMobile } from '@/components'
 import App from '@/App.vue'
 
@@ -27,6 +28,7 @@ import errorsModule from '@/state/errors'
 import reloadModule from '@/state/reload'
 import windowsModule from '@/state/windows'
 import translationsModule, { installUserString } from '@/state/translations'
+import mainMenuModule from '@/state/main_menu'
 
 import '@/styles/tailwind.css'
 import '@/styles/style.scss'
@@ -46,6 +48,7 @@ export const store = createStore({
     reload: reloadModule,
     windows: windowsModule,
     translations: translationsModule,
+    mainMenu: mainMenuModule,
   },
 })
 
@@ -235,6 +238,7 @@ application.component('ButtonsPanel', ButtonsPanel)
 application.component('ButtonGroup', ButtonGroup)
 application.component('FormControl', FormControl)
 application.component('OzmaLink', OzmaLink)
+application.component('AppIcon', AppIcon)
 
 application.directive('visible', (el: HTMLElement, binding) => {
   el.style.visibility = binding.value ? 'visible' : 'hidden'

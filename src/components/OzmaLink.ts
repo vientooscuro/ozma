@@ -9,6 +9,9 @@ export default defineComponent({
     link: { type: Object as PropType<Link>, default: null },
     noHref: Boolean,
     disabled: Boolean,
+    interceptClick: Function as PropType<
+      (event: MouseEvent, navigate: () => void) => void
+    >,
   },
   emits: ['goto', 'click'],
   setup(props, { emit, slots }) {
@@ -30,8 +33,15 @@ export default defineComponent({
           return
         }
         event.preventDefault()
-        emit('click')
-        void handler.handler()
+        const navigate = () => {
+          emit('click')
+          void handler.handler()
+        }
+        if (props.interceptClick) {
+          props.interceptClick(event, navigate)
+        } else {
+          navigate()
+        }
       }
 
       return !props.noHref && handler.href !== null

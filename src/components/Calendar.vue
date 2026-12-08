@@ -26,7 +26,7 @@
         disabled: disabled,
       },
     ]"
-    :style="{ minWidth: isCellEdit ? '10rem' : undefined }"
+    :style="{ minWidth: isCellEdit && !editorialCell ? '10rem' : undefined }"
   >
     <popper
       ref="popup"
@@ -51,7 +51,7 @@
       <template #reference>
         <div class="calendar_container" @click="openPopup">
           <div class="main-input">
-            <UiInputGroup class="focus-entire">
+            <UiInputGroup :class="{ 'focus-entire': !editorialCell }">
               <UiInput
                 ref="control"
                 type="text"
@@ -70,7 +70,7 @@
                   class="with-material-icon calendar-icon"
                   :style="{ backgroundColor }"
                 >
-                  <i class="material-icons">event</i>
+                  <AppIcon name="event" />
                 </UiInputText>
               </UiInputAppend>
             </UiInputGroup>
@@ -93,14 +93,14 @@
                 ]"
                 @click="selectValue(null)"
               >
-                <span class="material-icons md-18 oz:mr-1!">clear</span>
+                <AppIcon class="md-18 oz:mr-1!" name="clear" />
                 {{ $t('clear') }}
               </button>
             </div>
 
             <DatePicker :value="dateValue" @update:value="onDatePicked" />
             <button class="today material-button" @click="setDateToday($event)">
-              <span class="material-icons md-18 oz:mr-1!">today</span>
+              <AppIcon class="md-18 oz:mr-1!" name="today" />
               {{ $t('today').toString() }}
             </button>
           </div>
@@ -165,6 +165,7 @@ export class Calendar extends Vue {
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
   @Prop({ type: String }) backgroundColor!: string
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
+  @Prop({ type: Boolean, default: false }) editorialCell!: boolean
 
   isPopupOpen = false
   private documentMouseDownHandler = (event: MouseEvent) =>

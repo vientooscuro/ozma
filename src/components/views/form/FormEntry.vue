@@ -28,6 +28,8 @@
               v-if="element.type === 'field'"
               :element="element"
               :row="row"
+              :row-ref="rowRef"
+              :field-key="`${entryKey}:${element.index}`"
               :value="row.values[element.index]"
               :uv="uv"
               :scope="scope"
@@ -82,6 +84,7 @@
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import FormGrid from '@/components/form/FormGrid.vue'
 import FormField from './FormField.vue'
+import type { RowRef } from '@/user_views/combined'
 import type {
   IFormCombinedUserView,
   FormGridElement,
@@ -100,6 +103,8 @@ export class FormEntry extends Vue {
   @Prop({ type: Object, required: true }) uv!: IFormCombinedUserView
   @Prop({ type: Array, required: true }) blocks!: FormGridElement[]
   @Prop({ type: Object, required: true }) row!: IFormExtendedRowCommon
+  @Prop({ type: Object, required: true }) rowRef!: RowRef
+  @Prop({ type: String, required: true }) entryKey!: string
   @Prop({ type: Boolean, default: false }) locked!: boolean
   @Prop({ type: Boolean, default: false }) selectionMode!: boolean
   @Prop({ type: String, required: true }) scope!: string

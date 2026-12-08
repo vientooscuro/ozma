@@ -66,27 +66,50 @@
         :key="window.key"
         is-root
         :view="window.query"
+        :query-window-key="window.key"
+        :record-queue="window.recordQueue"
         :autofocus="query.selectedWindow === window.key"
+        :saving-record="savingInProgress || Boolean(autoSaveInProgress)"
         @close="closeWindow(window.key)"
         @goto-previous="goBack(window.key)"
         @go-back="$router.back()"
         @goto="push({ ...$event, key: window.key })"
+        @save="saveView"
       />
     </template>
 
-    <div :class="'userview-upper-div'">
+    <BrandBar v-if="showBrandBar" @goto="push({ ...$event, key: null })" />
+
+    <div
+      class="userview-upper-div"
+      :class="{
+        'editorial-table-page': useEditorialTablePage,
+        'editorial-menu-page': useEditorialMenuPage,
+        'editorial-students-list': useEditorialStudentsList,
+      }"
+    >
       <HeaderPanel
         class="header-panel"
         type="root"
+        :record-view="isFormView"
+        :create-record="query?.root.args.args === null"
+        :saving-record="savingInProgress || Boolean(autoSaveInProgress)"
+        :table-view="isTableView"
+        :menu-view="isMenuView"
+        inline-form-scope="root"
+        :students-list="useEditorialStudentsList"
         :title="titleOrNewEntry ?? undefined"
         :buttons="buttons"
         :is-enable-filter="enableFilter"
         :filter-string="query?.root.search ?? ''"
         :argumentEditorProps="argumentEditorProps"
-        :sort-editor-props="sortEditorProps"
         :is-loading="uvLoading"
+        :icon="viewIcon"
+        :description="description ?? undefined"
+        :record-count="rowCount"
         @update:filter-string="replaceSearch({ key: null, search: $event })"
         @goto="push({ ...$event, key: null })"
+        @save="saveView"
       >
         <template #left-slot>
           <ButtonsPanel
@@ -96,7 +119,7 @@
         </template>
 
         <template #right-slot>
-          <div class="profile-button-wrapper">
+          <div v-if="!showBrandBar" class="profile-button-wrapper">
             <ProfileButton />
           </div>
         </template>
@@ -127,9 +150,13 @@
           @update:url="url = $event"
           @update:is-loading="uvLoading = $event"
           @update:iframe-only="iframeOnly = $event"
+          @update:is-form-view="isFormView = $event"
+          @update:is-table-view="isTableView = $event"
+          @update:is-menu-view="isMenuView = $event"
           @update:current-page="replacePage({ key: null, page: $event })"
+          @update:icon="viewIcon = $event"
+          @update:row-count="rowCount = $event"
           @update:argument-editor-props="argumentEditorProps = $event"
-          @update:sort-editor-props="sortEditorProps = $event"
         />
       </div>
     </div>
@@ -151,7 +178,7 @@
           class="save-cluster-button reset-changes-button"
           @click="resetChanges"
         >
-          <span class="material-icons md-36"> restart_alt </span>
+          <AppIcon class="md-36" name="restart_alt" />
         </button>
       </transition>
 
@@ -165,7 +192,7 @@
           class="save-cluster-button show-errors-button"
           @click="makeErrorToast"
         >
-          <span class="material-icons md-36"> help_outline </span>
+          <AppIcon class="md-36" name="help_outline" />
         </button>
       </transition>
 
@@ -186,7 +213,7 @@
             class="save-cluster-button save-button save"
             @click.capture.stop="saveView"
           >
-            <span class="material-icons md-36"> save </span>
+            <AppIcon class="md-36" name="save" />
           </button>
         </div>
       </transition>
@@ -198,7 +225,7 @@
         }"
         class="development-mode-indicator"
       >
-        <span class="material-icons md-36">developer_mode</span>
+        <AppIcon class="md-36" name="developer_mode" />
       </div>
     </div>
     <QRCodeScannerModal
@@ -226,6 +253,7 @@ import {
   ScopeName,
 } from '@/state/staging_changes'
 import ModalUserView from '@/components/ModalUserView.vue'
+import type UserView from '@/components/UserView.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
 import { CurrentAuth, INoAuth } from '@/state/auth'
 import {
@@ -243,9 +271,15 @@ import { CurrentSettings, DisplayMode } from '@/state/settings'
 import QRCodeScannerModal from './qrcode/QRCodeScannerModal.vue'
 import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
-import type { ISortEditorProps } from './SortEditor.vue'
 import ProfileButton from './ProfileButton.vue'
 import AlertBanner from './AlertBanner.vue'
+import BrandBar from './BrandBar.vue'
+import {
+  isEditorialFeaturedList,
+  isEditorialTheme,
+  isGlass2Theme,
+} from '@/utils/glass2'
+import type { IThemeRef } from '@/utils_colors'
 
 const auth = namespace('auth')
 const staging = namespace('staging')
@@ -261,6 +295,7 @@ const errors = namespace('errors')
     HeaderPanel,
     ProfileButton,
     AlertBanner,
+    BrandBar,
   },
   options: {
     /* Two hooks below catches only browser navigation buttons,
@@ -335,6 +370,7 @@ export class TopLevelUserView extends Vue {
   @errors.State('errors') rawErrors!: Record<ErrorKey, string[]>
   @errors.State('silent') silentErrors!: boolean
   @settings.State('current') currentSettings!: CurrentSettings
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
   @settings.State('pending') settingsPending!: Promise<CurrentSettings> | null
   @settings.State('userIsRoot') userIsRoot!: boolean
   @settings.Getter('developmentModeEnabled') developmentModeEnabled!: boolean
@@ -351,15 +387,19 @@ export class TopLevelUserView extends Vue {
   private styleNode!: HTMLStyleElement
   userViewStyle: string | null = null
   iframeOnly = false
+  isFormView = false
+  isTableView = false
+  isMenuView = false
   private finalSettingsStyle: string | null = null
   title: UserString | null = null
   description: UserString | null = null
+  viewIcon: string | null = null
+  rowCount: number | null = null
   url: UserString | null = null
   uvLoading = true
 
   buttons: Button[] = []
   argumentEditorProps: IArgumentEditorProps | null = null
-  sortEditorProps: ISortEditorProps | null = null
 
   currentQRCodeLink: Link | null = null
 
@@ -368,13 +408,16 @@ export class TopLevelUserView extends Vue {
   }
 
   get navigationButtons(): Button[] {
+    const back: Button = {
+      type: 'callback',
+      icon: 'arrow_back',
+      variant: interfaceButtonVariant,
+      callback: () => this.$router.back(),
+    }
+    if (this.useEditorialMenuPage && this.isMainMenu) return [back]
+
     return [
-      {
-        type: 'callback',
-        icon: 'arrow_back',
-        variant: interfaceButtonVariant,
-        callback: () => this.$router.back(),
-      },
+      back,
       {
         type: 'link',
         icon: 'home',
@@ -382,6 +425,34 @@ export class TopLevelUserView extends Vue {
         link: homeLink,
       },
     ]
+  }
+
+  get showBrandBar(): boolean {
+    return isGlass2Theme(this.currentThemeRef)
+  }
+
+  get useEditorialStudentsList(): boolean {
+    return isEditorialFeaturedList(
+      this.currentThemeRef,
+      this.argumentEditorProps?.userView.attributes,
+    )
+  }
+
+  get useEditorialTablePage(): boolean {
+    return this.isTableView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialMenuPage(): boolean {
+    return this.isMenuView && isEditorialTheme(this.currentThemeRef)
+  }
+
+  private get isMainMenu(): boolean {
+    const source = this.query?.root.args.source
+    return (
+      source?.type === 'named' &&
+      source.ref.schema === 'user' &&
+      source.ref.name === 'main'
+    )
   }
 
   get titleOrNewEntry(): string | null {
@@ -488,6 +559,11 @@ export class TopLevelUserView extends Vue {
 
   @Watch('$route', { deep: true, immediate: true })
   private onRouteChanged() {
+    /* uvLoading does not fire on every navigation (cached views), which
+       would leak the previous view's icon/count into the new header. */
+    this.viewIcon = null
+    this.rowCount = null
+
     /* Toasts are mounted in a global toaster outside `router-view`, so one
        raised on this screen would otherwise follow the user to every next
        one. Query changes (filters, paging, modal windows) stay on the same
@@ -505,6 +581,14 @@ export class TopLevelUserView extends Vue {
   private errorsChanged() {
     if (this.errors.length > 0) {
       this.makeErrorToast()
+    }
+  }
+
+  @Watch('uvLoading')
+  private onUvLoadingChanged(loading: boolean) {
+    if (loading) {
+      this.viewIcon = null
+      this.rowCount = null
     }
   }
 
@@ -582,9 +666,26 @@ export class TopLevelUserView extends Vue {
 
   savingInProgress = false
   async saveView() {
+    if (this.savingInProgress) return
+    const view = this.$refs.userViewRef as
+      | InstanceType<typeof UserView>
+      | undefined
+    const modals = this.$refs.modalUserViews as
+      | InstanceType<typeof ModalUserView>[]
+      | undefined
+    if (
+      view?.finishFieldEditing() === false ||
+      modals?.some((modal) => !modal.finishFieldEditing())
+    ) {
+      return
+    }
+
     this.savingInProgress = true
-    await this.saveChanges()
-    this.savingInProgress = false
+    try {
+      await this.saveChanges()
+    } finally {
+      this.savingInProgress = false
+    }
 
     if (this.errors.length === 0) {
       hideToast()
@@ -705,7 +806,9 @@ export default toNative(TopLevelUserView)
   bottom: 3rem;
   flex-direction: column;
   align-items: center;
-  z-index: 1000;
+  /* Modals save through this cluster, so it must stay above them: they take
+     z-indexes from 100050 up (utils/overlay_stack.ts). */
+  z-index: 200000;
 
   &.is-mobile {
     right: 1rem;

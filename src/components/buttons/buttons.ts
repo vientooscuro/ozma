@@ -32,19 +32,26 @@ export interface IButtonConfirm {
 export const attrToConfirm = (attr: unknown): IButtonConfirm | undefined => {
   if (attr === true) return {}
   if (typeof attr !== 'object' || attr === null) return undefined
-  const obj = attr as Record<string, unknown>
+  // OzmaDB lowercases keys of object attributes, so `okTitle` written in FunQL
+  // arrives as `oktitle`. Look values up case-insensitively, otherwise every
+  // camelCase key is silently dropped and only title/message survive.
+  const source = attr as Record<string, unknown>
+  const obj: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(source)) {
+    obj[key.toLowerCase()] = value
+  }
   return {
     title: rawToUserString(obj.title) ?? undefined,
     message: rawToUserString(obj.message) ?? undefined,
-    okTitle: rawToUserString(obj.okTitle) ?? undefined,
+    okTitle: rawToUserString(obj.oktitle) ?? undefined,
     okVariant:
-      obj.okVariant !== undefined
-        ? colorVariantFromAttribute(obj.okVariant)
+      obj.okvariant !== undefined
+        ? colorVariantFromAttribute(obj.okvariant)
         : undefined,
-    cancelTitle: rawToUserString(obj.cancelTitle) ?? undefined,
+    cancelTitle: rawToUserString(obj.canceltitle) ?? undefined,
     cancelVariant:
-      obj.cancelVariant !== undefined
-        ? colorVariantFromAttribute(obj.cancelVariant)
+      obj.cancelvariant !== undefined
+        ? colorVariantFromAttribute(obj.cancelvariant)
         : undefined,
   }
 }
@@ -58,6 +65,9 @@ export interface IButton {
   variant: ColorVariantAttribute
   keepButtonGroupOpened?: boolean
   confirm?: IButtonConfirm
+  editorialRole?: string
+  editorialCaption?: UserString
+  editorialPromote?: boolean
 }
 
 export interface ILocationButton extends IButton {
@@ -132,6 +142,13 @@ export const attrToButton = (
     : undefined
   const variant = colorVariantFromAttribute(buttonObj.variant)
   const confirm = attrToConfirm(buttonObj.confirm)
+  const editorialRole =
+    typeof buttonObj.editorial_role === 'string'
+      ? buttonObj.editorial_role
+      : undefined
+  const editorialCaption =
+    rawToUserString(buttonObj.editorial_caption) ?? undefined
+  const editorialPromote = buttonObj.editorial_promote === true
 
   if (buttonObj.visible === false) {
     return undefined
@@ -147,6 +164,9 @@ export const attrToButton = (
       link,
       display,
       confirm,
+      editorialRole,
+      editorialCaption,
+      editorialPromote,
       type: 'link',
     }
   }
@@ -161,6 +181,9 @@ export const attrToButton = (
       buttons,
       display,
       confirm,
+      editorialRole,
+      editorialCaption,
+      editorialPromote,
       type: 'button-group',
     }
   }

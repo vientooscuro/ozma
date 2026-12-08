@@ -8,11 +8,13 @@ import FunDBAPI, {
 } from '@ozma-io/ozmadb-js/client'
 import { store } from '@/main'
 import { mapMaybe, objectMap, safeJsonParse } from '@/utils'
+import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
 import { cachedInSession } from '@/session_cache'
 
 const ThemeRef = z.object({
   schema: z.string(),
   name: z.string(),
+  appearance: z.literal('studio').optional(),
 })
 
 export type IThemeRef = z.infer<typeof ThemeRef>
@@ -492,11 +494,102 @@ const loadThemesUncached = async (): Promise<ThemesMap> => {
   )
 }
 
+const editorialThemes = {
+  [lightEditorialTheme]: {
+    source: 'light-glass-warm',
+    localized: {
+      en: 'Light Editorial Glass',
+      ru: 'Светлая стеклянная Editorial',
+    },
+    text: '#141413',
+    page: '#f7f7f4',
+    surface: '#ffffff',
+    border: '#e6e5df',
+    controlBorder: '#d5d4cc',
+    accent: '#15635a',
+    accentText: '#fdfdfb',
+  },
+  [darkEditorialTheme]: {
+    source: 'dark-glass',
+    localized: {
+      en: 'Dark Editorial Glass',
+      ru: 'Тёмная стеклянная Editorial',
+    },
+    text: '#edeef0',
+    page: '#0f1012',
+    surface: '#17181b',
+    border: '#28292c',
+    controlBorder: '#353639',
+    accent: '#5ee0cb',
+    accentText: '#0f1012',
+  },
+}
+
+const withEditorialThemes = (themes: ThemesMap): ThemesMap => {
+  const schemas = Object.keys(themes)
+    .sort()
+    .map((schema) => themes[schema])
+  const missing: Record<ThemeName, ITheme> = {}
+  for (const [name, palette] of Object.entries(editorialThemes)) {
+    if (schemas.some((schema) => Object.hasOwn(schema, name))) continue
+
+    const source =
+      themes.funapp?.[palette.source] ??
+      schemas.find((schema) => Object.hasOwn(schema, palette.source))?.[
+        palette.source
+      ]
+    if (!source) continue
+
+    const {
+      localized,
+      text,
+      page,
+      surface,
+      border,
+      controlBorder,
+      accent,
+      accentText,
+    } = palette
+    const colorVariants = { ...source.colorVariants }
+    const overrides: Record<string, RawColorVariant> = {
+      default: { foreground: text, background: surface, border },
+      pageBackground: { foreground: text, background: page, border },
+      background: { foreground: text, background: page, border },
+      reference: {
+        foreground: text,
+        background: surface,
+        border: controlBorder,
+      },
+      table: { foreground: text, background: surface, border },
+      'table-background': { foreground: text, background: surface, border },
+      button: { foreground: accentText, background: accent, border: accent },
+      primary: { foreground: accentText, background: accent, border: accent },
+      ctaButton: { foreground: accentText, background: accent, border: accent },
+      'outline-primary': {
+        foreground: accent,
+        background: 'transparent',
+        border: accent,
+      },
+    }
+    for (const [variantName, colors] of Object.entries(overrides)) {
+      colorVariants[variantName] = colorVariantFromRaw({
+        ...colorVariants[variantName],
+        ...colors,
+      })
+    }
+    missing[name] = { localized, colorVariants }
+  }
+
+  // UI updates can arrive before the catalog seed. Keep the same refs in both paths.
+  if (Object.keys(missing).length === 0) return themes
+  return { ...themes, funapp: { ...themes.funapp, ...missing } }
+}
+
 /* `funapp.color_variants` alone is ~800 rows and half a megabyte of JSON, refetched on
    every cold load. Themes change about never, so serve them from the session cache;
    `reload` drops it when someone actually edits one. */
-export const loadThemes = (): Promise<ThemesMap> =>
-  cachedInSession('themes', loadThemesUncached)
+export const loadThemes = async (): Promise<ThemesMap> =>
+  withEditorialThemes(await cachedInSession('themes', loadThemesUncached))
 
 const colorVariantPropToCssVariableEntry = (
   variantKey: VariantKey,
@@ -543,9 +636,29 @@ export const colorVariantFromAttribute = (
     : typeof attribute === 'object' && attribute !== null
       ? {
           type: 'inline',
-          variables: colorVariantToCssVariables(colorVariantFromRaw(attribute)),
+          variables: inlineVariantVariables(attribute as RawColorVariant),
         }
       : defaultVariant
+
+const backgroundDerivedKeys = [
+  'background',
+  'backgroundDarker1',
+  'backgroundDarker2',
+  'foregroundContrast',
+] as const
+
+// Without an explicit background colorVariantFromRaw falls back to black, so
+// a view giving only `{ foreground }` must keep the theme background instead.
+const inlineVariantVariables = (
+  raw: RawColorVariant,
+): ColorVariantCssVariables => {
+  const variant: Partial<ColorVariant> = colorVariantFromRaw(raw)
+  if (toRgbaOrNull(raw.background) === null) {
+    backgroundDerivedKeys.forEach((key) => delete variant[key])
+    if (toRgbaOrNull(raw.border) === null) delete variant.border
+  }
+  return colorVariantToCssVariables(variant as ColorVariant)
+}
 
 // For `cell_color`: if the string is a valid CSS color, treat it as a background color (inline).
 // Otherwise treat it as a palette variant class name (same as `option_variant`).
@@ -656,6 +769,8 @@ export const getPreferredTheme = (
   return (
     tryFindTheme('light') ??
     tryFindTheme('light-glass') ??
+    tryFindTheme('light-glass-cool') ??
+    tryFindTheme('light-glass-warm') ??
     tryFindTheme('dark') ??
     tryFindTheme('dark-glass') ??
     null

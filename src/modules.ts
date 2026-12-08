@@ -45,6 +45,12 @@ const routes: RouteRecordRaw[] = [
 
 const globalMessages = {
   en: {
+    studio_undo_saved: 'Changes saved',
+    studio_undo_action: 'Undo',
+    studio_undo_done: 'Changes undone',
+    studio_undo_pending: 'Finish saving before undoing a previous change.',
+    studio_undo_conflict: 'The record has changed or is no longer accessible.',
+    studio_undo_failed: 'Could not undo the change. Try again.',
     question_title: 'Confirm action',
     question_yes: 'Yes',
     question_no: 'No',
@@ -65,6 +71,12 @@ const globalMessages = {
     computed_attributes: 'Computed attributes',
   },
   ru: {
+    studio_undo_saved: 'Изменения сохранены',
+    studio_undo_action: 'Отменить',
+    studio_undo_done: 'Изменения отменены',
+    studio_undo_pending: 'Сначала завершите сохранение текущих изменений.',
+    studio_undo_conflict: 'Запись изменилась или стала недоступна.',
+    studio_undo_failed: 'Не удалось отменить изменение. Попробуйте ещё раз.',
     question_title: 'Подтвердите действие',
     question_yes: 'Да',
     question_no: 'Нет',
@@ -85,6 +97,12 @@ const globalMessages = {
     computed_attributes: 'Вычисленные атрибуты',
   },
   es: {
+    studio_undo_saved: 'Cambios guardados',
+    studio_undo_action: 'Deshacer',
+    studio_undo_done: 'Cambios deshechos',
+    studio_undo_pending: 'Termina de guardar los cambios actuales.',
+    studio_undo_conflict: 'El registro ha cambiado o ya no está disponible.',
+    studio_undo_failed: 'No se pudo deshacer el cambio. Inténtalo de nuevo.',
     question_title: 'Confirmar acción',
     question_yes: 'Sí',
     question_no: 'No',

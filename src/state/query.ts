@@ -14,6 +14,11 @@ import {
 import { deepSyncObject, mapMaybe, deepClone } from '@/utils'
 import { router } from '@/modules'
 import { IUserViewArguments } from '@/user_views/combined'
+import type { CurrentChanges } from './staging_changes'
+import {
+  studioRecordQueueIndex,
+  type StudioRecordQueue,
+} from './studio_record_queue'
 
 export interface IQuery {
   args: IUserViewArguments
@@ -244,6 +249,7 @@ const getWindowKey = (): QueryWindowKey => {
 export interface IGenericWindow<T> {
   key: QueryWindowKey
   query: T
+  recordQueue?: StudioRecordQueue
 }
 
 export interface IGenericCurrentQuery<T> {
@@ -628,7 +634,13 @@ const queryModule: Module<IQueryState, {}> = {
         query,
         key,
         replace,
-      }: { query: IQuery; key?: QueryKey; replace?: boolean },
+        recordQueue,
+      }: {
+        query: IQuery
+        key?: QueryKey
+        replace?: boolean
+        recordQueue?: StudioRecordQueue
+      },
     ) => {
       if (state.current === null) {
         state.current = {
@@ -658,7 +670,11 @@ const queryModule: Module<IQueryState, {}> = {
             if (key === null) {
               throw new Error('Impossible')
             }
-            state.current.windows.push({ key, query: queryWithHistory(query) })
+            state.current.windows.push({
+              key,
+              query: queryWithHistory(query),
+              ...(recordQueue ? { recordQueue: deepClone(recordQueue) } : {}),
+            })
             state.current.selectedWindow = key
           } else {
             const updated = (replace ? replaceHistory : pushHistory)(
@@ -787,16 +803,54 @@ const queryModule: Module<IQueryState, {}> = {
         commit('removeResetLock')
       }
     },
-    addWindow: async ({ state, commit, dispatch }, query: IQuery) => {
+    addWindow: async (
+      { state, commit, dispatch },
+      target: IQuery | { query: IQuery; recordQueue: StudioRecordQueue },
+    ) => {
       await dispatch(
         'staging/submitIfNeeded',
         { errorOnIncomplete: true },
         { root: true },
       )
 
-      commit('push', { query, key: getWindowKey() })
+      const targetWithQueue = 'query' in target ? target : { query: target }
+      commit('push', { ...targetWithQueue, key: getWindowKey() })
       try {
         await router.push(currentQueryLocation(state.current!))
+      } finally {
+        commit('removeResetLock')
+      }
+    },
+    moveStudioRecord: async (
+      { state, rootState, commit, dispatch },
+      { key, from, to }: { key: QueryWindowKey; from: number; to: number },
+    ): Promise<boolean> => {
+      const currentWindow = () =>
+        state.current?.windows.find((window) => window.key === key)
+      const queue = currentWindow()?.recordQueue
+      const destination = queue?.entries[to]
+      if (!queue || !destination) return false
+
+      await dispatch(
+        'staging/submitIfNeeded',
+        { errorOnIncomplete: true },
+        { root: true },
+      )
+      const staging = (rootState as { staging: { current: CurrentChanges } })
+        .staging
+      const window = currentWindow()
+      if (
+        !staging.current.isEmpty ||
+        window?.recordQueue !== queue ||
+        studioRecordQueueIndex(queue, window.query) !== from
+      ) {
+        return false
+      }
+
+      commit('push', { query: destination, key, replace: true })
+      try {
+        await router.replace(currentQueryLocation(state.current!))
+        return true
       } finally {
         commit('removeResetLock')
       }

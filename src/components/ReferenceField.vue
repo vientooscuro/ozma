@@ -28,6 +28,7 @@
       @update:value="$emit('update:value', $event)"
       @popup-opened="$emit('popup-opened')"
       @popup-closed="$emit('popup-closed')"
+      @escape="$emit('escape')"
       @goto="$emit('goto', $event)"
     />
   </div>

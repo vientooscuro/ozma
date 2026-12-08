@@ -22,11 +22,23 @@
   <div
     :class="[
       'menu_container',
-      { menu_container__centered: isCentered, 'is-mobile': $isMobile },
+      {
+        menu_container__centered: isCentered && !editorialMenu,
+        'editorial-menu': editorialMenu,
+        'editorial-menu--centered':
+          isCentered && editorialMenu && !useEditorialGrid,
+        'is-mobile': $isMobile,
+      },
     ]"
   >
     <UiContainer class="menu-b-container">
-      <UiRow :class="[{ 'oz:justify-center!': isCentered }]">
+      <UiRow
+        :class="{
+          'oz:justify-center!': isCentered && !useEditorialGrid,
+          'editorial-menu-grid': useEditorialGrid,
+          'editorial-menu-panel-row': editorialMenu && !useEditorialGrid,
+        }"
+      >
         <UiCol v-if="typeof entriesOrError === 'string'" cols="12">
           <span>
             {{ entriesOrError }}
@@ -37,6 +49,8 @@
           v-else
           :key="index"
           :entry="entry"
+          :editorial-menu="editorialMenu"
+          :editorial-grid="useEditorialGrid"
           @goto="$emit('goto', $event)"
         />
       </UiRow>
@@ -49,24 +63,23 @@ import { toNative, Component } from 'vue-facing-decorator'
 import * as R from 'ramda'
 
 import { tryDicts, mapMaybe } from '@/utils'
-import {
-  colorVariantFromAttribute,
-  themeVariantAttribute,
-} from '@/utils_colors'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialTheme } from '@/utils/glass2'
 import { UserView } from '@/components'
+import { namespace } from '@/state/decorators'
 import BaseUserView, {
   type IBaseValueExtra,
   type IBaseRowExtra,
   type IBaseViewExtra,
 } from '@/components/BaseUserView'
-import MenuEntry, {
-  MenuValue,
-  IMenuLink,
-  Badge,
-} from '@/components/views/menu/MenuEntry.vue'
+import MenuEntry from '@/components/views/menu/MenuEntry.vue'
+import type { IMenuLink, MenuValue } from '@/user_views/menu'
+import { parseMenuBadge } from '@/user_views/menu'
 import { attrToLink, IAttrToLinkOpts } from '@/links'
 import { currentValue, valueToPunnedText } from '@/user_views/combined'
 import { rawToUserString, UserString } from '@/state/translations'
+
+const settings = namespace('settings')
 
 @UserView()
 @Component({ components: { MenuEntry } })
@@ -75,6 +88,22 @@ export class UserViewMenu extends BaseUserView<
   IBaseRowExtra,
   IBaseViewExtra
 > {
+  @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+
+  get editorialMenu(): boolean {
+    return isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialGrid(): boolean {
+    const source = this.uv.args.source
+    return (
+      this.editorialMenu &&
+      source.type === 'named' &&
+      source.ref.schema === 'user' &&
+      source.ref.name === 'main'
+    )
+  }
+
   get linkOpts(): IAttrToLinkOpts {
     return {
       homeSchema: this.uv.homeSchema ?? undefined,
@@ -137,23 +166,7 @@ export class UserViewMenu extends BaseUserView<
         icon = entry.icon
       }
 
-      const hasBadge =
-        typeof entry.badge === 'object' &&
-        entry.badge !== null &&
-        'value' in entry.badge
-      let badge: Badge | undefined
-      if (hasBadge) {
-        const badgeRaw = entry.badge as { value?: unknown; variant?: unknown }
-        badge = {
-          value: badgeRaw.value,
-          variant: colorVariantFromAttribute(
-            badgeRaw?.variant,
-            themeVariantAttribute('danger'),
-          ),
-        }
-      }
-
-      return { ...base, icon, badge, link: ref }
+      return { ...base, icon, badge: parseMenuBadge(entry.badge), link: ref }
     }
   }
 
@@ -300,6 +313,50 @@ export default toNative(UserViewMenu)
   @media screen and (max-width: 575px) {
     .menu_container {
       margin-top: 0;
+    }
+  }
+}
+
+#app .editorial-menu {
+  padding: 8px 24px 24px;
+  width: 100%;
+
+  .menu-b-container {
+    width: 100%;
+  }
+
+  &.editorial-menu--centered .menu-b-container {
+    max-width: 1200px;
+  }
+
+  .editorial-menu-panel-row {
+    row-gap: 10px;
+    margin: 0;
+  }
+
+  .editorial-menu-grid {
+    --menu-grid-gap: 14px;
+    --menu-track-min: max(286px, calc((100% - 3 * var(--menu-grid-gap)) / 4));
+
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--menu-track-min)), 1fr)
+    );
+    align-items: start;
+    gap: var(--menu-grid-gap);
+    margin: 0;
+  }
+
+  @media (width < 920px) {
+    padding-inline: 16px;
+  }
+
+  @media (width < 600px) {
+    padding-inline: 12px;
+
+    .editorial-menu-grid {
+      --menu-grid-gap: 10px;
     }
   }
 }

@@ -2,15 +2,21 @@
   {
     "en": {
       "close": "Close",
-      "click_anywhere": "You can click anywhere outside of modal window to close it"
+      "click_anywhere": "You can click anywhere outside of modal window to close it",
+      "drawer_width": "Form width",
+      "drawer_size": "Form size"
     },
     "ru": {
       "close": "Закрыть",
-      "click_anywhere": "Для закрытия модального окна можно нажать в любое место за его пределами"
+      "click_anywhere": "Для закрытия модального окна можно нажать в любое место за его пределами",
+      "drawer_width": "Ширина формы",
+      "drawer_size": "Размер формы"
     },
     "es": {
       "close": "Cerrar",
-      "click_anywhere": "Puede hacer clic en cualquier lugar fuera de la ventana modal para cerrarla"
+      "click_anywhere": "Puede hacer clic en cualquier lugar fuera de la ventana modal para cerrarla",
+      "drawer_width": "Ancho del formulario",
+      "drawer_size": "Tamaño del formulario"
     }
   }
 </i18n>
@@ -20,9 +26,20 @@
     :show="show"
     :overlay-blur-enabled="shouldBlurOverlay"
     class="tabbed-modal"
+    :class="{
+      'studio-record-drawer': studioDrawer,
+      'studio-record-motion': studioDrawer && uiAnimationsEnabled,
+      'studio-modal-pending':
+        studioTabModal && activeTab?.pending && !studioDrawer,
+    }"
+    :right-panel="studioDrawer"
+    :panel-resize-label="$t('drawer_width').toString()"
+    :panel-size-label="$t('drawer_size').toString()"
+    :label="activeTab?.title"
+    :focus-trap="studioTabModal"
     :width="modalWidth"
     :height="modalHeight"
-    :min-width="$isMobile ? undefined : minWidth"
+    :min-width="$isMobile || studioDrawer ? undefined : minWidth"
     :min-height="100"
     :shift-y="0"
     :name="uid"
@@ -42,7 +59,7 @@
         class="mobile-close-button-wrapper"
         @click="emit('close')"
       >
-        <span class="material-icons" aria-hidden="true">close</span>
+        <AppIcon name="close" />
       </button>
       <button
         v-else
@@ -54,7 +71,7 @@
         class="desktop-close-button-wrapper"
         @click="emit('close')"
       >
-        <span class="material-icons" aria-hidden="true">close</span>
+        <AppIcon name="close" />
       </button>
     </template>
 
@@ -124,6 +141,8 @@ import {
 } from 'vue'
 import { useStore } from 'vuex'
 import type { CurrentSettings } from '@/state/settings'
+import type { IThemeRef } from '@/utils_colors'
+import { isEditorialStudio } from '@/utils/glass2'
 import ModalContent from './ModalContent'
 import ModalDialog from './ModalDialog.vue'
 import ModalTabHeader from './ModalTabHeader.vue'
@@ -157,7 +176,7 @@ const emit = defineEmits<{
 const uid = `tabbed-modal-${useId()}`
 const instance = getCurrentInstance()
 const store = useStore<{
-  settings: { current: CurrentSettings }
+  settings: { current: CurrentSettings; currentThemeRef: IThemeRef | null }
   windows: { stack: string[] }
 }>()
 const isMobile = computed(() => instance?.proxy?.$isMobile ?? false)
@@ -170,6 +189,17 @@ const selectedTab = computed(() => {
   return Math.max(index, 0)
 })
 const activeTab = computed(() => displayedTabs.value?.[selectedTab.value])
+// Reka switches content trees when modal mode changes. Keep the mode stable as the view loads.
+const studioTabModal = computed(
+  () =>
+    hasTabs.value && isEditorialStudio(store.state.settings.currentThemeRef),
+)
+const studioDrawer = computed(
+  () =>
+    studioTabModal.value &&
+    !props.fullscreen &&
+    activeTab.value?.record === true,
+)
 const shouldBlurOverlay = computed(
   () => activeTab.value?.overlayBlurEnabled ?? props.overlayBlurEnabled,
 )
@@ -220,7 +250,9 @@ const uiAnimationsEnabled = computed(() =>
 )
 const modalTransition = computed(() =>
   uiAnimationsEnabled.value
-    ? 'tabbed-modal-transition'
+    ? studioDrawer.value
+      ? 'studio-record'
+      : 'tabbed-modal-transition'
     : 'tabbed-modal-transition-noop',
 )
 const modalOverlayTransition = computed(() =>

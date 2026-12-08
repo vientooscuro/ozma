@@ -2,6 +2,8 @@
   {
     "en": {
       "pagination_select": "Rows per page",
+      "pagination_back": "Back",
+      "pagination_forward": "Forward",
       "total_rows": "Total rows",
       "of": "of",
       "cut": "Cut",
@@ -18,6 +20,23 @@
       "no_results": "No entries to show",
       "add_entry": "Add entry",
       "add_entry_in_modal": "Add new entry (in modal window)",
+      "row_tools": "Row controls",
+      "editorial_columns": "Columns",
+      "editorial_select_all": "Select all rows",
+      "editorial_select_page": "Select all rows on this page",
+      "editorial_shown": "Showing",
+      "student_table": {
+        "amount": "Amount",
+        "when": "When",
+        "lifetime": "Validity period",
+        "product": "Product",
+        "comment": "Comment",
+        "transaction": "Transaction",
+        "refundable": "Refundable",
+        "type": "Type",
+        "data": "Details",
+        "note": "Note"
+      },
       "ok": "OK",
       "contextmenu_cut_tooltip": "Use Ctrl+X to cut selected cell",
       "contextmenu_copy_tooltip": "Use Ctrl+C to copy selected cell",
@@ -25,13 +44,18 @@
       "no_columns": "This query lacks visible columns",
       "pin_column": "Pin column",
       "unpin_column": "Unpin column",
+      "move_column_left": "Move left",
+      "move_column_right": "Move right",
       "count": "Count",
       "sum": "Sum",
       "selected_cells_sum": "Sum",
-      "close_sum_popup": "Hide sum"
+      "close_sum_popup": "Hide sum",
+      "keyboard_shortcuts": "Keyboard shortcuts"
     },
     "ru": {
       "pagination_select": "Строк на странице",
+      "pagination_back": "Назад",
+      "pagination_forward": "Вперед",
       "total_rows": "Всего строк",
       "of": "из",
       "cut": "Вырезать",
@@ -48,6 +72,23 @@
       "no_results": "Пусто",
       "add_entry": "Добавить запись",
       "add_entry_in_modal": "Добавить новую запись (в модальном окне)",
+      "row_tools": "Управление строками",
+      "editorial_columns": "Колонки",
+      "editorial_select_all": "Выбрать все строки",
+      "editorial_select_page": "Выбрать все строки на странице",
+      "editorial_shown": "Показаны",
+      "student_table": {
+        "amount": "Сумма",
+        "when": "Когда",
+        "lifetime": "Срок жизни",
+        "product": "Продукт",
+        "comment": "Комментарий",
+        "transaction": "Транзакция",
+        "refundable": "Возвратные",
+        "type": "Тип",
+        "data": "Данные",
+        "note": "Примечание"
+      },
       "ok": "Продолжить",
       "contextmenu_cut_tooltip": "Нажмите Ctrl+X, чтобы вырезать выделенную ячейку",
       "contextmenu_copy_tooltip": "Нажмите Ctrl+C, чтобы скопировать выделенную ячейку",
@@ -55,13 +96,18 @@
       "no_columns": "В запросе отсутствуют видимые колонки",
       "pin_column": "Закрепить столбец",
       "unpin_column": "Открепить столбец",
+      "move_column_left": "Переместить влево",
+      "move_column_right": "Переместить вправо",
       "count": "Кол-во",
       "sum": "Сумма",
       "selected_cells_sum": "Сумма",
-      "close_sum_popup": "Скрыть сумму"
+      "close_sum_popup": "Скрыть сумму",
+      "keyboard_shortcuts": "Клавиатурные сочетания"
     },
     "es": {
       "pagination_select": "Filas por página",
+      "pagination_back": "Atrás",
+      "pagination_forward": "Adelante",
       "total_rows": "Filas totales",
       "of": "de",
       "cut": "Cortar",
@@ -78,6 +124,23 @@
       "no_results": "Vacio",
       "add_entry": "Añadir la entrada",
       "add_entry_in_modal": "Añadir la nueva entrada (en la ventana modal)",
+      "row_tools": "Controles de filas",
+      "editorial_columns": "Columnas",
+      "editorial_select_all": "Seleccionar todas las filas",
+      "editorial_select_page": "Seleccionar todas las filas de esta página",
+      "editorial_shown": "Se muestran",
+      "student_table": {
+        "amount": "Importe",
+        "when": "Cuándo",
+        "lifetime": "Periodo de validez",
+        "product": "Producto",
+        "comment": "Comentario",
+        "transaction": "Transacción",
+        "refundable": "Reembolsables",
+        "type": "Tipo",
+        "data": "Datos",
+        "note": "Nota"
+      },
       "ok": "OK",
       "contextmenu_cut_tooltip": "Usar Ctrl + X para cortar la celda seleccionada",
       "contextmenu_copy_tooltip": "Usar Ctrl + C para copiar la celda seleccionada",
@@ -85,10 +148,13 @@
       "no_columns": "Esta consulta carece de columnas visibles",
       "pin_column": "Fijar columna",
       "unpin_column": "Desfijar columna",
+      "move_column_left": "Mover a la izquierda",
+      "move_column_right": "Mover a la derecha",
       "count": "Cantidad",
       "sum": "Suma",
       "selected_cells_sum": "Suma",
-      "close_sum_popup": "Ocultar suma"
+      "close_sum_popup": "Ocultar suma",
+      "keyboard_shortcuts": "Atajos de teclado"
     }
   }
 </i18n>
@@ -97,7 +163,7 @@
   <TableRoot :wrap="isRoot">
     <div
       ref="tableWrapper"
-      v-hotkey="keymap"
+      v-hotkey="{ keymap, enabled: checkTableHotkeys }"
       :class="[
         'table-wrapper',
         'default-variant',
@@ -105,6 +171,10 @@
         'table-local-variant',
         {
           root: isRoot,
+          'editorial-table': editorialTheme,
+          'editorial-students-table': useEditorialStudentsList,
+          'editorial-embedded-table': isEditorialEmbeddedTable,
+          'editorial-student-table': isStudentV2Table,
           'active-editing': editingValue !== null,
           mobile: $isMobile,
           'multiple-cells-selected': selectedCells.length > 1,
@@ -116,8 +186,91 @@
           'horizontal-overflow': tableOverflowsWrapper,
         },
       ]"
+      :style="
+        editorialTheme
+          ? {
+              '--technical-column-width': `${technicalColumnWidth}px`,
+              '--table-row-h': studioCompactRows ? '36px' : undefined,
+              '--editorial-cell-padding-block':
+                studioCompactRows && !useEditorialStudentsList
+                  ? '3px'
+                  : undefined,
+            }
+          : undefined
+      "
       :infinite-wrapper="isRoot"
+      @keydown="onStudioReviewKeydown"
+      @pointerdown="clearStudioReviewFocus"
     >
+      <StudioTableShortcuts
+        v-if="studioRowReviewEnabled"
+        v-model:open="studioShortcutsOpen"
+        :can-select="showSelectionColumn"
+      />
+      <Teleport v-if="studioStorageKey" defer :to="editorialColumnsSelector">
+        <StudioTableViews
+          :key="studioStorageKey"
+          v-model:density="studioDensity"
+          :storage-key="studioStorageKey"
+          :take-snapshot="takeStudioSnapshot"
+          :apply-view="applyStudioView"
+        />
+      </Teleport>
+      <Teleport
+        v-if="useEditorialColumnControls && availableColumns.length > 0"
+        defer
+        :to="editorialColumnsSelector"
+      >
+        <Popper
+          class="editorial-table-columns"
+          :append-to-body="false"
+          :visible-arrow="false"
+          :force-show="editorialColumnMenuOpen"
+          :options="{
+            placement: 'bottom-end',
+            positionFixed: true,
+            modifiers: {
+              offset: { offset: '0, 6' },
+              preventOverflow: { padding: 12 },
+            },
+          }"
+          @document-click="editorialColumnMenuOpen = false"
+          @escape="closeEditorialColumnMenu"
+        >
+          <template #reference>
+            <UiButton
+              ref="editorialColumnsToggle"
+              class="dropdown-toggle dropdown-toggle-no-caret"
+              variant="outline-secondary"
+              :aria-expanded="editorialColumnMenuOpen"
+              @click="editorialColumnMenuOpen = !editorialColumnMenuOpen"
+            >
+              <AppIcon name="view_column" />
+              {{ $t('editorial_columns') }}
+            </UiButton>
+          </template>
+          <div class="dropdown-menu show" style="position: static">
+            <div class="editorial-column-options b-dropdown-form">
+              <label
+                v-for="index in availableColumns"
+                :key="index"
+                class="editorial-column-option"
+              >
+                <input
+                  type="checkbox"
+                  :checked="columns[index].visible"
+                  :disabled="
+                    isEditorialRequiredColumn(index) ||
+                    (columns[index].visible && columnIndexes.length === 1)
+                  "
+                  @change="setColumnVisible(index, !columns[index].visible)"
+                />
+                <span>{{ $ustOrEmpty(columns[index].caption) }}</span>
+              </label>
+            </div>
+          </div>
+        </Popper>
+      </Teleport>
       <TableCellEdit
         v-if="editing && editingValue"
         ref="tableCellEdit"
@@ -219,6 +372,7 @@
 
         <div
           v-if="showAddRowButtons && (uv.rows?.length ?? 0) > 5"
+          ref="topAddContainer"
           class="button-container"
         >
           <ButtonItem
@@ -237,6 +391,7 @@
               v-for="i in columnIndexes"
               :key="i"
               class="data-col"
+              :class="{ 'data-col--fit-content': columns[i].fitContent }"
               :style="columns[i].style"
             />
           </colgroup>
@@ -252,7 +407,26 @@
                 @click="toggleAllRows"
               >
                 <div class="table-th">
+                  <input
+                    v-if="editorialTheme"
+                    ref="editorialSelectCheckbox"
+                    class="editorial-row-checkbox"
+                    type="checkbox"
+                    :checked="editorialRowSelection.all"
+                    :indeterminate.prop="
+                      editorialRowSelection.some && !editorialRowSelection.all
+                    "
+                    :aria-label="
+                      $t(
+                        usesPageRowSelection
+                          ? 'editorial_select_page'
+                          : 'editorial_select_all',
+                      )
+                    "
+                    @click.stop="toggleHeaderCheckbox"
+                  />
                   <Checkbox
+                    v-else
                     :checked="selectedAll"
                     :indeterminate="!selectedAll && selectedSome"
                   />
@@ -292,7 +466,7 @@
                   ...columns[i].style,
                   ...captionLinesStyle(columns[i]),
                   left:
-                    stickFixedColumns && fixedColumnPositions[i]
+                    stickFixedColumns && fixedColumnPositions[i] !== undefined
                       ? `${fixedColumnPositions[i]}px`
                       : undefined,
                 }"
@@ -304,7 +478,7 @@
                 "
                 @dragstart="(event) => handleColumnDragStart(i, event)"
                 @dragover.prevent="(event) => handleColumnDragOver(i, event)"
-                @drop.prevent="(event) => handleColumnDrop(i, event)"
+                @drop.prevent="handleColumnDrop(i)"
                 @dragend="handleColumnDragEnd"
               >
                 <div
@@ -322,9 +496,10 @@
                     {{ $ustOrEmpty(columns[i].caption) }}
                   </span>
                   <div v-if="uv.extra.sortColumn === i" class="sorting-wrapper">
-                    <i class="material-icons sorting-icon">{{
-                      uv.extra.sortAsc ? 'expand_more' : 'expand_less'
-                    }}</i>
+                    <AppIcon
+                      class="sorting-icon"
+                      :name="uv.extra.sortAsc ? 'expand_more' : 'expand_less'"
+                    />
                   </div>
                   <div
                     class="resize-column-thumb"
@@ -334,7 +509,7 @@
                     @dragstart.stop.prevent
                     @click.stop
                   >
-                    <i class="material-icons">drag_indicator</i>
+                    <AppIcon name="drag_indicator" />
                   </div>
                 </div>
               </th>
@@ -357,7 +532,13 @@
                   row.notExisting &&
                   rowIndex - 1 > 0 &&
                   !shownRows[rowIndex - 1].notExisting,
+                'studio-record-current': row.key === studioActiveRecordRow,
               }"
+              :data-studio-review-row="
+                studioRowReviewEnabled && row.ref.type !== 'new'
+                  ? row.key
+                  : undefined
+              "
               :uv="uv"
               :row="row.row"
               :columns="columns"
@@ -368,10 +549,17 @@
               :not-existing="row.notExisting"
               :show-link-column="showLinkColumn"
               :show-selection-column="showSelectionColumn"
+              :students-list="useEditorialStudentsList"
+              :editorial="editorialTheme"
               @select="selectTableRow(rowIndex, $event)"
               @cell-click="
-                (column: number, element: HTMLElement, event: MouseEvent) =>
-                  clickCell({ row: rowIndex, column }, element, event)
+                (
+                  column: number,
+                  element: HTMLElement,
+                  event: MouseEvent,
+                  navigate?: () => void,
+                ) =>
+                  clickCell({ row: rowIndex, column }, element, event, navigate)
               "
               @cell-mousedown="
                 (column: number, element: HTMLElement, event: MouseEvent) =>
@@ -395,6 +583,7 @@
               "
               @toggle-children="toggleChildren(row.ref, $event)"
               @add-child="addChild(row.ref)"
+              @open-record="openStudioRecord(rowIndex, $event)"
               @goto="forwardGoto"
             />
           </tbody>
@@ -413,7 +602,7 @@
                 :style="{
                   ...columns[i].style,
                   left:
-                    stickFixedColumns && fixedColumnPositions[i]
+                    stickFixedColumns && fixedColumnPositions[i] !== undefined
                       ? `${fixedColumnPositions[i]}px`
                       : undefined,
                 }"
@@ -462,7 +651,7 @@
           </template>
         </InfiniteLoading>
 
-        <div v-if="isFooterVisible" class="footer">
+        <div v-if="isFooterVisible" ref="tableFooter" class="footer">
           <div v-if="selectedCellsSumLabel" class="selected-cells-sum">
             {{ selectedCellsSumLabel }}
           </div>
@@ -472,11 +661,106 @@
             :button="bottomAddButton"
             align-right
           />
+          <button
+            v-if="canShowStudentRowTools"
+            type="button"
+            class="student-row-tools"
+            :aria-pressed="studentRowToolsVisible ? 'true' : 'false'"
+            :aria-label="$t('row_tools').toString()"
+            :title="$t('row_tools').toString()"
+            @click="studentRowToolsRequested = !studentRowToolsRequested"
+          >
+            <AppIcon name="view_column" />
+          </button>
           <div
             v-if="uv.extra.lazyLoad.type === 'pagination'"
             class="pagination-wrapper"
           >
-            <div class="pagination">
+            <div v-if="isGlass2Theme" class="pagination glass2-pagination">
+              <UiSpinner
+                v-if="uv.extra.lazyLoad.pagination.loading"
+                class="oz:mr-1!"
+                small
+                label="Next page is loading"
+              />
+              <div v-if="editorialPaginationSummary" class="current-rows">
+                {{ $t('editorial_shown') }}
+                <strong>{{ editorialPaginationSummary.range }}</strong>
+                <template v-if="editorialPaginationSummary.total !== null">
+                  {{ ' ' + $t('of') }} {{ editorialPaginationSummary.total }}
+                </template>
+              </div>
+              <div v-else class="current-rows">
+                {{ currentRows }}
+              </div>
+              <div class="select-wrapper">
+                <div class="select-label">
+                  {{ $t('pagination_select').toString()
+                  }}{{ editorialTheme ? '' : ':' }}
+                </div>
+                <UiSelect
+                  class="page-select"
+                  :aria-label="$t('pagination_select').toString()"
+                  :value="uv.extra.lazyLoad.pagination.perPage"
+                  :options="pageSizes"
+                  size="sm"
+                  @input="updatePageSize"
+                />
+              </div>
+              <button
+                type="button"
+                class="glass2-page-nav"
+                :aria-label="$t('pagination_back').toString()"
+                :disabled="glass2PrevPageDisabled"
+                @click="goToPrevPage"
+              >
+                <AppIcon v-if="editorialTheme" name="arrow_left" />
+                <template v-else>{{
+                  $t('pagination_back').toString()
+                }}</template>
+              </button>
+              <template
+                v-for="pageSlot in glass2PaginationSlots"
+                :key="
+                  pageSlot.type === 'ellipsis'
+                    ? pageSlot.key
+                    : 'page' + pageSlot.page
+                "
+              >
+                <span
+                  v-if="pageSlot.type === 'ellipsis'"
+                  class="glass2-page-ellipsis"
+                  >…</span
+                >
+                <button
+                  v-else
+                  type="button"
+                  :class="[
+                    'glass2-page-number',
+                    { current: pageSlot.page === glass2CurrentPage },
+                  ]"
+                  :aria-current="
+                    pageSlot.page === glass2CurrentPage ? 'page' : undefined
+                  "
+                  @click="goToPage(pageSlot.page)"
+                >
+                  {{ pageSlot.page + 1 }}
+                </button>
+              </template>
+              <button
+                type="button"
+                class="glass2-page-nav"
+                :aria-label="$t('pagination_forward').toString()"
+                :disabled="glass2NextPageDisabled"
+                @click="goToNextPage"
+              >
+                <AppIcon v-if="editorialTheme" name="chevron_right" />
+                <template v-else>{{
+                  $t('pagination_forward').toString()
+                }}</template>
+              </button>
+            </div>
+            <div v-else class="pagination">
               <UiSpinner
                 v-if="uv.extra.lazyLoad.pagination.loading"
                 class="oz:mr-1!"
@@ -517,9 +801,21 @@
               />
             </div>
           </div>
-          <div v-else class="total-rows">
+          <div v-else-if="statusLine" class="total-rows">
             {{ statusLine }}
           </div>
+          <button
+            v-if="
+              studioRowReviewEnabled && uv.extra.lazyLoad.type === 'pagination'
+            "
+            type="button"
+            class="studio-table-shortcuts-button"
+            :aria-label="$t('keyboard_shortcuts').toString()"
+            :title="$t('keyboard_shortcuts').toString()"
+            @click="studioShortcutsOpen = true"
+          >
+            ?
+          </button>
         </div>
         <transition name="sum-popup-fade">
           <div
@@ -538,7 +834,7 @@
               :aria-label="$t('close_sum_popup').toString()"
               @click="dismissSumPopup"
             >
-              <span class="material-icons">close</span>
+              <AppIcon name="close" />
             </button>
           </div>
         </transition>
@@ -549,7 +845,7 @@
 
 <script lang="ts">
 import { defineComponent, h, type CSSProperties } from 'vue'
-import { toNative, Component, Watch } from 'vue-facing-decorator'
+import { toNative, Component, Prop, Watch } from 'vue-facing-decorator'
 import { Moment, default as moment } from 'moment'
 import * as R from 'ramda'
 import { z } from 'zod'
@@ -570,9 +866,11 @@ import InfiniteLoading, {
 import { namespace } from '@/state/decorators'
 import { eventBus, type Events } from '@/eventBus'
 import Popper from '@/components/common/OzmaPopper.vue'
+import { deferDuringFormResize } from '@/components/views/form/form_resize'
 
 import {
   deepEquals,
+  getTextWidth,
   mapMaybe,
   nextRender,
   ObjectSet,
@@ -585,10 +883,16 @@ import {
   debounceTillAnimationFrame,
   safeJsonParse,
 } from '@/utils'
-import { valueIsNull } from '@/values'
+import { valueFromRaw, valueIsNull } from '@/values'
+import { apiUrl, instanceName } from '@/api'
+import { CurrentAuth, type INoAuth } from '@/state/auth'
 import { UserView } from '@/components'
 import { AddedRowId } from '@/state/staging_changes'
-import { IAttrToQueryOpts, ICurrentQueryHistory } from '@/state/query'
+import {
+  IAttrToQueryOpts,
+  ICurrentQueryHistory,
+  type IQuery,
+} from '@/state/query'
 import BaseUserView, {
   IBaseRowExtra,
   IBaseValueExtra,
@@ -598,7 +902,12 @@ import BaseUserView, {
 import TableRow from '@/components/views/table/TableRow.vue'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import TableCellEdit from '@/components/views/table/TableCellEdit.vue'
-import { Link, attrToLinkSelf, type ILinkHandlerParams } from '@/links'
+import {
+  Link,
+  attrToLinkSelf,
+  linkHandler,
+  type ILinkHandlerParams,
+} from '@/links'
 import {
   IAddedRow,
   IAddedRowRef,
@@ -627,21 +936,51 @@ import {
   defaultVariantAttribute,
   outlinedInterfaceButtonVariant,
 } from '@/utils_colors'
+import type { IThemeRef } from '@/utils_colors'
+import {
+  makeStudioRecordQueue,
+  sameStudioRecord,
+  studioRecordLink,
+  studioRecordQueueIndex,
+  type StudioRecordQueue,
+} from '@/state/studio_record_queue'
+import {
+  editorialTableColumnsTarget,
+  isEditorialFeaturedList,
+  isEditorialStudio,
+  isEditorialTheme,
+  isGlass2Theme,
+  parseTableTitle,
+} from '@/utils/glass2'
+import { formModes } from '@/components/views/form/form_modes'
+import StudioTableShortcuts from './StudioTableShortcuts.vue'
+import StudioTableViews from './StudioTableViews.vue'
+import {
+  applyStudioFilters,
+  studioColumnsSchema,
+  studioFiltersFromArguments,
+  studioTableViewsStorageKey,
+  type StudioTableColumns,
+  type StudioTableDensity,
+  type StudioTableSnapshot,
+} from './studio_table_views'
 import ButtonItem from '@/components/buttons/ButtonItem.vue'
 import ButtonList from '@/components/buttons/ButtonList.vue'
-import { Button } from '@/components/buttons/buttons'
+import { attrToButtons, Button } from '@/components/buttons/buttons'
 import FormValueControl from '@/components/FormValueControl'
 import type TableCell from './table/TableCell.vue'
+import { isSingleLineCellText, tableCellAttr } from './table/cell_attributes'
+import { fittedButtonWidth } from './table/button_width'
 import { elementWindow, WindowKey } from '@/state/windows'
 import { formatValue } from '@/user_views/format'
 import { rawToUserString, UserString } from '@/state/translations'
-import type { ISortEditorProps } from '@/components/SortEditor.vue'
 
 export interface IColumn {
   caption: UserString
   style: CSSProperties
   visible: boolean
   fixed: boolean
+  fitContent: boolean
   columnInfo: IResultColumnInfo
   width: number // in px
   treeUnfoldColumn: boolean
@@ -1592,9 +1931,20 @@ export const TableLazyLoad = z
 export type ITableLazyLoad = z.infer<typeof TableLazyLoad>
 
 const stringArraySchema = z.array(z.string())
+const minColumnWidth = 50
+const embeddedColumnWidths: Partial<
+  Record<ValueType['type'], [number, number]>
+> = {
+  bool: [64, 88],
+  int: [76, 112],
+  decimal: [84, 120],
+  date: [102, 118],
+  datetime: [130, 158],
+}
 const tableLayoutSchema = z.object({
   widths: z.record(z.string(), z.coerce.number()).default({}),
   order: z.array(z.coerce.number()).default([]),
+  visibility: z.record(z.string(), z.boolean()).default({}),
 })
 
 interface ITableFooterOptions {
@@ -1667,8 +2017,32 @@ const refToShownRow = (
 const entities = namespace('entities')
 const entries = namespace('entries')
 const query = namespace('query')
+const auth = namespace('auth')
 const windows = namespace('windows')
 const settingsStore = namespace('settings')
+
+const studioShortcutControl = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable]',
+  'a[href]',
+  'button',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="textbox"]',
+  '[role="combobox"]',
+  '[role="listbox"]',
+  '[role="menu"]',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '.ozma-popper-positioner',
+].join(', ')
+
+type Glass2PaginationSlot =
+  | { type: 'page'; page: number }
+  | { type: 'ellipsis'; key: string }
 
 const TableRoot = defineComponent({
   props: { wrap: Boolean },
@@ -1695,7 +2069,7 @@ const TableRoot = defineComponent({
     'update:current-page',
     'update:body-style',
     'update:enable-filter',
-    'update:sort-editor-props',
+    'update:row-count',
   ],
   components: {
     TableRow,
@@ -1707,6 +2081,8 @@ const TableRoot = defineComponent({
     ButtonList,
     Popper,
     FormValueControl,
+    StudioTableViews,
+    StudioTableShortcuts,
   },
 })
 export class UserViewTable extends BaseUserView<
@@ -1715,6 +2091,20 @@ export class UserViewTable extends BaseUserView<
   ITableViewExtra
 > {
   @query.State('current') query!: ICurrentQueryHistory | null
+  @query.Action('push') pushQuery!: (params: {
+    key: null
+    query: IQuery
+    replace: boolean
+  }) => Promise<void>
+  @query.Action('addWindow') addRecordWindow!: (params: {
+    query: IQuery
+    recordQueue: StudioRecordQueue
+  }) => Promise<void>
+  @auth.State('current') studioAuth!: CurrentAuth | INoAuth | null
+  @settingsStore.State('userId') studioUserId!: number | null
+  @Prop({ type: Function }) settleTableRows?: (
+    loadAll?: boolean,
+  ) => Promise<boolean>
   @entries.Mutation('removeEntriesConsumer') removeEntriesConsumer!: (args: {
     ref: IFieldRef
     reference: ReferenceName
@@ -1730,7 +2120,230 @@ export class UserViewTable extends BaseUserView<
   @settingsStore.Action('writeUserSettings') writeUserSettings!: (setting: {
     name: string
     value: string
+    serialize?: boolean
   }) => Promise<void>
+  @settingsStore.State('currentThemeRef') currentThemeRef!: IThemeRef | null
+
+  get isGlass2Theme(): boolean {
+    return isGlass2Theme(this.currentThemeRef)
+  }
+
+  get isEditorialEmbeddedTable(): boolean {
+    return !this.isRoot && this.level > 0 && this.editorialTheme
+  }
+
+  get editorialTheme(): boolean {
+    return isEditorialTheme(this.currentThemeRef)
+  }
+
+  get useEditorialColumnControls(): boolean {
+    return this.editorialTheme && this.isRoot
+  }
+
+  studioDensity: StudioTableDensity = 'comfortable'
+  private studioColumns: StudioTableColumns | null = null
+  private studioViewApplying = false
+
+  get studioStorageKey(): string | null {
+    const root = this.query?.root
+    const source = this.uv.args.source
+    if (
+      !this.isTopLevel ||
+      !this.isRoot ||
+      !isEditorialStudio(this.currentThemeRef) ||
+      this.studioAuth === null ||
+      source.type !== 'named' ||
+      !root?.args.args ||
+      !deepEquals(source, root.args.source)
+    )
+      return null
+
+    const identity =
+      this.studioAuth instanceof CurrentAuth
+        ? this.studioAuth.decodedIdToken
+        : null
+    const user = identity?.sub
+      ? ([identity.iss ?? '', identity.sub] as [string, string])
+      : this.studioUserId
+    return studioTableViewsStorageKey(
+      instanceName,
+      apiUrl,
+      user,
+      source.ref.schema,
+      source.ref.name,
+    )
+  }
+
+  get studioCompactRows(): boolean {
+    return this.studioStorageKey !== null && this.studioDensity === 'compact'
+  }
+
+  @Watch('studioStorageKey')
+  private resetStudioTableLayout() {
+    this.studioColumns = null
+    this.studioDensity = 'comfortable'
+    this.applyStoredColumnLayout()
+  }
+
+  private get studioFilterArguments() {
+    const mode = formModes(this.uv)?.argument
+    return this.uv.info.arguments
+      .filter(
+        ({ name }) =>
+          name !== mode &&
+          this.uv.argumentAttributes[name]?.['visible'] !== false,
+      )
+      .map(({ name, optional, defaultValue }) => ({
+        name,
+        canReset: optional || defaultValue !== undefined,
+      }))
+  }
+
+  private takeStudioColumns(): StudioTableColumns {
+    return this.availableColumns.map((index) => ({
+      name: this.uv.info.columns[index].name,
+      visible: this.columnVisibility[index] !== false,
+      width: this.resizedColumnWidths[index],
+    }))
+  }
+
+  takeStudioSnapshot(): StudioTableSnapshot {
+    const root = this.query?.root
+    const { sortColumn, sortAsc } = this.uv.extra
+    const column =
+      sortColumn === null ? undefined : this.uv.info.columns[sortColumn]
+    return {
+      columns: this.takeStudioColumns(),
+      density: this.studioDensity,
+      sort: column ? { column: column.name, ascending: sortAsc } : null,
+      search: root?.search ?? '',
+      filters: studioFiltersFromArguments(
+        root?.args.args ?? {},
+        this.studioFilterArguments,
+      ),
+    }
+  }
+
+  async applyStudioView(snapshot: StudioTableSnapshot): Promise<boolean> {
+    const root = this.query?.root
+    const key = this.studioStorageKey
+    if (
+      !root?.args.args ||
+      !key ||
+      !this.settleTableRows ||
+      this.studioViewApplying
+    )
+      return false
+
+    this.studioViewApplying = true
+    try {
+      const args = applyStudioFilters(
+        root.args.args,
+        snapshot.filters,
+        this.studioFilterArguments,
+        (name, value) => {
+          const argument = this.uv.argumentsMap[name]
+          return (
+            valueFromRaw(
+              { fieldType: argument.argType, isNullable: argument.optional },
+              value,
+            ) !== undefined
+          )
+        },
+      )
+      if (
+        root.search !== snapshot.search ||
+        !deepEquals(root.args.args, args)
+      ) {
+        await this.pushQuery({
+          key: null,
+          replace: true,
+          query: {
+            args: { source: root.args.source, args },
+            defaultValues: root.defaultValues,
+            page: null,
+            search: snapshot.search,
+          },
+        })
+      }
+
+      const isCurrent = () =>
+        this.studioStorageKey === key &&
+        this.query?.root.search === snapshot.search &&
+        deepEquals(this.query.root.args.args, args)
+      if (!(await this.settleTableRows()) || !isCurrent()) return false
+
+      const sort = snapshot.sort
+      let sortColumn = sort
+        ? this.uv.info.columns.findIndex(({ name }) => name === sort.column)
+        : -1
+      if (
+        sortColumn !== -1 &&
+        !this.dirtyHackPreventEntireReloads &&
+        !this.uv.rowLoadState.complete
+      ) {
+        if (!(await this.settleTableRows(true)) || !isCurrent()) return false
+        sortColumn = this.uv.info.columns.findIndex(
+          ({ name }) => name === sort?.column,
+        )
+      }
+
+      this.removeCellEditing()
+      this.deselectAllCells({ clearCursor: true })
+      this.studioColumns = snapshot.columns
+      this.studioDensity = snapshot.density
+      this.applyStoredColumnLayout()
+      if (sort && sortColumn !== -1 && !this.dirtyHackPreventEntireReloads) {
+        this.updateSort(sortColumn, sort.ascending)
+      } else if (this.uv.extra.sortColumn !== null) {
+        this.uv.extra.sortColumn = null
+        this.updateRows()
+      }
+      return true
+    } finally {
+      this.studioViewApplying = false
+    }
+  }
+
+  get editorialColumnsSelector(): string {
+    return `#${CSS.escape(editorialTableColumnsTarget(this.scope))}`
+  }
+  editorialColumnMenuOpen = false
+
+  closeEditorialColumnMenu() {
+    this.editorialColumnMenuOpen = false
+    const toggle = this.$refs.editorialColumnsToggle as
+      | { $el: HTMLElement }
+      | undefined
+    toggle?.$el.focus()
+  }
+
+  get useEditorialStudentsList(): boolean {
+    return (
+      this.isTopLevel &&
+      isEditorialFeaturedList(this.currentThemeRef, this.uv.attributes)
+    )
+  }
+
+  private studentTableMode: 'wide' | 'compact' | null = null
+  private tableViewportWidth = 0
+  studentRowToolsRequested = false
+
+  get isStudentV2Table(): boolean {
+    return this.isEditorialEmbeddedTable && this.studentTableMode !== null
+  }
+
+  private get editorialEmbeddedOptions(): Record<string, unknown> {
+    if (!this.isStudentV2Table) return {}
+    const options = this.uv.attributes['editorial_embedded_table']
+    if (!options || typeof options !== 'object' || Array.isArray(options))
+      return {}
+    const values = options as Record<string, unknown>
+    const layouts = values['layouts']
+    if (Array.isArray(layouts) && !layouts.includes(this.studentTableMode))
+      return {}
+    return values
+  }
 
   // These two aren't computed properties for performance. They are computed during `init()` and mutated when other values change.
   // If `init()` is called again, their values after recomputation should be equal to those before it.
@@ -1759,7 +2372,6 @@ export class UserViewTable extends BaseUserView<
   draggedOverColumnIndex: number | null = null
   suppressNextColumnHeaderClick = false
   suppressColumnDrag = false
-  persistColumnLayoutTimeoutId: ReturnType<typeof setTimeout> | null = null
 
   private getColumnAttr(columnIndex: number, name: string): unknown {
     return tryDicts(
@@ -1769,12 +2381,130 @@ export class UserViewTable extends BaseUserView<
     )
   }
 
-  private getInitialColumnWidth(columnIndex: number): number {
-    return z.coerce
+  isEditorialRequiredColumn(index: number): boolean {
+    const required = this.uv.attributes['editorial_required_columns']
+    return (
+      this.editorialTheme &&
+      Array.isArray(required) &&
+      required.includes(this.uv.info.columns[index].name)
+    )
+  }
+
+  private getInitialColumnWidth(
+    columnIndex: number,
+    columnType: string,
+    captionWidth: number,
+  ): number {
+    const name = this.uv.info.columns[columnIndex].name
+    const widths = this.uv.attributes['editorial_column_widths']
+    const editorialWidth =
+      this.editorialTheme && widths && typeof widths === 'object'
+        ? (widths as Record<string, unknown>)[name]
+        : undefined
+    if (typeof editorialWidth === 'number' && Number.isFinite(editorialWidth))
+      return editorialWidth
+
+    const rawWidth = this.getColumnAttr(columnIndex, 'column_width')
+    const explicitWidth = z.coerce
       .number()
-      .default(200)
-      .catch(200)
-      .parse(this.getColumnAttr(columnIndex, 'column_width'))
+      .positive()
+      .finite()
+      .safeParse(rawWidth ?? undefined)
+    if (explicitWidth.success) return explicitWidth.data
+    if (!this.isEditorialEmbeddedTable) return 200
+
+    // Compact defaults only for columns without an explicit column_width.
+    const { punType, valueType } = this.uv.info.columns[columnIndex]
+    const [min, max] =
+      columnType === 'buttons'
+        ? [96, 144]
+        : (embeddedColumnWidths[(punType ?? valueType).type] ?? [108, 224])
+    return Math.max(R.clamp(min, max, 130), captionWidth)
+  }
+
+  private getEmbeddedCaptionWidth(caption: UserString): number {
+    const text = this.$ustOrEmpty(caption)
+    const student = this.isStudentV2Table
+    const title = student ? text : text.toUpperCase()
+    const font = student
+      ? '500 12px Inter, sans-serif'
+      : '600 11px Inter, sans-serif'
+    const tracking = student ? 0 : 0.44
+    const padding = student ? 30 : 16
+    const widestCaptionWord = title
+      .split(/\s+/u)
+      .reduce(
+        (width, word) =>
+          Math.max(
+            width,
+            getTextWidth(word, font) + [...word].length * tracking,
+          ),
+        0,
+      )
+    return Math.min(184, Math.ceil(widestCaptionWord + padding))
+  }
+
+  private get fittedColumnWidths(): Partial<Record<number, number>> {
+    const fitted = this.uv.info.columns
+      .map((info, index) => ({ info, index }))
+      .filter(
+        ({ index }) => this.getColumnAttr(index, 'column_fit_content') === true,
+      )
+    if (fitted.length === 0) return {}
+
+    const bodyStyle = getComputedStyle(document.body)
+    const fontSize = Math.max(14, parseFloat(bodyStyle.fontSize) * 0.875)
+    const fontFamily = this.editorialTheme
+      ? 'Inter, sans-serif'
+      : bodyStyle.fontFamily
+    const rows = [...(this.uv.rows ?? []), ...Object.values(this.uv.newRows)]
+    const widths: Partial<Record<number, number>> = {}
+    for (const { info, index } of fitted) {
+      const family =
+        info.valueType.type === 'datetime' ? 'monospace' : fontFamily
+      const font = `700 ${fontSize}px ${family}`
+      const buttonFont = this.isEditorialEmbeddedTable
+        ? '500 12px Inter, sans-serif'
+        : `500 ${fontSize}px ${fontFamily}`
+      let width = 0
+      const isButtons =
+        (this.getColumnAttr(index, 'control') ??
+          this.getColumnAttr(index, 'column_type')) === 'buttons'
+      for (const row of rows) {
+        const value = row.values[index]
+        if (row.deleted || !value) continue
+        if (isButtons) {
+          width = Math.max(
+            width,
+            fittedButtonWidth(
+              attrToButtons(value.value),
+              (caption) => this.$ustOrEmpty(caption),
+              (text) => getTextWidth(text, buttonFont),
+              this.isEditorialEmbeddedTable ? 12 : 16,
+              this.isEditorialEmbeddedTable ? 24 : 32,
+            ),
+          )
+          continue
+        }
+        const getCellAttr = (name: string) =>
+          tableCellAttr(this.uv, row, index, name)
+        const text = formatValue(info.valueType, value, {
+          getCellAttr,
+          columnAttributeMappings: this.uv.columnAttributeMappings[index],
+        })
+        if (!text || !isSingleLineCellText(text)) continue
+        const decorations =
+          getCellAttr('link') ||
+          getCellAttr('option_variant') ||
+          getCellAttr('status_dot') ||
+          getCellAttr('status_tone')
+            ? 24
+            : 0
+        width = Math.max(width, getTextWidth(text, font) + 32 + decorations)
+      }
+      widths[index] = Math.ceil(width)
+    }
+    return widths
   }
 
   private normalizeColumnOrder(order: number[]): number[] {
@@ -1798,102 +2528,215 @@ export class UserViewTable extends BaseUserView<
     return normalized
   }
 
-  private get tableLayoutSettingName(): string {
+  private tableLayoutSettingName(editorial: boolean): string {
     const source = this.uv.args.source
+    const prefix = editorial ? 'table_layout_editorial_' : 'table_layout_'
     if (source.type === 'named') {
-      return `table_layout_${source.ref.schema}.${source.ref.name}`
+      return `${prefix}${source.ref.schema}.${source.ref.name}`
     }
     const serialized = JSON.stringify(source)
     let hash = 0
     for (let i = 0; i < serialized.length; i++) {
       hash = (hash * 31 + serialized.charCodeAt(i)) | 0
     }
-    return `table_layout_anonymous_${Math.abs(hash).toString(36)}`
+    return `${prefix}anonymous_${Math.abs(hash).toString(36)}`
+  }
+
+  private get studioColumnLayoutSettingName(): string | null {
+    const source = this.uv.args.source
+    return this.studioStorageKey && source.type === 'named'
+      ? `table_layout_studio_${source.ref.schema}.${source.ref.name}`
+      : null
   }
 
   private applyStoredColumnLayout() {
+    const preferences = this.settings.settings
+    const studioSetting = this.studioColumnLayoutSettingName
+    const studioColumns = studioSetting
+      ? (this.studioColumns ??
+        studioColumnsSchema.safeParse(safeJsonParse(preferences[studioSetting]))
+          .data)
+      : undefined
+    if (studioColumns) {
+      const saved = new Map(
+        studioColumns.map((column) => [column.name, column]),
+      )
+      const indexes = new Map(
+        this.uv.info.columns.map(({ name }, index) => [name, index]),
+      )
+      const order: number[] = []
+      const visibility: Record<number, boolean> = {}
+      const widths: Record<number, number> = {}
+      for (const [name, column] of saved) {
+        const index = indexes.get(name)
+        if (index === undefined || !this.isColumnVisibleByAttribute(index))
+          continue
+        order.push(index)
+        visibility[index] = column.visible
+        if (column.width !== undefined)
+          widths[index] = Math.max(minColumnWidth, column.width)
+      }
+
+      const available = this.normalizeColumnOrder(order).filter((index) =>
+        this.isColumnVisibleByAttribute(index),
+      )
+      if (
+        available.length &&
+        !available.some(
+          (index) =>
+            visibility[index] !== false ||
+            this.isEditorialRequiredColumn(index),
+        )
+      ) {
+        visibility[available[0]] = true
+      }
+      this.customColumnOrder = this.normalizeColumnOrder(order)
+      this.columnVisibility = visibility
+      this.resizedColumnWidths = widths
+      return
+    }
+
     // Don't reset layout while settings are still loading — we'd lose saved widths.
     if (this.settingsPending !== null) return
 
-    const raw = this.settings.settings[this.tableLayoutSettingName]
+    const key = this.tableLayoutSettingName(this.useEditorialColumnControls)
+    const raw =
+      preferences[key] ??
+      (this.useEditorialColumnControls && !this.useEditorialStudentsList
+        ? preferences[this.tableLayoutSettingName(false)]
+        : undefined)
     const parsed = tableLayoutSchema.safeParse(safeJsonParse(raw))
     if (!parsed.success) {
       this.customColumnOrder = this.normalizeColumnOrder([])
-      this.resizedColumnDeltaXs = {}
+      this.resizedColumnWidths = {}
+      this.columnVisibility = {}
       return
     }
 
     this.customColumnOrder = this.normalizeColumnOrder(parsed.data.order)
-    this.resizedColumnDeltaXs = {}
+    this.columnVisibility = parsed.data.visibility
+    const widths: Record<number, number> = {}
     Object.entries(parsed.data.widths).forEach(([columnIndex, width]) => {
       const index = Number(columnIndex)
       if (!Number.isInteger(index)) return
       if (index < 0 || index >= this.uv.info.columns.length) return
-      const initialWidth = this.getInitialColumnWidth(index)
-      const delta = width - initialWidth
-      if (Number.isFinite(delta)) {
-        this.resizedColumnDeltaXs[index] = delta
+      if (Number.isFinite(width)) {
+        widths[index] = Math.max(minColumnWidth, width)
       }
     })
+    this.resizedColumnWidths = widths
   }
 
-  private schedulePersistColumnLayout() {
-    if (this.persistColumnLayoutTimeoutId !== null) {
-      clearTimeout(this.persistColumnLayoutTimeoutId)
-    }
-    this.persistColumnLayoutTimeoutId = setTimeout(() => {
-      this.persistColumnLayoutTimeoutId = null
-      const widths = Object.fromEntries(
-        Object.keys(this.resizedColumnDeltaXs).map((rawColumnIndex) => {
-          const columnIndex = Number(rawColumnIndex)
-          const width = Math.max(
-            50,
-            this.getInitialColumnWidth(columnIndex) +
-              (this.resizedColumnDeltaXs[columnIndex] ?? 0),
-          )
-          return [rawColumnIndex, width]
-        }),
-      )
-      const value = JSON.stringify({
-        widths,
-        order: this.normalizeColumnOrder(this.customColumnOrder),
-      })
+  private persistColumnLayout() {
+    const studioSetting = this.studioColumnLayoutSettingName
+    if (studioSetting) {
+      const columns = this.takeStudioColumns()
+      this.studioColumns = columns
       void this.writeUserSettings({
-        name: this.tableLayoutSettingName,
-        value,
+        name: studioSetting,
+        value: JSON.stringify(columns),
+        serialize: true,
       })
-    }, 300)
+      return
+    }
+
+    const name = this.tableLayoutSettingName(this.useEditorialColumnControls)
+    const value = JSON.stringify({
+      widths: this.resizedColumnWidths,
+      order: this.normalizeColumnOrder(this.customColumnOrder),
+      ...(this.useEditorialColumnControls
+        ? { visibility: this.columnVisibility }
+        : {}),
+    })
+    void this.writeUserSettings({ name, value, serialize: true })
   }
 
   private get orderedColumnIndexes(): number[] {
     return this.normalizeColumnOrder(this.customColumnOrder)
   }
 
+  private columnVisibility: Record<number, boolean> = {}
+
+  get availableColumns(): number[] {
+    return this.orderedColumnIndexes.filter((index) =>
+      this.isColumnVisibleByAttribute(index),
+    )
+  }
+
+  setColumnVisible(index: number, visible: boolean) {
+    this.removeCellEditing()
+    this.deselectAllCells({ clearCursor: true })
+    this.columnVisibility[index] = visible
+    this.persistColumnLayout()
+  }
+
+  private isColumnVisibleByAttribute(index: number): boolean {
+    return z.coerce
+      .boolean()
+      .default(true)
+      .parse(this.getColumnAttr(index, 'visible'))
+  }
+
   get columns() {
     let isTreeUnfoldColumnSet = false
+    let firstVisibleColumn = true
+    const minimumWidths: number[] = []
+    const fittedWidths = this.fittedColumnWidths
+    const embeddedOptions = this.editorialEmbeddedOptions
+    const captions = embeddedOptions['captions']
+    const embeddedCaptions =
+      captions && typeof captions === 'object'
+        ? (captions as Record<string, unknown>)
+        : {}
+    const hiddenColumns = embeddedOptions['hidden_columns']
 
     // Общий предел строк заголовка на всю таблицу; каждая колонка может его
     // переопределить своим caption_lines.
+    const captionLinesFallback = this.isEditorialEmbeddedTable ? 2 : 1
     const defaultCaptionLines = z.coerce
       .number()
       .int()
       .min(0)
-      .default(1)
-      .catch(1)
+      .default(captionLinesFallback)
+      .catch(captionLinesFallback)
       .parse(this.uv.attributes['caption_lines_number'])
 
     const columns = this.uv.info.columns.map((columnInfo, i): IColumn => {
       const captionAttr = rawToUserString(this.getColumnAttr(i, 'caption'))
-      const caption = captionAttr ?? columnInfo.name
+      const caption =
+        rawToUserString(embeddedCaptions[columnInfo.name]) ??
+        captionAttr ??
+        columnInfo.name
 
       const style: CSSProperties = {}
 
-      const minColumnWidth = 50
-      const initialColumnWidth = this.getInitialColumnWidth(i)
-      const resizedColumnWidth =
-        initialColumnWidth + (this.resizedColumnDeltaXs[i] ?? 0)
-      const columnWidth = Math.max(minColumnWidth, resizedColumnWidth)
+      // "column_type" is old version, but "control" is consistent with forms.
+      const type = String(
+        this.getColumnAttr(i, 'control') ??
+          this.getColumnAttr(i, 'column_type'),
+      )
+      const savedWidth = this.resizedColumnWidths[i]
+      const captionWidth =
+        this.isEditorialEmbeddedTable && savedWidth === undefined
+          ? this.getEmbeddedCaptionWidth(caption)
+          : 0
+      const columnWidth = Math.max(
+        minColumnWidth,
+        fittedWidths[i] ?? 0,
+        savedWidth ?? this.getInitialColumnWidth(i, type, captionWidth),
+      )
       style['width'] = `${columnWidth}px`
+      minimumWidths.push(
+        Math.min(
+          columnWidth,
+          Math.max(
+            64,
+            captionWidth,
+            fittedWidths[i] ?? 0,
+            Math.round(columnWidth * 0.64),
+          ),
+        ),
+      )
 
       const textAlignResult = z
         .enum(['left', 'center', 'right'])
@@ -1911,17 +2754,24 @@ export class UserViewTable extends BaseUserView<
       const fixedFromAttr = z.coerce
         .boolean()
         .parse(this.getColumnAttr(i, 'fixed'))
-      const fixedColumn =
-        i in this.pinnedColumns ? this.pinnedColumns[i] : fixedFromAttr
+      const visibleColumn =
+        this.isColumnVisibleByAttribute(i) &&
+        !(
+          Array.isArray(hiddenColumns) &&
+          hiddenColumns.includes(columnInfo.name)
+        ) &&
+        (!this.useEditorialColumnControls ||
+          this.isEditorialRequiredColumn(i) ||
+          this.columnVisibility[i] !== false)
+      const defaultFixed =
+        fixedFromAttr ||
+        this.isEditorialRequiredColumn(i) ||
+        (embeddedOptions['fixed_first'] === true &&
+          firstVisibleColumn &&
+          visibleColumn)
+      const fixedColumn = this.pinnedColumns[i] ?? defaultFixed
+      if (visibleColumn) firstVisibleColumn = false
 
-      const visibleColumn = z.coerce
-        .boolean()
-        .default(true)
-        .parse(this.getColumnAttr(i, 'visible'))
-
-      // Сколько строк отводится под заголовок колонки: 1 (по умолчанию) – как раньше,
-      // 0 – сколько угодно, N – не больше N строк. Без своего значения колонка
-      // берёт общий caption_lines_number таблицы.
       const captionLines = z.coerce
         .number()
         .int()
@@ -1937,17 +2787,12 @@ export class UserViewTable extends BaseUserView<
         isTreeUnfoldColumnSet = true
       }
 
-      // "column_type" is old version, but "control" is consistent with forms.
-      const type = String(
-        this.getColumnAttr(i, 'control') ??
-          this.getColumnAttr(i, 'column_type'),
-      )
-
       return {
         caption,
         style,
         visible: visibleColumn,
         fixed: fixedColumn,
+        fitContent: fittedWidths[i] !== undefined,
         columnInfo,
         width: columnWidth,
         treeUnfoldColumn,
@@ -1960,10 +2805,72 @@ export class UserViewTable extends BaseUserView<
       columns[0].treeUnfoldColumn = true
     }
 
+    if (this.editorialTheme) {
+      this.fitEditorialColumns(columns, minimumWidths)
+    }
     return columns
   }
 
+  private fitEditorialColumns(columns: IColumn[], minimumWidths: number[]) {
+    const available = this.tableViewportWidth - this.technicalColumnsWidth
+    if (available <= 0) return
+
+    const flexible: number[] = []
+    let fixedWidth = 0
+    let preferredWidth = 0
+    const expanding =
+      available >
+      columns.reduce((sum, item) => sum + (item.visible ? item.width : 0), 0)
+    for (const [index, column] of columns.entries()) {
+      if (!column.visible) continue
+      if (
+        this.resizedColumnWidths[index] !== undefined ||
+        (column.type === 'buttons' && expanding)
+      ) {
+        fixedWidth += column.width
+      } else {
+        flexible.push(index)
+        preferredWidth += column.width
+      }
+    }
+
+    const targetWidth = available - fixedWidth
+    if (flexible.length === 0 || targetWidth === preferredWidth) return
+    const shrinking = targetWidth < preferredWidth
+    if (
+      shrinking &&
+      !(
+        this.studentTableMode === 'wide' &&
+        this.editorialEmbeddedOptions['shrink_wide'] === true
+      )
+    ) {
+      return
+    }
+    const minimumWidth = shrinking
+      ? flexible.reduce((sum, index) => sum + minimumWidths[index], 0)
+      : 0
+    const targetFlexibleWidth = Math.max(minimumWidth, targetWidth)
+    const ratio =
+      (targetFlexibleWidth - minimumWidth) /
+      Math.max(1, preferredWidth - minimumWidth)
+
+    let distributedWidth = 0
+    let roundedWidth = 0
+    for (const index of flexible) {
+      const column = columns[index]
+      const minimum = shrinking ? minimumWidths[index] : 0
+      distributedWidth += minimum + (column.width - minimum) * ratio
+      column.width = Math.round(distributedWidth) - roundedWidth
+      roundedWidth += column.width
+      column.style.width = `${column.width}px`
+    }
+  }
+
   get technicalColumnWidth() {
+    if (this.useEditorialStudentsList) return 60
+    if (this.isEditorialEmbeddedTable) return 28
+    if (this.editorialTheme) return 44
+
     // FIXME It's  already calculated in App.vue but I don' want to pass it here.
     const defaultSize = 16
     const normalSize = this.settings.getEntry('font_size', Number, defaultSize)
@@ -1973,39 +2880,44 @@ export class UserViewTable extends BaseUserView<
     return 4 * fontSize
   }
   get technicalColumnsWidth() {
-    const first = this.showSelectionColumn ? this.technicalColumnWidth : 0
-    const second = this.uv.extra.hasRowLinks ? this.technicalColumnWidth : 0
-    return first + second
+    const showLink = this.editorialTheme
+      ? this.showLinkColumn
+      : this.uv.extra.hasRowLinks
+    const columns = Number(this.showSelectionColumn) + Number(showLink)
+    return this.technicalColumnWidth * columns
   }
 
   get fixedColumnsLength(): number {
-    return this.columns.filter((item) => item.fixed).length
+    return this.fixedColumnIndexes.length
   }
 
   get showVerticalBorders(): boolean {
-    return this.settings.getEntry('table_vertical_borders', Boolean, true)
+    return (
+      !this.editorialTheme &&
+      this.settings.getEntry('table_vertical_borders', Boolean, true)
+    )
   }
 
   get fixedColumnPositions() {
     let left = this.technicalColumnsWidth
-    const fixedColumnIndexes = mapMaybe(
-      (col, colI) => (col.fixed ? colI : undefined),
-      this.columns,
-    )
     const positions: Record<number, number> = {}
-    for (const fixedColumnIndex of fixedColumnIndexes) {
+    for (const fixedColumnIndex of this.fixedColumnIndexes) {
       positions[fixedColumnIndex] = left
       left += this.columns[fixedColumnIndex].width
     }
     return positions
   }
 
-  get showSelectionColumn() {
+  private get hasSelectionColumn() {
     const disableSelectionColumn =
       this.uv.attributes['disable_selection_column']
     return typeof disableSelectionColumn === 'boolean'
       ? !disableSelectionColumn
       : true
+  }
+
+  get showSelectionColumn() {
+    return this.hasSelectionColumn && this.studentRowToolsVisible
   }
 
   get useInfiniteScrolling() {
@@ -2121,7 +3033,7 @@ export class UserViewTable extends BaseUserView<
     this.uv.extra.lazyLoad.pagination.currentPage = 0
   }
 
-  private goToPrevPage() {
+  goToPrevPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
 
     if (this.uv.extra.lazyLoad.pagination.currentPage > 0) {
@@ -2129,7 +3041,7 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  private goToNextPage() {
+  goToNextPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
 
     if (this.nextPageRequiresLoading) {
@@ -2145,7 +3057,7 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  private goToPage(page: number) {
+  goToPage(page: number) {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return
     const { pagination } = this.uv.extra.lazyLoad
     const { rowLoadState } = this.uv
@@ -2285,6 +3197,34 @@ export class UserViewTable extends BaseUserView<
     return `${fromRow}-${toRow}${rowCount}`
   }
 
+  get editorialPaginationSummary() {
+    const lazyLoad = this.uv.extra.lazyLoad
+    if (!this.editorialTheme || lazyLoad.type !== 'pagination') {
+      return null
+    }
+
+    const { perPage, currentPage } = lazyLoad.pagination
+    const rawTitle = rawToUserString(this.uv.attributes.title)
+    const count = this.currentFilter.length
+      ? this.middleRows.length
+      : (this.completeRowCount ??
+        parseTableTitle(this.$ustOrEmpty(rawTitle ?? '')).count)
+    const start = currentPage * perPage
+    const to = Math.min(
+      start + perPage,
+      this.middleRows.length,
+      count ?? Infinity,
+    )
+    const format = new Intl.NumberFormat(this.$i18n.locale)
+    return {
+      range:
+        to > start
+          ? `${format.format(start + 1)}–${format.format(to)}`
+          : format.format(0),
+      total: count === null ? null : format.format(count),
+    }
+  }
+
   get currentVisualPage() {
     if (this.uv.extra.lazyLoad.type !== 'pagination') return '0'
 
@@ -2299,9 +3239,20 @@ export class UserViewTable extends BaseUserView<
 
     this.$emit(
       'update:current-page',
-      'update:body-style',
       this.uv.extra.lazyLoad.pagination.currentPage,
     )
+  }
+
+  // Total row count for the glass2 page header counter (§4). Known only
+  // once every row has been fetched; null while loading is incomplete.
+  private get completeRowCount(): number | null {
+    if (!this.uv.rows || !this.uv.rowLoadState.complete) return null
+    return this.uv.rowLoadState.fetchedRowCount
+  }
+
+  @Watch('completeRowCount', { immediate: true })
+  private updateRowCountToParent() {
+    this.$emit('update:row-count', this.completeRowCount)
   }
 
   private get pagesCount(): number | null {
@@ -2315,6 +3266,58 @@ export class UserViewTable extends BaseUserView<
       this.uv.rowLoadState.fetchedRowCount /
         this.uv.extra.lazyLoad.pagination.perPage,
     )
+  }
+
+  get glass2CurrentPage(): number {
+    if (this.uv.extra.lazyLoad.type !== 'pagination') return 0
+    return this.uv.extra.lazyLoad.pagination.currentPage
+  }
+
+  get glass2PrevPageDisabled(): boolean {
+    return this.glass2CurrentPage === 0
+  }
+
+  get glass2NextPageDisabled(): boolean {
+    if (this.uv.extra.lazyLoad.type !== 'pagination') return true
+    return (
+      (this.uv.rowLoadState.complete && this.onLastPage) ||
+      this.uv.extra.lazyLoad.pagination.loading
+    )
+  }
+
+  // Ellipsis windowing: 1 … p-1 [p] p+1 … N (≤7 slots). While the total is
+  // unknown (rowLoadState not complete ⇒ pagesCount === null) the tail is an
+  // open ellipsis without a last-page number.
+  get glass2PaginationSlots(): Glass2PaginationSlot[] {
+    if (this.uv.extra.lazyLoad.type !== 'pagination') return []
+    const current = this.glass2CurrentPage
+    const last = this.pagesCount !== null ? this.pagesCount - 1 : null
+
+    const pages = new Set<number>()
+    pages.add(0)
+    for (let p = current - 1; p <= current + 1; p++) {
+      if (p >= 0 && (last === null || p <= last)) pages.add(p)
+    }
+    if (last !== null) {
+      pages.add(Math.max(last, 0))
+    } else if (!this.glass2NextPageDisabled) {
+      pages.add(current + 1)
+    }
+
+    const sorted = Array.from(pages).sort((a, b) => a - b)
+    const slots: Glass2PaginationSlot[] = []
+    let prev: number | null = null
+    for (const page of sorted) {
+      if (prev !== null && page - prev > 1) {
+        slots.push({ type: 'ellipsis', key: `e${prev}` })
+      }
+      slots.push({ type: 'page', page })
+      prev = page
+    }
+    if (last === null) {
+      slots.push({ type: 'ellipsis', key: 'etail' })
+    }
+    return slots
   }
 
   updatePageSize(newPageSize: number) {
@@ -2638,7 +3641,8 @@ export class UserViewTable extends BaseUserView<
     return (
       this.uv.extra.lazyLoad.type === 'pagination' ||
       Boolean(this.statusLine) ||
-      this.showBottomAddButton
+      this.showBottomAddButton ||
+      this.canShowStudentRowTools
     )
   }
 
@@ -2646,6 +3650,7 @@ export class UserViewTable extends BaseUserView<
     if (this.selectedCells.length === 0) return null
 
     let sum = 0
+    let hasNumericCells = false
     for (const ref of this.selectedCells) {
       const cell = this.uv.getValueByRef(ref)
       if (!cell) continue
@@ -2659,9 +3664,12 @@ export class UserViewTable extends BaseUserView<
             : Number.NaN
 
       if (Number.isFinite(parsed)) {
+        hasNumericCells = true
         sum += parsed
       }
     }
+
+    if (!hasNumericCells && isEditorialStudio(this.currentThemeRef)) return null
 
     const normalizedSum = this.normalizeSelectionSum(sum)
     return `${this.$t('selected_cells_sum')}: ${this.formatSelectedCellsGroupedSum(
@@ -2709,6 +3717,9 @@ export class UserViewTable extends BaseUserView<
   }
 
   get fixedColumnIndexes() {
+    if (this.editorialTheme) {
+      return this.columnIndexes.filter((index) => this.columns[index].fixed)
+    }
     return mapMaybe((col, colI) => (col.fixed ? colI : undefined), this.columns)
   }
 
@@ -2720,11 +3731,38 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  get showLinkColumn() {
+  private get hasLinkColumn() {
     return Boolean(
       this.uv.extra.hasRowLinks ||
         this.createEntryButton ||
         this.createEntryButtons,
+    )
+  }
+
+  get showLinkColumn() {
+    return (
+      !this.useEditorialStudentsList &&
+      this.hasLinkColumn &&
+      this.studentRowToolsVisible
+    )
+  }
+
+  get studentRowToolsVisible(): boolean {
+    return (
+      !this.isStudentV2Table ||
+      this.selectionMode ||
+      this.studentRowToolsRequested ||
+      this.selectedSome
+    )
+  }
+
+  get canShowStudentRowTools(): boolean {
+    return (
+      this.isStudentV2Table &&
+      ((this.shownRows.length > 0 &&
+        (this.hasSelectionColumn || this.uv.extra.hasRowLinks)) ||
+        (!this.softDisabled &&
+          Boolean(this.createEntryButton || this.createEntryButtons)))
     )
   }
 
@@ -2810,7 +3848,17 @@ export class UserViewTable extends BaseUserView<
   }
 
   @Watch('uv')
-  protected uvChanged() {
+  protected uvChanged(
+    _uv: ITableCombinedUserView,
+    previous: ITableCombinedUserView,
+  ) {
+    if (this.studioStorageKey && this.uv.extra.sortColumn !== null) {
+      const name = previous.info.columns[this.uv.extra.sortColumn]?.name
+      const index = this.uv.info.columns.findIndex(
+        (column) => column.name === name,
+      )
+      this.uv.extra.sortColumn = index === -1 ? null : index
+    }
     this.applyStoredColumnLayout()
     this.init()
     this.updateRows()
@@ -2983,9 +4031,45 @@ export class UserViewTable extends BaseUserView<
     event.preventDefault()
 
     const parseResult = parseFromClipboard(event)
+    const plainText = event.clipboardData?.getData('text/plain')
+    await this.withStudioBulkLock(() =>
+      this.applyClipboardToSelectedCells(parseResult, plainText, event),
+    )
+  }
+
+  private async withStudioBulkLock(apply: () => Promise<void>) {
+    if (!isEditorialStudio(this.currentThemeRef)) {
+      await apply()
+      return
+    }
+    const lock = await this.$store.dispatch('staging/addAutoSaveLock')
+    try {
+      await apply()
+    } finally {
+      await this.$store.dispatch('staging/removeAutoSaveLock', lock)
+    }
+  }
+
+  private async applyClipboardToSelectedCells(
+    parseResult: ReturnType<typeof parseFromClipboard>,
+    plainText: string | undefined,
+    event: ClipboardEvent,
+  ) {
     switch (parseResult.type) {
-      case 'error':
+      case 'error': {
+        const trimmed = plainText?.trim()
+        if (!plainText || !trimmed || /[\r\n\t]/u.test(trimmed)) return
+
+        for (const cell of this.selectedCells) {
+          if (!this.cellAllowsSignedGroupedNumber(cell)) continue
+          // eslint-disable-next-line no-await-in-loop
+          await this.updateValueWithParseValue(cell, {
+            type: 'value',
+            value: plainText,
+          })
+        }
         return
+      }
       case 'values': {
         const { values } = parseResult
         if (values.length === 1 && values[0].length === 1) {
@@ -3077,17 +4161,22 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  private clearCell(ref: ValueRef) {
+  private async clearCell(ref: ValueRef) {
     if (!this.valueIsReadOnly(ref, true)) {
-      void this.updateValue(ref, '')
+      await this.updateValue(ref, '')
     }
   }
 
   private clearSelectedCells() {
     const cells = this.selectedCells
-    for (const cell of cells) {
-      this.clearCell(cell)
-    }
+    if (!cells.length) return
+    void this.withStudioBulkLock(async () => {
+      const results = await Promise.allSettled(
+        cells.map((cell) => this.clearCell(cell)),
+      )
+      const failure = results.find((result) => result.status === 'rejected')
+      if (failure) throw failure.reason
+    })
   }
 
   private onPressEnter() {
@@ -3140,41 +4229,40 @@ export class UserViewTable extends BaseUserView<
     })
   }
 
-  private resizedColumnDeltaXs: Record<number, number> = {}
+  private resizedColumnWidths: Record<number, number> = {}
   private columnResizeState:
     | { type: 'idle' }
     | {
         type: 'resizing'
         columnIndex: number
         startX: number
-        oldDeltaX: number
+        startWidth: number
       } = { type: 'idle' }
   handleColumnResizeMouseDown(columnIndex: number, event: MouseEvent) {
-    const oldDeltaX = this.resizedColumnDeltaXs[columnIndex] ?? 0
     this.suppressNextColumnHeaderClick = true
     this.suppressColumnDrag = true
     this.columnResizeState = {
       type: 'resizing',
       columnIndex,
       startX: event.pageX,
-      oldDeltaX,
+      startWidth: this.columns[columnIndex].width,
     }
   }
   private handleColumnResizeMouseMove(event: MouseEvent) {
     if (this.columnResizeState.type === 'idle') return
 
-    const deltaX =
-      this.columnResizeState.oldDeltaX +
-      event.pageX -
-      this.columnResizeState.startX
-    this.resizedColumnDeltaXs[this.columnResizeState.columnIndex] = deltaX
+    const { columnIndex, startX, startWidth } = this.columnResizeState
+    this.resizedColumnWidths[columnIndex] = Math.max(
+      minColumnWidth,
+      startWidth + event.pageX - startX,
+    )
   }
 
   private handleColumnResizeMouseUp() {
     if (this.columnResizeState.type === 'idle') return
 
     this.columnResizeState = { type: 'idle' }
-    this.schedulePersistColumnLayout()
+    this.persistColumnLayout()
     // Keep DnD disabled for this event loop tick to avoid late dragstart
     // after a resize gesture in some browsers.
     window.setTimeout(() => {
@@ -3229,28 +4317,22 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  handleColumnDrop(columnIndex: number, event: DragEvent) {
-    const draggedColumnIndex =
-      this.draggedColumnIndex ??
-      Number(event.dataTransfer?.getData('text/plain') ?? '')
-    if (!Number.isInteger(draggedColumnIndex)) {
-      this.handleColumnDragEnd()
-      return
-    }
+  handleColumnDrop(columnIndex: number) {
+    if (this.draggedColumnIndex !== null)
+      this.moveColumn(this.draggedColumnIndex, columnIndex)
+    this.handleColumnDragEnd()
+  }
 
+  private moveColumn(columnIndex: number, targetColumnIndex: number) {
     const order = [...this.orderedColumnIndexes]
-    const fromIndex = order.indexOf(draggedColumnIndex)
-    const toIndex = order.indexOf(columnIndex)
-    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
-      this.handleColumnDragEnd()
-      return
-    }
+    const fromIndex = order.indexOf(columnIndex)
+    const toIndex = order.indexOf(targetColumnIndex)
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return
 
     order.splice(fromIndex, 1)
-    order.splice(toIndex, 0, draggedColumnIndex)
+    order.splice(toIndex, 0, columnIndex)
     this.customColumnOrder = this.normalizeColumnOrder(order)
-    this.schedulePersistColumnLayout()
-    this.handleColumnDragEnd()
+    this.persistColumnLayout()
   }
 
   handleColumnDragEnd() {
@@ -3271,11 +4353,45 @@ export class UserViewTable extends BaseUserView<
   // its own horizontal scroll (`--pinned-headers` in FormGridBlock.vue). Sticky
   // headers can't reach past a scroll container, so their `top` is set by hand.
   private pinnedHeaderScroller: HTMLElement | null = null
+
+  private getStudentTableMode(
+    wrapper: HTMLElement | undefined,
+  ): 'wide' | 'compact' | null {
+    if (!this.isEditorialEmbeddedTable) return null
+    const form = wrapper?.closest('.view-form')
+    if (form?.classList.contains('editorial-record-wide')) return 'wide'
+    if (form?.classList.contains('editorial-record-compact')) return 'compact'
+    return null
+  }
+
   private onTableResize() {
+    if (
+      deferDuringFormResize(this.$el, this, () => {
+        if (this.$el.isConnected) this.onTableResize()
+      })
+    )
+      return
     const breakpoint = 1000
     const ref = this.$refs['tableWrapper'] as HTMLElement | undefined
+    const addContainer = this.$refs['topAddContainer'] as
+      | HTMLElement
+      | undefined
+    ref?.style.setProperty(
+      '--nested-add-height',
+      `${addContainer?.offsetHeight ?? 0}px`,
+    )
     const tableWidth = ref?.offsetWidth ?? breakpoint
-    this.stickFixedColumns = tableWidth > breakpoint
+    this.studentTableMode = this.getStudentTableMode(ref)
+    if (this.editorialTheme) {
+      this.tableViewportWidth = ref?.clientWidth ?? 0
+    }
+    const configuredBreakpoint = this.editorialEmbeddedOptions['pin_breakpoint']
+    const pinBreakpoint =
+      typeof configuredBreakpoint === 'number'
+        ? configuredBreakpoint
+        : breakpoint
+    this.stickFixedColumns =
+      this.useEditorialStudentsList || tableWidth > pinBreakpoint
     const table = this.$refs['table'] as HTMLElement | undefined
     this.tableOverflowsWrapper =
       ref !== undefined &&
@@ -3283,6 +4399,12 @@ export class UserViewTable extends BaseUserView<
       table.offsetWidth > ref.clientWidth
     // After the render that puts `horizontal-overflow` on the wrapper.
     void this.$nextTick(() => this.updatePinnedHeaders())
+  }
+
+  @Watch('editorialTheme')
+  private onEditorialThemeChange() {
+    this.applyStoredColumnLayout()
+    void this.$nextTick(() => this.onTableResize())
   }
 
   private updatePinnedHeaders() {
@@ -3323,8 +4445,15 @@ export class UserViewTable extends BaseUserView<
       0,
       table.offsetHeight - (table.tHead?.offsetHeight ?? 0),
     )
-    wrapper.style.setProperty('--pinned-header-start', `${start}px`)
-    wrapper.style.setProperty('--pinned-header-end', `${start + max}px`)
+    const addHeight = this.editorialTheme
+      ? ((this.$refs['topAddContainer'] as HTMLElement | undefined)
+          ?.offsetHeight ?? 0)
+      : 0
+    wrapper.style.setProperty('--pinned-header-start', `${start - addHeight}px`)
+    wrapper.style.setProperty(
+      '--pinned-header-end',
+      `${start - addHeight + max}px`,
+    )
     wrapper.style.setProperty('--pinned-header-max', `${max}px`)
   }
 
@@ -3360,7 +4489,11 @@ export class UserViewTable extends BaseUserView<
     // The headers stay sticky against the wrapper, so the offset is a sticky
     // `top` inside it: where the page's sticky line is, clamped to the table.
     // `- 1` matches the usual `top: -1px` of the headers.
-    const wanted = scrollerTop + headerHeight - 1 - wrapperTop
+    const addHeight = this.editorialTheme
+      ? ((this.$refs['topAddContainer'] as HTMLElement | undefined)
+          ?.offsetHeight ?? 0)
+      : 0
+    const wanted = scrollerTop + headerHeight + addHeight - 1 - wrapperTop
     const min = tableRect.top - wrapperTop
     const max = Math.max(min, min + tableRect.height - headRowHeight)
     const offset = Math.min(max, Math.max(min, wanted))
@@ -3384,6 +4517,10 @@ export class UserViewTable extends BaseUserView<
 
   protected updated() {
     this.observeTable()
+    const wrapper = this.$refs['tableWrapper'] as HTMLElement | undefined
+    if (this.getStudentTableMode(wrapper) !== this.studentTableMode) {
+      this.onTableResize()
+    }
   }
 
   protected mounted() {
@@ -3394,6 +4531,9 @@ export class UserViewTable extends BaseUserView<
     )
     document.addEventListener('mousemove', this.handleColumnResizeMouseMove)
     document.addEventListener('mouseup', this.handleColumnResizeMouseUp)
+    if (this.isTopLevel) {
+      document.addEventListener('keydown', this.onStudioReviewShortcut)
+    }
     ;(this.$refs['tableWrapper'] as HTMLElement)?.addEventListener(
       'scroll',
       () => {
@@ -3403,6 +4543,7 @@ export class UserViewTable extends BaseUserView<
       },
     )
     if (this.$refs['tableWrapper']) {
+      this.onTableResize()
       if (typeof ResizeObserver !== 'undefined') {
         this.tableResizeObserver = new ResizeObserver(
           debounceTillAnimationFrame(this.onTableResize),
@@ -3411,8 +4552,6 @@ export class UserViewTable extends BaseUserView<
           this.$refs['tableWrapper'] as HTMLElement,
         )
         this.observeTable()
-      } else {
-        this.onTableResize()
       }
     }
     this.rootEvents = this.makeRootEvents()
@@ -3436,10 +4575,7 @@ export class UserViewTable extends BaseUserView<
     )
     document.removeEventListener('mousemove', this.handleColumnResizeMouseMove)
     document.removeEventListener('mouseup', this.handleColumnResizeMouseUp)
-    if (this.persistColumnLayoutTimeoutId !== null) {
-      clearTimeout(this.persistColumnLayoutTimeoutId)
-      this.persistColumnLayoutTimeoutId = null
-    }
+    document.removeEventListener('keydown', this.onStudioReviewShortcut)
     if (this.autoscrollTimer !== null) {
       clearInterval(this.autoscrollTimer)
     }
@@ -3754,7 +4890,7 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  private updateClickTimer(ref: ValueRef) {
+  private updateClickTimer(ref: ValueRef, navigate?: () => void) {
     if (
       this.clickTimeout === null ||
       !equalValueRef(this.clickTimeout.ref, ref)
@@ -3764,6 +4900,7 @@ export class UserViewTable extends BaseUserView<
       }
       const id = setTimeout(() => {
         this.clickTimeout = null
+        navigate?.()
       }, doubleClickTime)
       this.clickTimeout = {
         id,
@@ -3797,8 +4934,281 @@ export class UserViewTable extends BaseUserView<
     return !isCalendarClick
   }
 
+  checkTableHotkeys(event: KeyboardEvent) {
+    if (!this.checkWindow(event)) return false
+    if (!this.studioRowReviewEnabled) return true
+    return (
+      event.target !== this.studioReviewElement &&
+      !(
+        event.target instanceof Element &&
+        event.target.closest(studioShortcutControl)
+      )
+    )
+  }
+
+  studioShortcutsOpen = false
+  private studioReviewElement: HTMLElement | null = null
+
+  get studioRowReviewEnabled(): boolean {
+    return (
+      this.isTopLevel &&
+      this.isRoot &&
+      !this.selectionMode &&
+      !this.showTree &&
+      isEditorialStudio(this.currentThemeRef)
+    )
+  }
+
+  clearStudioReviewFocus() {
+    const row = this.studioReviewElement
+    if (!row) return
+    if (document.activeElement === row) row.blur()
+    row.removeAttribute('tabindex')
+    this.studioReviewElement = null
+  }
+
+  private canUseStudioReview(event: KeyboardEvent): boolean {
+    if (
+      !this.studioRowReviewEnabled ||
+      this.studioShortcutsOpen ||
+      this.editing !== null ||
+      this.query?.windows.length !== 0 ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      !this.checkWindow(event)
+    ) {
+      return false
+    }
+    const target = event.target
+    if (!(target instanceof Element) || target.closest(studioShortcutControl)) {
+      return false
+    }
+    const wrapper = this.$refs.tableWrapper
+    if (
+      target !== document.body &&
+      target !== document.documentElement &&
+      target.closest('.table-wrapper') !== wrapper
+    ) {
+      return false
+    }
+    return !Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '.vm--modal, [role="alertdialog"], ' +
+          '.ozma-popper-positioner:not(:has(.studio-peek-card--hover)), ' +
+          '[data-state="open"]:is([role="listbox"], [role="menu"], [role="dialog"])',
+      ),
+    ).some(
+      (overlay) =>
+        overlay.getClientRects().length > 0 &&
+        getComputedStyle(overlay).visibility === 'visible',
+    )
+  }
+
+  private studioReviewRowElement(key: string): HTMLElement | undefined {
+    return (
+      this.$refs[`row-${key}`] as InstanceType<typeof TableRow>[] | undefined
+    )?.[0]?.$el as HTMLElement | undefined
+  }
+
+  private studioReviewBounds(wrapper: HTMLElement) {
+    const rect = wrapper.getBoundingClientRect()
+    const header = wrapper.querySelector('.table-head th')
+    const footer = this.$refs.tableFooter as HTMLElement | undefined
+    return {
+      top: Math.max(0, rect.top, header?.getBoundingClientRect().bottom ?? 0),
+      bottom: Math.min(
+        rect.top + wrapper.clientHeight,
+        window.innerHeight,
+        footer?.getBoundingClientRect().top ?? Infinity,
+      ),
+    }
+  }
+
+  private moveStudioReviewRow(direction: 1 | -1) {
+    const wrapper = this.$refs.tableWrapper as HTMLElement | undefined
+    if (!wrapper) return false
+
+    const rows = this.shownRows.filter(({ ref }) => ref.type !== 'new')
+    const currentIndex =
+      document.activeElement === this.studioReviewElement
+        ? rows.findIndex(
+            ({ key }) =>
+              key === this.studioReviewElement?.dataset.studioReviewRow,
+          )
+        : -1
+    const { top, bottom } = this.studioReviewBounds(wrapper)
+    let row: HTMLElement | undefined
+    if (currentIndex === -1) {
+      const edge = direction === 1 ? 0 : rows.length - 1
+      for (
+        let index = edge;
+        index >= 0 && index < rows.length;
+        index += direction
+      ) {
+        const candidate = this.studioReviewRowElement(rows[index].key)
+        const rect = candidate?.getBoundingClientRect()
+        if (candidate && rect && rect.bottom > top && rect.top < bottom) {
+          row = candidate
+          break
+        }
+      }
+      row ??= rows[edge] && this.studioReviewRowElement(rows[edge].key)
+    } else {
+      const next = rows[currentIndex + direction]
+      if (!next) return true
+      row = this.studioReviewRowElement(next.key)
+    }
+    if (!row) return false
+
+    this.clearStudioReviewFocus()
+    this.studioReviewElement = row
+    row.tabIndex = -1
+    row.focus({ preventScroll: true })
+
+    const rect = row.getBoundingClientRect()
+    if (rect.top < top && rect.bottom > bottom) return true
+    const delta =
+      rect.top < top ? rect.top - top : Math.max(0, rect.bottom - bottom)
+    if (delta !== 0) {
+      wrapper.scrollBy({
+        top: delta,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      })
+    }
+    return true
+  }
+
+  private onStudioReviewShortcut(event: KeyboardEvent) {
+    const code = event.code || event.key.toLowerCase()
+    const direction =
+      !event.shiftKey && (code === 'KeyJ' || code === 'j')
+        ? 1
+        : !event.shiftKey && (code === 'KeyK' || code === 'k')
+          ? -1
+          : null
+    const help = event.key === '?' && !event.repeat
+    if ((!direction && !help) || !this.canUseStudioReview(event)) return
+
+    if (help) {
+      event.preventDefault()
+      this.studioShortcutsOpen = true
+    } else if (direction && this.moveStudioReviewRow(direction)) {
+      event.preventDefault()
+    }
+  }
+
+  async onStudioReviewKeydown(event: KeyboardEvent) {
+    const element = this.studioReviewElement
+    if (!element || event.target !== element || event.shiftKey) return
+    const { key } = event
+    if (
+      !['ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(key) ||
+      !this.canUseStudioReview(event)
+    )
+      return
+
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      event.preventDefault()
+      this.moveStudioReviewRow(key === 'ArrowUp' ? -1 : 1)
+      return
+    }
+
+    const index = this.shownRows.findIndex(
+      (row) => row.key === element.dataset.studioReviewRow,
+    )
+    const row = this.shownRows[index]
+    if (!row) return
+
+    if (key === ' ' && this.showSelectionColumn) {
+      event.preventDefault()
+      if (!event.repeat) this.selectTableRow(index, event)
+    } else if (key === 'Enter' && row.ref.type === 'existing') {
+      const link = row.row.extra.link
+      if (!link || !studioRecordLink(link)) return
+      event.preventDefault()
+      if (!event.repeat) {
+        await this.openStudioRecord(index, () => linkHandler(link).handler())
+      }
+    }
+  }
+
   forwardGoto(event: Parameters<NonNullable<ILinkHandlerParams['goto']>>[0]) {
     this.$emit('goto', event)
+  }
+
+  get studioActiveRecordRow(): string | undefined {
+    if (!this.isTopLevel || !isEditorialStudio(this.currentThemeRef)) {
+      return undefined
+    }
+    const activeWindow = this.query?.windows.find(
+      (item) => item.key === this.query?.selectedWindow,
+    )
+    if (
+      !activeWindow?.recordQueue ||
+      studioRecordQueueIndex(activeWindow.recordQueue, activeWindow.query) ===
+        -1
+    ) {
+      return undefined
+    }
+    return this.shownRows.find(({ row }) => {
+      const record = studioRecordLink(row.extra.link)
+      return record && sameStudioRecord(record, activeWindow.query)
+    })?.key
+  }
+
+  private openingStudioRecord = false
+
+  async openStudioRecord(
+    rowIndex: number,
+    navigate: () => void | Promise<void>,
+  ) {
+    if (
+      !this.isTopLevel ||
+      this.selectionMode ||
+      !isEditorialStudio(this.currentThemeRef) ||
+      this.query?.windows.length !== 0
+    ) {
+      await navigate()
+      return
+    }
+    if (this.openingStudioRecord) return
+
+    const opened = this.shownRows[rowIndex]
+    const openedQuery =
+      opened?.ref.type === 'existing' && studioRecordLink(opened.row.extra.link)
+    if (!openedQuery) {
+      await navigate()
+      return
+    }
+
+    const fromSelection = opened.row.extra.selected
+    const candidates = this.shownRows.flatMap(({ ref, row }) => {
+      if (ref.type !== 'existing' || (fromSelection && !row.extra.selected)) {
+        return []
+      }
+      const record = studioRecordLink(row.extra.link)
+      return record ? [record] : []
+    })
+    const recordQueue = makeStudioRecordQueue(
+      openedQuery,
+      candidates,
+      fromSelection,
+    )
+    this.openingStudioRecord = true
+    try {
+      if (recordQueue) {
+        await this.addRecordWindow({ query: openedQuery, recordQueue })
+      } else {
+        await navigate()
+      }
+    } finally {
+      this.openingStudioRecord = false
+    }
   }
 
   closeCellContextMenu() {
@@ -3811,6 +5221,24 @@ export class UserViewTable extends BaseUserView<
 
   openColumnContextMenu(columnIndex: number, event: MouseEvent) {
     const isPinned = this.columns[columnIndex]?.fixed ?? false
+    const columns = this.columnIndexes
+    const index = columns.indexOf(columnIndex)
+    const moveButtons = [-1, 1].flatMap<Button>((direction) => {
+      const target = columns[index + direction]
+      if (target === undefined || this.columns[target].fixed !== isPinned)
+        return []
+      return [
+        {
+          type: 'callback',
+          icon: direction < 0 ? 'arrow_back' : 'arrow_forward',
+          caption: this.$t(
+            direction < 0 ? 'move_column_left' : 'move_column_right',
+          ).toString(),
+          variant: defaultVariantAttribute,
+          callback: () => this.moveColumn(columnIndex, target),
+        },
+      ]
+    })
     this.columnContextMenu = {
       reference: {
         clientWidth: 1,
@@ -3820,6 +5248,7 @@ export class UserViewTable extends BaseUserView<
         removeEventListener: () => {},
       },
       buttons: [
+        ...moveButtons,
         {
           type: 'callback',
           icon: isPinned ? 'push_pin' : 'push_pin',
@@ -3983,7 +5412,12 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
-  clickCell(pos: IVisualPosition, element: HTMLElement, event: MouseEvent) {
+  clickCell(
+    pos: IVisualPosition,
+    element: HTMLElement,
+    event: MouseEvent,
+    navigate?: () => void,
+  ) {
     if (event.ctrlKey || event.metaKey) {
       this.removeCellEditing()
       const ref = this.getValueRefByVisualPosition(pos)
@@ -4010,7 +5444,7 @@ export class UserViewTable extends BaseUserView<
       this.shiftSelectCells(pos)
     } else {
       const ref = this.getValueRefByVisualPosition(pos)
-      this.updateClickTimer(ref)
+      this.updateClickTimer(ref, navigate)
     }
   }
 
@@ -4065,7 +5499,7 @@ export class UserViewTable extends BaseUserView<
     this.lastSelectedRow = null
   }
 
-  selectTableRow(pos: number, event: MouseEvent) {
+  selectTableRow(pos: number, event: Pick<MouseEvent, 'shiftKey'>) {
     const row = this.allRows[pos]
 
     // If we are in a selection mode, just emit selected row.
@@ -4129,8 +5563,56 @@ export class UserViewTable extends BaseUserView<
     }
   }
 
+  clearStudioSelection() {
+    this.selectAll(false)
+    this.lastSelectedRow = null
+    const checkbox = this.$refs.editorialSelectCheckbox as
+      | HTMLInputElement
+      | undefined
+    checkbox?.focus()
+  }
+
   toggleAllRows() {
+    if (this.usesPageRowSelection) {
+      this.togglePageRows()
+      return
+    }
     this.selectAll(!this.selectedSome)
+    eventBus.emit('row-select', this.uid)
+  }
+
+  toggleHeaderCheckbox(event: MouseEvent) {
+    this.toggleAllRows()
+
+    const checkbox = event.currentTarget as HTMLInputElement
+    const { all, some } = this.editorialRowSelection
+    checkbox.checked = all
+    checkbox.indeterminate = some && !all
+  }
+
+  get usesPageRowSelection(): boolean {
+    return (
+      this.useEditorialStudentsList ||
+      (this.editorialTheme && this.uv.extra.lazyLoad.type === 'pagination')
+    )
+  }
+
+  get editorialRowSelection() {
+    if (!this.usesPageRowSelection) {
+      return { all: this.selectedAll, some: this.selectedSome }
+    }
+    const rows = this.shownRows.filter(({ ref }) => ref.type !== 'new')
+    return {
+      all: rows.length > 0 && rows.every(({ row }) => row.extra.selected),
+      some: rows.some(({ row }) => row.extra.selected),
+    }
+  }
+
+  private togglePageRows() {
+    const select = !this.editorialRowSelection.all
+    for (const { ref } of this.shownRows) {
+      if (ref.type !== 'new') this.selectRow(ref, select)
+    }
     eventBus.emit('row-select', this.uid)
   }
 
@@ -4158,7 +5640,6 @@ export class UserViewTable extends BaseUserView<
     }
 
     this.$emit('update:enable-filter', this.uv.rows !== null)
-    this.emitSortEditorProps()
 
     this.updateRows()
   }
@@ -4167,38 +5648,8 @@ export class UserViewTable extends BaseUserView<
     this.buildRowPositions()
   }
 
-  private emitSortEditorProps() {
-    const props: ISortEditorProps = {
-      columns: this.columns
-        .map((col, i) => ({ index: i, caption: col.caption }))
-        .filter((_, i) => this.columns[i].visible),
-      sortColumn: this.uv.extra.sortColumn,
-      sortAsc: this.uv.extra.sortAsc,
-      onSort: (column, asc) => {
-        if (column === null) {
-          this.uv.extra.sortColumn = null
-          this.sortRows()
-        } else {
-          this.uv.extra.sortColumn = column
-          this.uv.extra.sortAsc = asc
-          const type = this.columns[column].columnInfo.valueType.type
-          if (type === 'int' || type === 'decimal') {
-            this.uv.extra.sortOptions = { numeric: true }
-          } else if (type === 'string') {
-            this.uv.extra.sortOptions = { sensitivity: 'accent' }
-          } else {
-            this.uv.extra.sortOptions = {}
-          }
-          this.loadAllRowsAndUpdateSort(column)
-        }
-        this.emitSortEditorProps()
-      },
-    }
-    this.$emit('update:sort-editor-props', props)
-  }
-
   private loadAllRowsAndUpdateSort(sortColumn: number) {
-    if (this.dirtyHackPreventEntireReloads) return
+    if (this.dirtyHackPreventEntireReloads || this.studioViewApplying) return
 
     if (!this.uv.rowLoadState.complete) {
       this.$emit('load-all-chunks', () => this.updateSort(sortColumn))
@@ -4213,7 +5664,7 @@ export class UserViewTable extends BaseUserView<
     number: descending
     string: ascending
   */
-  private updateSort(sortColumn: number) {
+  private updateSort(sortColumn: number, ascending?: boolean) {
     const type = this.columns[sortColumn].columnInfo.valueType.type
     if (this.uv.extra.sortColumn !== sortColumn) {
       this.uv.extra.sortColumn = sortColumn
@@ -4238,9 +5689,10 @@ export class UserViewTable extends BaseUserView<
           this.uv.extra.sortAsc = true
           this.uv.extra.sortOptions = {}
       }
-    } else {
+    } else if (ascending === undefined) {
       this.uv.extra.sortAsc = !this.uv.extra.sortAsc
     }
+    if (ascending !== undefined) this.uv.extra.sortAsc = ascending
     this.sortRows()
   }
 
@@ -4350,6 +5802,12 @@ export class UserViewTable extends BaseUserView<
   }
 
   get statusLine() {
+    if (
+      this.isStudentV2Table ||
+      (this.editorialTheme && this.uv.extra.lazyLoad.type === 'pagination')
+    ) {
+      return null
+    }
     const totalAdded = this.uv.newRowsOrder.length
     let middleRowsLength: number
     if (!this.showTree) {
@@ -4357,9 +5815,10 @@ export class UserViewTable extends BaseUserView<
     } else {
       middleRowsLength = this.uv.rowsCount
     }
-    return this.uv.rowLoadState.complete
-      ? `${this.$t('total_rows')}: ${totalAdded + middleRowsLength}`
-      : null
+    const total = totalAdded + middleRowsLength
+    if (!this.uv.rowLoadState.complete) return null
+    if (total === 0 && this.isEditorialEmbeddedTable) return null
+    return `${this.$t('total_rows')}: ${total}`
   }
 
   get allRows() {
@@ -4416,6 +5875,48 @@ export default toNative(UserViewTable)
 <style lang="scss" scoped>
 @include variant-to-local('table');
 @include variant-to-local('default');
+
+.editorial-table-columns :deep(.dropdown-toggle-no-caret::after) {
+  display: none;
+}
+
+.studio-table-shortcuts-button {
+  flex: 0 0 24px;
+  margin-inline-start: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+
+  @media (width <= 640px) {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--surface-inset);
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+}
+
+[data-studio-review-row]:focus {
+  outline: none;
+
+  > :deep(td) {
+    box-shadow:
+      inset 0 2px var(--border-focus),
+      inset 0 -2px var(--border-focus);
+  }
+}
 
 .root-wrapper {
   background-color: var(--userview-background-color);
@@ -4642,7 +6143,10 @@ th.column-drop-target {
     .page-select {
       border-color: var(--default-backgroundColor);
       background-color: var(--default-backgroundColor);
-      width: 3.5rem; /* To fit any option text */
+      /* Auto width so multi-digit values (50, 100, 500) plus the native
+         dropdown caret are never clipped; floor keeps two digits comfortable. */
+      width: auto;
+      min-width: 4rem;
       font-size: 0.75rem;
 
       :deep(select) {
@@ -4676,7 +6180,7 @@ th.column-drop-target {
   }
 }
 
-.data-col {
+.data-col:not(.data-col--fit-content) {
   max-width: 100vw !important;
 }
 
@@ -4914,7 +6418,7 @@ tr {
   width: var(--technical-column-width);
 }
 
-.table-wrapper:not(.multiple-cells-selected) {
+.table-wrapper:not(.multiple-cells-selected, .editorial-table) {
   :deep(.table-td.selected) {
     box-shadow:
       inset 2px 2px 0 var(--FocusBorderColor),

@@ -22,7 +22,8 @@
     :label="label"
     :options="options"
     :single="single"
-    show-filter
+    :show-filter="!useCompactChoices"
+    :compact-choices="useCompactChoices"
     :required="required"
     :disabled="disabled"
     :height="height"
@@ -35,6 +36,7 @@
     @clear-values="clearValues"
     @popup-opened="$emit('focus')"
     @popup-closed="$emit('blur')"
+    @escape="$emit('escape')"
   />
 </template>
 
@@ -70,6 +72,7 @@ export class ValueSelect extends Vue {
   @Prop({ type: Number }) optionsListHeight!: number | undefined
   @Prop({ type: Boolean, default: false }) autofocus!: boolean
   @Prop({ type: Boolean, default: false }) isCellEdit!: boolean
+  @Prop({ type: Boolean, default: false }) compactChoices!: boolean
   @Prop({ validator: isOptionalUserString }) label!: UserString | undefined
   @Prop({ type: Object }) optionColorVariantAttribute!: ColorVariantAttribute
 
@@ -94,6 +97,10 @@ export class ValueSelect extends Vue {
       throw new Error("Can't find selected option in options array")
     }
     return idx
+  }
+
+  get useCompactChoices() {
+    return this.compactChoices && this.single && this.options.length <= 5
   }
 
   get selectedValue() {

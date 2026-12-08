@@ -8,16 +8,15 @@
     :filter="filterWords"
     :in-container="inContainer"
     :argument-editor-props="argumentEditorProps"
-    :sort-editor-props="sortEditorProps"
     @update:buttons="$emit('update:buttons', $event)"
     @goto="$emit('goto', $event)"
     @update:enable-filter="$emit('update:enable-filter', $event)"
     @update:title="$emit('update:title', $event)"
     @update:is-loading="$emit('update:is-loading', $event)"
+    @update:row-count="$emit('update:row-count', $event)"
     @update:argument-editor-props="
       $emit('update:argument-editor-props', $event)
     "
-    @update:sort-editor-props="$emit('update:sort-editor-props', $event)"
   />
 </template>
 
@@ -25,7 +24,6 @@
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import { convertToWords } from '@/utils'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
-import type { ISortEditorProps } from './SortEditor.vue'
 
 @Component
 export class NestedUserView extends Vue {
@@ -39,7 +37,6 @@ export class NestedUserView extends Vue {
   >
   @Prop({ type: Boolean, default: false }) inContainer!: boolean
   @Prop() argumentEditorProps!: IArgumentEditorProps | null
-  @Prop() sortEditorProps!: ISortEditorProps | null
 
   get filterWords() {
     const value = this.filterString

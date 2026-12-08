@@ -31,6 +31,14 @@ import { findErrorUserData } from '@/api'
 import { i18n } from '@/modules'
 import { eventBus } from '@/eventBus'
 import { attrToLink, linkHandler } from '@/links'
+import type { IButtonConfirm } from '@/components/buttons/buttons'
+import { hideToast, toast } from '@/components/ui/overlays/services'
+import {
+  restoreStudioUpdates,
+  saveStudioUpdates,
+  type StudioUndoEntry,
+} from './studio_undo'
+import { studioUndoOwner } from './studio_undo_owner'
 
 export type ScopeName = string
 
@@ -237,6 +245,15 @@ export interface IStagingState {
   lastAutoSaveLock: AutoSaveLock
   autoSaveLocks: Record<AutoSaveLock, null>
   handlers: Record<StagingKey, IStagingEventHandler>
+  // Pending confirmations from fields marked with the `save_confirm` attribute.
+  // Keyed by field and row, so editing the same cell twice asks only once.
+  saveConfirms: Record<string, IButtonConfirm>
+  // Auto-save is held back while a confirmation is pending: a dialog popping up
+  // on its own a few seconds after the value was typed is the worst possible moment.
+  saveConfirmLock: AutoSaveLock | null
+  studioUndoHistory: StudioUndoEntry[]
+  studioUndoPending: Promise<void> | null
+  nextStudioUndoId: number
 }
 
 const askOnClose = (e: BeforeUnloadEvent) => {
@@ -288,10 +305,15 @@ const checkCounters = async (context: ActionContext<IStagingState, {}>) => {
   }
 }
 
-const validateValue = (info: IFieldInfo, value: unknown): IUpdatedValue => {
+const validateValue = (
+  info: IFieldInfo,
+  value: unknown,
+  allowSignedGroupedNumber?: boolean,
+): IUpdatedValue => {
   return {
     rawValue: value,
-    value: valueFromRaw(info, value),
+    value: valueFromRaw(info, value, allowSignedGroupedNumber),
+    ...(allowSignedGroupedNumber ? { allowSignedGroupedNumber } : {}),
   }
 }
 
@@ -453,6 +475,21 @@ const internalOpToTransactionOp = (
 }
 
 const errorKey = 'staging'
+const studioUndoToastId = 'studio-latest-update'
+
+// App.vue handles the confirmation request and resolves the user's choice.
+// If nobody listens (a stray context without the app shell), saving proceeds:
+// hanging forever on an unanswered promise would lose the user's changes.
+const askSaveConfirmation = (confirms: IButtonConfirm[]): Promise<boolean> => {
+  const listeners = eventBus.all.get('confirm-save')
+  if (!listeners || listeners.length === 0) {
+    return Promise.resolve(true)
+  }
+
+  return new Promise((resolve) => {
+    eventBus.emit('confirm-save', { confirms, resolve })
+  })
+}
 
 const stagingModule: Module<IStagingState, {}> = {
   namespaced: true,
@@ -465,9 +502,16 @@ const stagingModule: Module<IStagingState, {}> = {
     autoSaveTimeoutId: null,
     autoSaveLocks: {},
     handlers: {},
+    saveConfirms: {},
+    saveConfirmLock: null,
+    studioUndoHistory: [],
+    studioUndoPending: null,
+    nextStudioUndoId: 0,
   },
   mutations: {
     clear: (state) => {
+      state.saveConfirms = {}
+      state.saveConfirmLock = null
       state.current = new CurrentChanges()
     },
     setAutoSaveHandler: (state, timeoutId: NodeJS.Timeout) => {
@@ -485,6 +529,18 @@ const stagingModule: Module<IStagingState, {}> = {
     },
     removeAutoSaveLock: (state, lock: AutoSaveLock) => {
       delete state.autoSaveLocks[lock]
+    },
+    addSaveConfirm: (
+      state,
+      params: { key: string; confirm: IButtonConfirm },
+    ) => {
+      state.saveConfirms[params.key] = params.confirm
+    },
+    clearSaveConfirms: (state) => {
+      state.saveConfirms = {}
+    },
+    setSaveConfirmLock: (state, lock: AutoSaveLock | null) => {
+      state.saveConfirmLock = lock
     },
     startSubmit: (state, submit: Promise<ISubmitResult>) => {
       state.currentSubmit = submit
@@ -518,9 +574,12 @@ const stagingModule: Module<IStagingState, {}> = {
         id: RowId
         value: unknown
         fieldInfo: IFieldInfo
+        allowSignedGroupedNumber?: boolean
+        studioUndoOwner?: string
       },
     ) => {
-      const { fieldRef, id, value, fieldInfo } = params
+      const { fieldRef, id, value, fieldInfo, allowSignedGroupedNumber } =
+        params
 
       const entityChanges = state.current.getOrCreateChanges(fieldRef.entity)
       let fields = entityChanges.updated[id]
@@ -532,7 +591,14 @@ const stagingModule: Module<IStagingState, {}> = {
         entityChanges.updated[id] = fields
         state.current.updatedCount += 1
       }
-      fields[fieldRef.name] = validateValue(fieldInfo, value)
+      fields[fieldRef.name] = validateValue(
+        fieldInfo,
+        value,
+        allowSignedGroupedNumber,
+      )
+      if (params.studioUndoOwner) {
+        fields[fieldRef.name].studioUndoOwner = params.studioUndoOwner
+      }
     },
     addEntry: (
       state,
@@ -567,16 +633,22 @@ const stagingModule: Module<IStagingState, {}> = {
         id: AddedRowId
         value: unknown
         fieldInfo: IFieldInfo
+        allowSignedGroupedNumber?: boolean
       },
     ) => {
-      const { fieldRef, id, value, fieldInfo } = params
+      const { fieldRef, id, value, fieldInfo, allowSignedGroupedNumber } =
+        params
 
       const entityChanges = state.current.getOrCreateChanges(fieldRef.entity)
       const added = entityChanges.added[id]
       if (added === undefined) {
         throw new Error(`New entity id ${id} is not found`)
       }
-      added.values[fieldRef.name] = validateValue(fieldInfo, value)
+      added.values[fieldRef.name] = validateValue(
+        fieldInfo,
+        value,
+        allowSignedGroupedNumber,
+      )
     },
     deleteEntry: (state, params: { entityRef: IEntityRef; id: RowId }) => {
       const { entityRef, id } = params
@@ -663,6 +735,23 @@ const stagingModule: Module<IStagingState, {}> = {
     removeHandler: (state, key: StagingKey) => {
       delete state.handlers[key]
     },
+    keepStudioUndo: (state, entry: Omit<StudioUndoEntry, 'id'>) => {
+      const ownHistory = state.studioUndoHistory.filter(
+        (item) => item.owner === entry.owner,
+      )
+      state.studioUndoHistory = [
+        { ...entry, id: ++state.nextStudioUndoId },
+        ...ownHistory.slice(0, 9),
+      ]
+    },
+    forgetStudioUndo: (state, id: number) => {
+      state.studioUndoHistory = state.studioUndoHistory.filter(
+        (entry) => entry.id !== id,
+      )
+    },
+    setStudioUndoPending: (state, pending: Promise<void> | null) => {
+      state.studioUndoPending = pending
+    },
   },
   actions: {
     updateField: async (
@@ -671,12 +760,15 @@ const stagingModule: Module<IStagingState, {}> = {
         fieldRef: IFieldRef
         id: RowId
         value: unknown
+        allowSignedGroupedNumber?: boolean
+        studioUndo?: boolean
         meta?: unknown
       },
     ) => {
       const { state, commit } = context
       const fieldInfo = await getFieldInfo(context, args.fieldRef)
-      commit('updateField', { ...args, fieldInfo })
+      const owner = args.studioUndo ? studioUndoOwner(context.rootState) : null
+      commit('updateField', { ...args, fieldInfo, studioUndoOwner: owner })
       await checkCounters(context)
 
       // Vuex is stupid, so we need to re-fetch the value.
@@ -714,6 +806,7 @@ const stagingModule: Module<IStagingState, {}> = {
         fieldRef: IFieldRef
         id: AddedRowId
         value: unknown
+        allowSignedGroupedNumber?: boolean
         meta?: unknown
       },
     ) => {
@@ -914,9 +1007,11 @@ const stagingModule: Module<IStagingState, {}> = {
                       !valueEquals(valueType, maybeOldValue, newValue.value)
                     ) {
                       await dispatch('updateField', {
-                        entityRef: op.entity,
+                        fieldRef: { entity: op.entity, name: fieldName },
                         id: op.id,
                         value: newValue.rawValue,
+                        allowSignedGroupedNumber:
+                          newValue.allowSignedGroupedNumber,
                       })
                     }
                   },
@@ -964,6 +1059,30 @@ const stagingModule: Module<IStagingState, {}> = {
       )
     },
 
+    registerSaveConfirm: async (
+      context,
+      params: { key: string; confirm: IButtonConfirm },
+    ) => {
+      const { state, commit, dispatch } = context
+      if (state.saveConfirms[params.key] !== undefined) {
+        return
+      }
+
+      commit('addSaveConfirm', params)
+      if (state.saveConfirmLock === null) {
+        const lock = (await dispatch('addAutoSaveLock')) as AutoSaveLock
+        commit('setSaveConfirmLock', lock)
+      }
+    },
+    releaseSaveConfirms: async (context) => {
+      const { state, commit, dispatch } = context
+      commit('clearSaveConfirms')
+      if (state.saveConfirmLock !== null) {
+        const lock = state.saveConfirmLock
+        commit('setSaveConfirmLock', null)
+        await dispatch('removeAutoSaveLock', lock)
+      }
+    },
     addAutoSaveLock: (context) => {
       const id = context.state.lastAutoSaveLock
       context.commit('addAutoSaveLock')
@@ -990,6 +1109,52 @@ const stagingModule: Module<IStagingState, {}> = {
       }
       return dispatch('submit', params)
     },
+    undoStudioUpdate: async (
+      { state, rootState, commit, dispatch },
+      id?: number,
+    ) => {
+      const owner = studioUndoOwner(rootState)
+      if (!owner || state.studioUndoPending) return
+      const latest = state.studioUndoHistory.find(
+        (entry) => entry.owner === owner,
+      )
+      if (!latest || (id !== undefined && latest.id !== id)) return
+      if (!state.current.isEmpty || state.currentSubmit) {
+        toast(i18n.t('studio_undo_pending'), { variant: 'warning' })
+        return
+      }
+
+      const pending = (async () => {
+        try {
+          const status = await dispatch(
+            'callApi',
+            { func: (api: FunDBAPI) => restoreStudioUpdates(api, latest) },
+            { root: true },
+          )
+          commit('forgetStudioUndo', latest.id)
+          hideToast(studioUndoToastId)
+          toast(
+            i18n.t(
+              status === 'restored'
+                ? 'studio_undo_done'
+                : 'studio_undo_conflict',
+            ),
+            {
+              variant: status === 'restored' ? 'success' : 'warning',
+            },
+          )
+          void dispatch('reload', undefined, { root: true })
+        } catch {
+          toast(i18n.t('studio_undo_failed'), { variant: 'danger' })
+        }
+      })()
+      commit('setStudioUndoPending', pending)
+      try {
+        await pending
+      } finally {
+        commit('setStudioUndoPending', null)
+      }
+    },
     submit: async (
       context,
       params: {
@@ -999,12 +1164,13 @@ const stagingModule: Module<IStagingState, {}> = {
         errorOnIncomplete?: boolean
       },
     ): Promise<ISubmitResult> => {
-      const { state, commit, dispatch } = context
+      const { state, commit, dispatch, rootState } = context
       const autoSave = params.autoSave ?? false
 
       if (params.scope && state.current.scopes[params.scope]?.locked) {
         return { autoSave, results: [] }
       }
+      if (state.studioUndoPending) await state.studioUndoPending
 
       if (state.currentSubmit !== null) {
         try {
@@ -1037,23 +1203,59 @@ const stagingModule: Module<IStagingState, {}> = {
         }
         return { autoSave, results: [] }
       }
+
+      // Fields marked with `save_confirm` ask before the transaction goes out.
+      // Declining keeps the changes in the form: the user can fix the value
+      // instead of losing what was typed.
+      const saveConfirms = Object.values(state.saveConfirms)
+      if (saveConfirms.length > 0) {
+        const confirmed = await askSaveConfirmation(saveConfirms)
+        if (!confirmed) {
+          return { autoSave, results: [] }
+        }
+        await dispatch('releaseSaveConfirms')
+      }
+
       const action: ITransaction = {
         operations: ops.map(internalOpToTransactionOp),
       }
+      const owner =
+        saveConfirms.length === 0 ? studioUndoOwner(rootState) : null
+      const mayRecordUndo =
+        owner &&
+        ops.every((operation) => {
+          if (operation.type !== 'update' || typeof operation.id !== 'number') {
+            return false
+          }
+          const fields =
+            state.current.changes[operation.entity.schema]?.[
+              operation.entity.name
+            ]?.updated[operation.id]
+          const names = Object.keys(operation.fields)
+          return (
+            names.length > 0 &&
+            names.every((name) => fields?.[name]?.studioUndoOwner === owner)
+          )
+        })
 
       let preReloadError: unknown
 
       const submit = (async (): Promise<ISubmitResult> => {
         await waitTimeout() // Delay promise so that it gets saved to `pending` first.
         let result: ITransactionResult | Error
+        let undo: StudioUndoEntry['operations'] = []
         try {
-          result = await dispatch(
-            'callApi',
-            {
-              func: (api: FunDBAPI) => api.runTransaction(action),
-            },
-            { root: true },
-          )
+          const saved: Awaited<ReturnType<typeof saveStudioUpdates>> =
+            await dispatch(
+              'callApi',
+              {
+                func: (api: FunDBAPI) =>
+                  saveStudioUpdates(api, action, mayRecordUndo ? owner : null),
+              },
+              { root: true },
+            )
+          result = saved.result
+          undo = saved.undo
         } catch (e) {
           if (e instanceof Error) {
             result = e
@@ -1084,6 +1286,18 @@ const stagingModule: Module<IStagingState, {}> = {
             result.results,
           )
           await dispatch('clearUnchanged', opResults)
+
+          if (owner && undo.length > 0) {
+            commit('keepStudioUndo', { owner, operations: undo })
+            const id = state.nextStudioUndoId
+            toast(i18n.t('studio_undo_saved'), {
+              id: studioUndoToastId,
+              action: {
+                label: i18n.t('studio_undo_action'),
+                handler: () => void dispatch('undoStudioUpdate', id),
+              },
+            })
+          }
 
           return { autoSave, results: opResults }
         } else {

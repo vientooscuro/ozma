@@ -131,6 +131,18 @@
           if (!ref || typeof ref.name !== 'string') return
           var html = document.documentElement
           html.setAttribute('data-theme-style', ref.name)
+          if (
+            ref.appearance === 'studio' &&
+            (ref.name === 'light-glass-editorial' ||
+              ref.name === 'dark-glass-editorial')
+          )
+            html.setAttribute('data-editorial-studio', '')
+          var themeColors = {
+            'dark-glass': '#081217',
+            'dark-glass-editorial': '#0f1012',
+          }
+          document.querySelector('meta[name="theme-color"]').content =
+            themeColors[ref.name] || '#ffffff'
           html.classList.add('default-variant', 'default-local-variant')
           var cache = JSON.parse(localStorage.getItem('themeStylesCache'))
           if (

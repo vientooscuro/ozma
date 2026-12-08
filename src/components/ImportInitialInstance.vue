@@ -33,7 +33,7 @@
 <script lang="ts">
 import { toNative, Vue, Component } from 'vue-facing-decorator'
 import type FunDBAPI from '@ozma-io/ozmadb-js/client'
-import type { IViewExprResult } from '@ozma-io/ozmadb-js/client'
+import type { ITransaction, IViewExprResult } from '@ozma-io/ozmadb-js/client'
 import { Action, namespace } from '@/state/decorators'
 
 import type { ICallApi } from '@/state/auth'
@@ -44,6 +44,15 @@ import { snapshotColorThemes, reinjectMissingColorThemes } from '@/utils_colors'
 const errors = namespace('errors')
 
 const initialInstance = 'https://x-admin.api.ozma.org'
+
+// Project defaults for `funapp.settings`: the global font size and the
+// userview header geometry (title size and vertical paddings, in pixels).
+const defaultSettings: Record<string, string> = {
+  font_size: '14',
+  header_title_font_size: '20',
+  header_padding_top: '10',
+  header_padding_bottom: '4',
+}
 
 @Component({ components: { LoadingIndicator } })
 export class ImportInitialInstance extends Vue {
@@ -84,9 +93,9 @@ export class ImportInitialInstance extends Vue {
 
       await reinjectMissingColorThemes(themesSnapshot)
 
-      // The restore wipes the global font-size setting; set the project
-      // default (14px) so a freshly-imported instance isn't 16px.
-      await this.ensureDefaultFontSize()
+      // The restore wipes funapp.settings; put the project defaults back so a
+      // freshly-imported instance isn't 16px with an untuned header.
+      await this.ensureDefaultSettings()
 
       await this.reload()
       // Now, upload it to our instance.
@@ -97,43 +106,36 @@ export class ImportInitialInstance extends Vue {
     }
   }
 
-  // Force the project's default global font size (14px) into funapp.settings.
-  // Best-effort: a failure just leaves the frontend fallback in place.
-  private async ensureDefaultFontSize() {
+  // Force the project defaults into funapp.settings.
+  // Best-effort: a failure just leaves the frontend fallbacks in place.
+  private async ensureDefaultSettings() {
     const entity = { schema: 'funapp', name: 'settings' }
     try {
       const res = (await this.callApi({
         func: (api: FunDBAPI) =>
-          api.getAnonymousUserView(
-            "SELECT id FROM funapp.settings WHERE name = 'font_size'",
-          ),
+          api.getAnonymousUserView('select id, name from funapp.settings'),
       })) as IViewExprResult
       const idCol = res.info.columns.findIndex((c) => c.name === 'id')
-      const row = res.result.rows[0]
-      if (row) {
-        const id = row.values[idCol].value as number
-        await this.callApi({
-          func: (api: FunDBAPI) =>
-            api.runTransaction({
-              operations: [
-                { type: 'update', entity, id, fields: { value: '14' } },
-              ],
-            }),
-        })
-      } else {
-        await this.callApi({
-          func: (api: FunDBAPI) =>
-            api.runTransaction({
-              operations: [
-                {
-                  type: 'insert',
-                  entity,
-                  fields: { name: 'font_size', value: '14' },
-                },
-              ],
-            }),
-        })
-      }
+      const nameCol = res.info.columns.findIndex((c) => c.name === 'name')
+      const existingIds = new Map<string, number>(
+        res.result.rows.map((row) => [
+          row.values[nameCol].value as string,
+          row.values[idCol].value as number,
+        ]),
+      )
+
+      const operations: ITransaction['operations'] = Object.entries(
+        defaultSettings,
+      ).map(([name, value]) => {
+        const id = existingIds.get(name)
+        return id === undefined
+          ? { type: 'insert', entity, fields: { name, value } }
+          : { type: 'update', entity, id, fields: { value } }
+      })
+
+      await this.callApi({
+        func: (api: FunDBAPI) => api.runTransaction({ operations }),
+      })
     } catch {
       // Ignore — non-critical.
     }
