@@ -129,7 +129,9 @@ const instance = getCurrentInstance()
 const ownerScope = instance?.vnode.scopeId ?? instance?.parent?.vnode.scopeId
 const scopeAttribute = ownerScope ? { [ownerScope]: '' } : {}
 const container = ref<HTMLElement | null>(null)
-const layer = createOverlayLayer(inject(overlayParent, undefined))
+const layer = createOverlayLayer(inject(overlayParent, undefined), {
+  window: true,
+})
 provide(overlayParent, layer)
 const zIndex = ref(0)
 const localOpen = ref(false)

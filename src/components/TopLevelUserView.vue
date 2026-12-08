@@ -140,6 +140,7 @@
           'is-mobile': $isMobile,
         },
       ]"
+      :style="saveClusterStyle"
     >
       <transition name="fade-2">
         <button
@@ -245,6 +246,7 @@ import { UserString } from '@/state/translations'
 import { IArgumentEditorProps } from './ArgumentEditor.vue'
 import type { ISortEditorProps } from './SortEditor.vue'
 import ProfileButton from './ProfileButton.vue'
+import { topWindowZIndex } from './modal/overlayLayers'
 import AlertBanner from './AlertBanner.vue'
 
 const auth = namespace('auth')
@@ -478,6 +480,12 @@ export class TopLevelUserView extends Vue {
         autoHideDelay: 10000,
       })
     })
+  }
+
+  // Saves changes from open modal windows too, so it stays above them.
+  get saveClusterStyle() {
+    const windowZIndex = topWindowZIndex.value
+    return windowZIndex === null ? undefined : { zIndex: windowZIndex + 1 }
   }
 
   get canClearUnsavedChanges() {
