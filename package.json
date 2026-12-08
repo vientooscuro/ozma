@@ -103,6 +103,7 @@
   "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
   "resolutions": {
     "@ozma-io/ozmadb-js@npm:^0.0.4": "patch:@ozma-io/ozmadb-js@npm%3A0.0.9#~/.yarn/patches/@ozma-io-ozmadb-js-npm-0.0.9-109c7a16f6.patch",
+    "@toast-ui/editor/dompurify": "^3.5.1",
     "node-gyp/tar": "^8.0.2"
   }
 }
