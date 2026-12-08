@@ -256,8 +256,8 @@
 
               <div
                 v-for="(option, index) in visibleOptions"
-                :key="selectedOptions.length + index"
                 :id="compactChoices ? choiceId(option.index) : undefined"
+                :key="selectedOptions.length + index"
                 :role="compactChoices ? 'option' : undefined"
                 :aria-selected="
                   compactChoices ? value === option.index : undefined
