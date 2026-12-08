@@ -132,6 +132,7 @@ import SortEditor, { ISortEditorProps } from '@/components/SortEditor.vue'
 const isHelpButton = (button: Button) => button.icon === 'help_outline'
 
 @Component({
+  emits: ['goto', 'update:filter-string'],
   components: {
     SearchPanel,
     ButtonItem,

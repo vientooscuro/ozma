@@ -69,7 +69,7 @@ import { currentValue, valueToPunnedText } from '@/user_views/combined'
 import { rawToUserString, UserString } from '@/state/translations'
 
 @UserView()
-@Component({ components: { MenuEntry } })
+@Component({ emits: ['goto'], components: { MenuEntry } })
 export class UserViewMenu extends BaseUserView<
   IBaseValueExtra,
   IBaseRowExtra,

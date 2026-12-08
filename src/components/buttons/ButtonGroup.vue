@@ -48,6 +48,7 @@ import ButtonView from '@/components/buttons/ButtonView.vue'
 import ButtonList from '@/components/buttons/ButtonList.vue'
 
 @Component({
+  emits: ['button-click', 'goto'],
   components: {
     ButtonView,
     ButtonList,

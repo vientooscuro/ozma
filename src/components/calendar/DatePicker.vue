@@ -63,6 +63,7 @@ import MonthsInYear from '@/components/calendar/MonthsInYear.vue'
 type Mode = 'days' | 'months'
 
 @Component({
+  emits: ['update:value'],
   components: { DaysInMonth, MonthsInYear },
 })
 export class DatePicker extends Vue {

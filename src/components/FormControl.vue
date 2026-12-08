@@ -551,6 +551,7 @@ export const entityRefSchema = z.object({
 type IEntityRefSchema = z.infer<typeof entityRefSchema>
 
 @Component({
+  emits: ['blur', 'close-modal-input', 'focus', 'goto', 'update'],
   components: {
     CodeEditor: defineAsyncComponent({
       loader: () => import('@/components/editors/CodeEditor.vue'),

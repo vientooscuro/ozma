@@ -355,6 +355,17 @@ export type LoadingState = IPendingOptions | ILoadedOptions | IErrorOptions
 export type LoadingResult = ILoadedOptions | IErrorOptions
 
 @Component({
+  emits: [
+    'add-value',
+    'clear-values',
+    'focus',
+    'load-more',
+    'popup-closed',
+    'popup-opened',
+    'remove-value',
+    'update:filter',
+    'update:value',
+  ],
   components: { Popper, InfiniteLoading, InputPopup },
 })
 export class MultiSelect extends Vue {

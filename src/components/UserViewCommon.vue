@@ -152,6 +152,7 @@ const settings = namespace('settings')
 const uvHelpPageKey = (ref: IEntityRef) => `uv_${ref.schema}.${ref.name}`
 
 @Component({
+  emits: ['update:buttons'],
   components: {
     SelectUserView,
     QRCodeScannerModal,

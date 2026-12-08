@@ -58,6 +58,7 @@ import { UserString, isOptionalUserString } from '@/state/translations'
 const query = namespace('query')
 
 @Component({
+  emits: ['goto', 'popup-closed', 'popup-opened', 'update:value'],
   components: {
     ReferenceMultiSelect,
   },

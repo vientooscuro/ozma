@@ -203,6 +203,15 @@ export interface IReferenceValue {
 }
 
 @Component({
+  emits: [
+    'add-value',
+    'clear-values',
+    'goto',
+    'popup-closed',
+    'popup-opened',
+    'remove-index',
+    'update:value',
+  ],
   components: {
     MultiSelect,
     SelectUserView,

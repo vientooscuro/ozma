@@ -281,6 +281,16 @@ const settings = namespace('settings')
   useLazyLoad: true,
 })
 @Component({
+  emits: [
+    'goto',
+    'goto-previous',
+    'load-entries',
+    'load-next-chunk',
+    'select',
+    'update:body-style',
+    'update:buttons',
+    'update:current-page',
+  ],
   components: {
     FormEntry,
     Errorbox,

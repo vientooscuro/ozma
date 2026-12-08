@@ -2299,7 +2299,6 @@ export class UserViewTable extends BaseUserView<
 
     this.$emit(
       'update:current-page',
-      'update:body-style',
       this.uv.extra.lazyLoad.pagination.currentPage,
     )
   }

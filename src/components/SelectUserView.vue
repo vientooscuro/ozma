@@ -45,7 +45,10 @@ const errors = namespace('errors')
 
 const errorKey = 'modal_user_view'
 
-@Component({ components: { ModalUserView } })
+@Component({
+  emits: ['close', 'select', 'update:actions'],
+  components: { ModalUserView },
+})
 export class SelectUserView extends Vue {
   @entities.Action('getEntity') getEntity!: (
     ref: IEntityRef,

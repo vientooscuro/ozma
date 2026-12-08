@@ -60,7 +60,7 @@ const convertLink = (rawLink: Embedded.Link): Link | null => {
 
 const auth = namespace('auth')
 
-@Component
+@Component({ emits: ['goto', 'update:height', 'update:value'] })
 export class EmbeddedContainer extends Vue {
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @Prop({ type: String }) src!: string | undefined

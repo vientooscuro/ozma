@@ -144,7 +144,10 @@ import {
 import type { UserString } from '@/state/translations'
 import { isUserString } from '@/state/translations'
 
-@Component({ components: { TabbedModal, Input } })
+@Component({
+  emits: ['blur', 'close-modal-input', 'focus'],
+  components: { TabbedModal, Input },
+})
 export class InputSlot extends Vue {
   @Prop({ validator: isUserString, required: true }) label!: UserString
   // FIXME: remove this and style parent nodes instead.

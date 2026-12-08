@@ -123,7 +123,10 @@ const staging = namespace('staging')
 const errors = namespace('errors')
 const auth = namespace('auth')
 
-@Component({ components: { ModalPortal, HeaderPanel, ButtonsPanel } })
+@Component({
+  emits: ['close', 'go-back', 'goto', 'goto-previous', 'select'],
+  components: { ModalPortal, HeaderPanel, ButtonsPanel },
+})
 export class ModalUserView extends Vue {
   @auth.State('protectedCalls') protectedCalls!: number
   @staging.State('current') changes!: CurrentChanges

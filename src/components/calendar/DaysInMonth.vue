@@ -30,7 +30,7 @@ import moment, { Moment } from 'moment'
 
 import * as Utils from '@/utils'
 
-@Component
+@Component({ emits: ['update:selected-value'] })
 export class DaysInMonth extends Vue {
   @Prop({ type: moment }) startValue!: Moment
   @Prop({ type: moment }) selectedValue!: Moment

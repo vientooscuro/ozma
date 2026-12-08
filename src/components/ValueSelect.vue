@@ -56,6 +56,7 @@ import { UserString, isOptionalUserString } from '@/state/translations'
 const NO_PENDING = undefined as unknown as undefined
 
 @Component({
+  emits: ['blur', 'focus', 'update:value'],
   components: {
     MultiSelect,
   },

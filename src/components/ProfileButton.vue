@@ -164,7 +164,7 @@ import Avatar from '@/components/Avatar.vue'
 const auth = namespace('auth')
 const settings = namespace('settings')
 
-@Component({ components: { ButtonList, Popper, Avatar } })
+@Component({ emits: ['goto'], components: { ButtonList, Popper, Avatar } })
 export class AppHeader extends Vue {
   @auth.State('current') currentAuth!: CurrentAuth | INoAuth | null
   @settings.State('current') currentSettings!: CurrentSettings

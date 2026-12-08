@@ -31,7 +31,7 @@ import type {
 import type { ICombinedValue } from '@/user_views/combined'
 import FormValueControl from '@/components/FormValueControl'
 
-@Component({ components: { FormValueControl } })
+@Component({ emits: ['goto', 'update'], components: { FormValueControl } })
 export class FormField extends Vue {
   @Prop({ type: Object, required: true }) uv!: IFormCombinedUserView
   @Prop({ type: Object, required: true }) row!: IFormExtendedRowCommon

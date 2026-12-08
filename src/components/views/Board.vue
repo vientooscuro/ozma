@@ -126,7 +126,7 @@ const BoardBase = mixins(
 ) as unknown as new () => EmptyBaseUserView & BaseEntriesView
 
 @UserView()
-@Component({ components: { Board, Errorbox, RowCard } })
+@Component({ emits: ['goto'], components: { Board, Errorbox, RowCard } })
 export class UserViewBoard extends BoardBase {
   @query.Action('addWindow') addWindow!: (queryObj: IQuery) => Promise<void>
 

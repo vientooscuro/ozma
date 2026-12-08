@@ -75,9 +75,7 @@ type SelectedValue =
   | IUnknownSelectedValue
 
 @UserView()
-@Component({
-  components: { ReferenceMultiSelect, Errorbox },
-})
+@Component({ emits: ['goto'], components: { ReferenceMultiSelect, Errorbox } })
 export class UserViewMultiSelect extends BaseUserView<
   IBaseValueExtra,
   IBaseRowExtra,

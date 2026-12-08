@@ -52,7 +52,10 @@ export interface IColumn<CardT, ColumnT> {
   colorVariables?: Record<string, string>
 }
 
-@Component({ components: { Column } })
+@Component({
+  emits: ['add', 'create', 'move', 'remove'],
+  components: { Column },
+})
 export class Board extends Vue {
   @Prop({ type: Array, required: true }) columns!: IColumn<unknown, unknown>[]
   @Prop({ type: Boolean, default: false }) createButton!: boolean
