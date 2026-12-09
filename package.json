@@ -104,6 +104,7 @@
   "resolutions": {
     "@ozma-io/ozmadb-js@npm:^0.0.4": "patch:@ozma-io/ozmadb-js@npm%3A0.0.9#~/.yarn/patches/@ozma-io-ozmadb-js-npm-0.0.9-109c7a16f6.patch",
     "@toast-ui/editor/dompurify": "^3.5.1",
-    "node-gyp/tar": "^8.0.2"
+    "node-gyp/tar": "^8.0.2",
+    "prosemirror-model": "^1.25.12"
   }
 }

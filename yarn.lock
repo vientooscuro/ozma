@@ -5178,15 +5178,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-model@npm:^1.0.0, prosemirror-model@npm:^1.14.1, prosemirror-model@npm:^1.21.0":
-  version: 1.22.2
-  resolution: "prosemirror-model@npm:1.22.2"
-  dependencies:
-    orderedmap: "npm:^2.0.0"
-  checksum: 10c0/60935c18b779d93c64bd6e4a74f257efab3d539500c635cebdcec27005091ec9d297b87d7668645098db7a269f0e50184abae07ebfabf7bc73e747342c488380
-  languageName: node
-  linkType: hard
-
 "prosemirror-model@npm:^1.25.12":
   version: 1.25.13
   resolution: "prosemirror-model@npm:1.25.13"
