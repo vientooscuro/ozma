@@ -48,7 +48,7 @@ export default defineComponent({
   },
   computed: {
     editorHeight(): string {
-      return this.height == null ? 'auto' : `${this.height}px`
+      return this.inline || this.height == null ? 'auto' : `${this.height}px`
     },
   },
   watch: {
