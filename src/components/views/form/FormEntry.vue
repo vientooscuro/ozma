@@ -20,7 +20,7 @@
     <UiRow class="layout-row--flush">
       <UiCol size="12">
         <form class="form-entry">
-          <FormGrid v-slot="{ element }" :grid-content="blocks">
+          <FormGrid v-slot="{ element }" :grid-content="shownBlocks">
             <!-- We pass `value` here and not calculate it in `FormField`; otherwise,
                  weirdly, it gets recomputed when any value in a row changes.
             -->
@@ -84,9 +84,12 @@
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 import FormGrid from '@/components/form/FormGrid.vue'
 import FormField from './FormField.vue'
+import { currentFormMode, formModeAttributes } from './form_modes'
+import { visibleBlocks } from './visible_blocks'
 import type { RowRef } from '@/user_views/combined'
 import type {
   IFormCombinedUserView,
+  FormElement,
   FormGridElement,
   IFormExtendedRowCommon,
 } from '@/components/views/Form.vue'
@@ -111,6 +114,23 @@ export class FormEntry extends Vue {
   @Prop({ type: Number, required: true }) level!: number
   @Prop({ type: Boolean, default: true }) isTopLevel!: boolean
   @Prop({ type: Boolean, default: true }) showDelete!: boolean
+
+  // `visible` may depend on the row, so cards and blocks left without a visible field
+  // are dropped per row; FormField applies the same attribute merge.
+  get shownBlocks(): FormGridElement[] {
+    const mode = currentFormMode(this.uv)
+    const viewAttrs = formModeAttributes(this.uv.attributes, mode)
+    return visibleBlocks<FormElement>(this.blocks, (element) => {
+      if (element.type !== 'field') return true
+      const attrs = {
+        ...viewAttrs,
+        ...this.row.attributes,
+        ...formModeAttributes(this.uv.columnAttributes[element.index], mode),
+        ...this.row.values[element.index]?.attributes,
+      }
+      return Boolean(attrs['visible'] ?? true)
+    })
+  }
 
   get maxWidth(): string {
     if (!this.isTopLevel) return '100%'
