@@ -767,6 +767,145 @@ html[data-theme-style='dark-glass-editorial'] {
   }
 }
 
+// Toast UI chrome, Markdown source highlighting and the WYSIWYG surface are
+// light-only in its stylesheet.
+#app[data-theme-style='dark-glass-editorial'] {
+  .toastui-editor-defaultUI {
+    border-color: var(--border-default);
+    color: var(--text-primary);
+  }
+
+  .toastui-editor-defaultUI-toolbar,
+  .toastui-editor-defaultUI .toastui-editor-md-tab-container {
+    border-color: var(--border-default);
+    background-color: var(--surface-card-2);
+  }
+
+  .toastui-editor-toolbar-divider {
+    background-color: var(--border-default);
+  }
+
+  .toastui-editor-toolbar-icons {
+    filter: invert(1) brightness(0.85);
+  }
+
+  .toastui-editor-defaultUI-toolbar button {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  .toastui-editor-defaultUI-toolbar button:not(:disabled):hover {
+    border-color: var(--border-default);
+    background-color: var(--surface-hover);
+  }
+
+  .toastui-editor-mode-switch,
+  .toastui-editor-md-tab-container .tab-item.active,
+  .toastui-editor-mode-switch .tab-item.active {
+    border-color: var(--border-default);
+    background-color: var(--surface-card);
+    color: var(--text-primary);
+  }
+
+  .toastui-editor-mode-switch .tab-item,
+  .toastui-editor-md-tab-container .tab-item {
+    background-color: var(--surface-card-2);
+    color: var(--text-secondary);
+  }
+
+  .toastui-editor-md-container,
+  .toastui-editor-ww-container,
+  .toastui-editor-main-container,
+  .toastui-editor-md-container .toastui-editor,
+  .toastui-editor-ww-container .ProseMirror {
+    background-color: var(--surface-inset);
+    color: var(--text-primary);
+  }
+
+  .ProseMirror {
+    caret-color: var(--text-primary);
+  }
+
+  .ProseMirror .placeholder {
+    color: var(--text-muted);
+  }
+
+  .toastui-editor-md-container {
+    .toastui-editor-md-heading,
+    .toastui-editor-md-strong,
+    .toastui-editor-md-emph,
+    .toastui-editor-md-strike,
+    .toastui-editor-md-table .toastui-editor-md-table-cell {
+      color: var(--text-primary);
+    }
+
+    .toastui-editor-md-delimiter,
+    .toastui-editor-md-thematic-break,
+    .toastui-editor-md-table,
+    .toastui-editor-md-block,
+    .toastui-editor-md-meta,
+    .toastui-editor-md-html {
+      color: var(--text-muted);
+    }
+
+    .toastui-editor-md-block-quote .toastui-editor-md-marked-text,
+    .toastui-editor-md-list-item .toastui-editor-md-meta {
+      color: var(--text-secondary);
+    }
+
+    .toastui-editor-md-link.toastui-editor-md-link-desc.toastui-editor-md-marked-text,
+    .toastui-editor-md-list-item-style.toastui-editor-md-list {
+      color: var(--link);
+    }
+
+    .toastui-editor-md-code,
+    .toastui-editor-md-code-block-line-background {
+      background-color: var(--surface-card-2);
+    }
+  }
+
+  .toastui-editor-contents {
+    color: var(--text-primary);
+
+    h1,
+    h2 {
+      border-bottom-color: var(--border-default);
+    }
+
+    a {
+      color: var(--link);
+    }
+
+    blockquote {
+      border-left-color: var(--border-default);
+      color: var(--text-secondary);
+    }
+
+    code {
+      background-color: var(--surface-card-2);
+      color: var(--text-primary);
+    }
+
+    th,
+    td {
+      border-color: var(--border-default);
+      color: var(--text-primary);
+    }
+
+    th {
+      background-color: var(--surface-card-2);
+    }
+  }
+
+  .toastui-editor-popup,
+  .toastui-editor-dropdown-toolbar,
+  .toastui-editor-context-menu {
+    border-color: var(--border-default);
+    background-color: var(--surface-card-2);
+    color: var(--text-primary);
+  }
+}
+
 #app[data-theme-style='dark-glass-editorial'] {
   .inline-field:not(.inline-field--editable)
     .inline-field-value:not(

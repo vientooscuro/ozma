@@ -152,6 +152,33 @@ export default defineComponent({
   display: none;
 }
 
+// Inline editing must grow with its content instead of clipping it.
+.markdown-editor--inline {
+  :deep(.toastui-editor-defaultUI),
+  :deep(.toastui-editor-main),
+  :deep(.toastui-editor-main-container),
+  :deep(.toastui-editor-ww-container),
+  :deep(.toastui-editor-ww-container > .toastui-editor) {
+    height: auto;
+  }
+
+  :deep(.toastui-editor-main-container) {
+    position: relative;
+  }
+
+  :deep(.toastui-editor-ww-container .toastui-editor-contents) {
+    padding: 6px 8px;
+    height: auto;
+    min-height: 80px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  :deep(.toastui-editor-ww-container .ProseMirror > :first-child) {
+    margin-top: 0;
+  }
+}
+
 :deep(.toastui-editor-defaultUI) {
   border-color: var(--cell-borderColor);
   border-radius: 0.5rem;
