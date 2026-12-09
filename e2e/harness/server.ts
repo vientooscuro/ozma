@@ -1,4 +1,17 @@
-import { createServer, type ViteDevServer } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { createServer, type Plugin, type ViteDevServer } from 'vite'
+
+const mainStub = fileURLToPath(new URL('main-stub.ts', import.meta.url))
+
+// Modules that import the app's store from src/main.ts get a stub instead.
+const stubMain: Plugin = {
+  name: 'harness-main-stub',
+  enforce: 'pre',
+  resolveId(source) {
+    // Vite resolves the `@` alias before this plugin runs.
+    if (/\/src\/main(\.ts)?$/.test(source)) return mainStub
+  },
+}
 
 // Serves the pages in e2e/harness with the project's own Vite config, so a
 // test can mount real components and styles from src in a real browser.
@@ -8,6 +21,7 @@ export async function startHarness(): Promise<{
 }> {
   const server: ViteDevServer = await createServer({
     logLevel: 'error',
+    plugins: [stubMain],
     server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false },
     // Pre-bundle only what the harness pages import, not the whole app.
     optimizeDeps: { entries: ['e2e/harness/*.html'] },
