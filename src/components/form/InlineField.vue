@@ -92,6 +92,9 @@
     >
       <div
         class="inline-field-editor"
+        :style="
+          editorMinHeight ? { minHeight: `${editorMinHeight}px` } : undefined
+        "
         role="group"
         :aria-labelledby="captionId"
         @keydown.capture="onEditorKeydown"
@@ -316,6 +319,8 @@ export class InlineField extends Vue {
   private linkClickTimer: number | null = null
   private previousTap: { area: 'caption' | 'value'; time: number } | null = null
   markdownRaw = false
+  // Keeps the box at the rendered Markdown's height while the editor mounts.
+  editorMinHeight = 0
   private markdownTapTimer: number | null = null
 
   get showSwitch(): boolean {
@@ -572,6 +577,10 @@ export class InlineField extends Vue {
   private onActiveChanged(active: boolean) {
     if (active) {
       this.restoreEditorFocus = true
+      const view = this.$refs.value
+      this.editorMinHeight =
+        this.markdownHint && view instanceof HTMLElement ? view.offsetHeight : 0
+      if (this.editorMinHeight) this.releaseEditorMinHeight()
       if (this.markdownHint)
         document.addEventListener('pointerdown', this.onMarkdownOutside, true)
       return
@@ -598,6 +607,19 @@ export class InlineField extends Vue {
         )
       control?.focus({ preventScroll: true })
     })
+  }
+
+  // Drops the placeholder height once the editor has rendered.
+  private releaseEditorMinHeight() {
+    const check = () => {
+      if (!this.active || !this.editorMinHeight) return
+      if (this.$el.querySelector('.toastui-editor-defaultUI')) {
+        this.editorMinHeight = 0
+      } else {
+        requestAnimationFrame(check)
+      }
+    }
+    requestAnimationFrame(check)
   }
 
   private beforeUnmount() {
