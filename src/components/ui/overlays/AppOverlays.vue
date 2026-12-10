@@ -59,11 +59,11 @@
         >
       </div>
     </ToastRoot>
-    <!-- Bottom centre: at the top right toasts covered the header buttons
-         of modal windows, the close button included. -->
+    <!-- Top right, below the header row: in the very corner toasts covered the
+         header buttons of modal windows, the close button included. -->
     <ToastViewport
       as="div"
-      class="ui-toast-viewport oz:fixed oz:bottom-4 oz:left-1/2 oz:m-0 oz:flex oz:w-87.5 oz:max-w-[calc(100vw-1rem)] oz:-translate-x-1/2 oz:flex-col oz:gap-2 oz:p-0"
+      class="ui-toast-viewport oz:fixed oz:end-4 oz:top-20 oz:m-0 oz:flex oz:w-87.5 oz:max-w-[calc(100vw-1rem)] oz:flex-col oz:gap-2 oz:p-0"
     />
   </ToastProvider>
 
