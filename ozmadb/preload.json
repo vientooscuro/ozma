@@ -338,6 +338,34 @@
       },
 
       "defaultAttributes": {
+        "funapp": {
+          "entities": {
+            "color_variants": {
+              "fields": {
+                "name": {
+                  "attributes": "@{ caption = { \"default\": 'Name', strings: { ru: 'Название' } }, option_variant = { background: background, border: border } }"
+                },
+
+                "theme_id": {
+                  "attributes": "@{ caption = { \"default\": 'Theme', strings: { ru: 'Тема' } } }"
+                },
+
+                "foreground": {
+                  "attributes": "@{ caption = { \"default\": 'Foreground', strings: { ru: 'Текст' } }, option_variant = { background: foreground } }"
+                },
+
+                "border": {
+                  "attributes": "@{ caption = { \"default\": 'Border', strings: { ru: 'Граница' } }, option_variant = { background: border } }"
+                },
+
+                "background": {
+                  "attributes": "@{ caption = { \"default\": 'Background', strings: { ru: 'Фон' } }, option_variant = { background: background } }"
+                }
+              }
+            }
+          }
+        },
+
         "public": {
           "entities": {
             "user_views": {
