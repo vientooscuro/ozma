@@ -5,6 +5,9 @@
 node_modules
 coverage
 
+.env*
+deploy.env
+
 .idea
 .vscode
 

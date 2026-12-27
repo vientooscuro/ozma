@@ -1,0 +1,10 @@
+# Serves ./dist, built from this checkout, instead of the published image:
+#   COMPOSE_FILE=docker-compose.yml:docker/compose.prebuilt.yml
+# COMPOSE_FILE turns off the automatic docker-compose.override.yml; append it to the list if you have one.
+services:
+  ozma:
+    image: ozma:prebuilt
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.ozma
+      target: prebuilt

@@ -104,9 +104,7 @@ services:
       - keycloak
 
   ozma:
-    build:
-      context: .
-      dockerfile: ${OZMA_DOCKERFILE:-docker/Dockerfile.ozma}
+    image: ozmaio/ozma:master
     restart: unless-stopped
     logging:
       driver: "json-file"
