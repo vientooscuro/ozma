@@ -422,12 +422,11 @@ export class UserViewForm extends BaseUserView<
   @query.State('current') query!: ICurrentQueryHistory | null
   @settings.Getter('businessModeEnabled') businessModeEnabled!: boolean
   @settings.State('currentThemeRef') currentThemeRef!: IThemeRef | null
-  @settings.Action('writeEditorialRecordWidth') writeEditorialRecordWidth!: (
-    value: string,
-  ) => Promise<void>
-  @settings.Action('writeEditorialCardWidths') writeEditorialCardWidths!: (
-    value: string,
-  ) => Promise<void>
+  @settings.Action('writeUserSettings') writeUserSettings!: (args: {
+    name: string
+    value: string
+    latestOnly: boolean
+  }) => Promise<void>
   @Prop({ type: Boolean, default: false }) switchingFormMode!: boolean
   private resizing: {
     pointer: number
@@ -476,11 +475,7 @@ export class UserViewForm extends BaseUserView<
         else viewWidths[String(key)] = span
         if (Object.keys(viewWidths).length) widths[viewKey] = viewWidths
         else delete widths[viewKey]
-        void this.writeEditorialCardWidths(JSON.stringify(widths)).catch(() => {
-          toast(String(this.$t('resize_form_error')), {
-            variant: 'danger',
-          })
-        })
+        this.saveWidthSetting('editorial_card_widths', JSON.stringify(widths))
       },
       startGlobal: (event) => this.startResize(event),
       moveGlobal: (event) => this.moveResize(event),
@@ -558,22 +553,22 @@ export class UserViewForm extends BaseUserView<
     this.saveRecordWidth(Math.max(640, Math.min(4000, current + delta)))
   }
 
-  private saveRecordWidth(width: number) {
-    this.draftRecordWidth = null
-    void this.writeEditorialRecordWidth(String(width)).catch(() => {
+  private saveWidthSetting(name: string, value: string) {
+    void this.writeUserSettings({ name, value, latestOnly: true }).catch(() => {
       toast(String(this.$t('resize_form_error')), {
         variant: 'danger',
       })
     })
   }
 
+  private saveRecordWidth(width: number) {
+    this.draftRecordWidth = null
+    this.saveWidthSetting('editorial_record_width', String(width))
+  }
+
   private resetRecordWidth() {
     this.draftRecordWidth = null
-    void this.writeEditorialRecordWidth('').catch(() => {
-      toast(String(this.$t('resize_form_error')), {
-        variant: 'danger',
-      })
-    })
+    this.saveWidthSetting('editorial_record_width', '')
   }
 
   finishFieldEditing(): boolean {
