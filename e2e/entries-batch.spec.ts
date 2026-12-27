@@ -41,11 +41,7 @@ test('names asked in one tick are fetched with one request', async ({
         entity: { schema: 'public', name: 'items' },
       }
       const names = await Promise.all(
-        [
-          [1, 2],
-          [2, 3],
-          [4],
-        ].map((ids, cell) =>
+        [[1, 2], [2, 3], [4]].map((ids, cell) =>
           entries.actions.getEntriesByIds(context, {
             reference: cell,
             ref,
