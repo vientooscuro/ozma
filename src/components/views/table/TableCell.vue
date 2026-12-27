@@ -269,6 +269,7 @@ import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
 import { formatLocaleNumber } from '@/utils'
+import { cachedCellAlpha } from './cell_alpha'
 import { isEditorialStudio } from '@/utils/glass2'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
@@ -1036,16 +1037,18 @@ export class TableCell extends Vue {
     if (!cell) {
       return
     }
-    const computedStyle = getComputedStyle(cell)
-    const hasAlpha = [
-      computedStyle.backgroundColor,
-      computedStyle.getPropertyValue('--backgroundColor'),
-      computedStyle.getPropertyValue('--cell-backgroundColor'),
-    ]
-      .map(
-        (color) => this.resolveCssColor(color, computedStyle) ?? color.trim(),
-      )
-      .some((color) => this.hasAlphaChannel(color))
+    const hasAlpha = cachedCellAlpha(cell, () => {
+      const computedStyle = getComputedStyle(cell)
+      return [
+        computedStyle.backgroundColor,
+        computedStyle.getPropertyValue('--backgroundColor'),
+        computedStyle.getPropertyValue('--cell-backgroundColor'),
+      ]
+        .map(
+          (color) => this.resolveCssColor(color, computedStyle) ?? color.trim(),
+        )
+        .some((color) => this.hasAlphaChannel(color))
+    })
     if (hasAlpha !== this.cellHasAlphaColorByComputedStyle) {
       this.cellHasAlphaColorByComputedStyle = hasAlpha
     }

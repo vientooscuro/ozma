@@ -241,6 +241,7 @@
 <script lang="ts">
 import type { RouteLocationNormalizedLoaded as Route } from 'vue-router'
 import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
+import { clearCellAlphaCache } from '@/components/views/table/cell_alpha'
 import { confirm, hideToast, toast } from '@/components/ui/overlays/services'
 import { eventBus } from '@/eventBus'
 import { namespace } from '@/state/decorators'
@@ -740,6 +741,7 @@ export class TopLevelUserView extends Vue {
   private onFinalStyleChanged() {
     if (this.styleNode) {
       this.styleNode.innerHTML = this.finalStyle
+      clearCellAlphaCache()
     }
   }
 

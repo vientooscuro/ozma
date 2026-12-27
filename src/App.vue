@@ -106,6 +106,7 @@ import { safeJsonParse } from '@/utils'
 import { isEditorialStudio } from '@/utils/glass2'
 import { equalEntityRef } from '@/values'
 import { IQuery, QueryKey } from '@/state/query'
+import { clearCellAlphaCache } from '@/components/views/table/cell_alpha'
 import { Language, type UserString } from '@/state/translations'
 import { setHeadMeta, setHeadLink } from '@/elements'
 
@@ -337,6 +338,7 @@ export class App extends Vue {
 
   @Watch('themeStyleName', { immediate: true })
   private syncThemeStyleName(themeStyleName: string) {
+    clearCellAlphaCache()
     document.documentElement.setAttribute('data-theme-style', themeStyleName)
     document.body?.setAttribute('data-theme-style', themeStyleName)
     const themeColors: Record<string, string> = {
@@ -357,6 +359,7 @@ export class App extends Vue {
 
   @Watch('styleSettings', { immediate: true, deep: true })
   private syncGlobalStyleSettings(styleSettings: Record<string, unknown>) {
+    clearCellAlphaCache()
     const applyVars = (element: HTMLElement | null) => {
       if (!element) return
       // Optional settings disappear from the map when unset, so drop the
