@@ -99,13 +99,12 @@
 <script lang="ts">
 import { toNative, Component, Vue, Prop } from 'vue-facing-decorator'
 
-import {
-  confirm as requestConfirmation,
-  type DialogOptions,
-} from '@/components/ui/overlays/services'
 import ButtonView from '@/components/buttons/ButtonView.vue'
-import type { Button, IButtonConfirm } from '@/components/buttons/buttons'
-import type { UserString } from '@/state/translations'
+import {
+  confirmButton,
+  type Button,
+  type IButtonConfirm,
+} from '@/components/buttons/buttons'
 import { linkHandler } from '@/links'
 
 @Component({
@@ -136,37 +135,11 @@ export class ButtonItem extends Vue {
   private async askConfirm(): Promise<boolean> {
     const confirm = this.confirmConfig
     if (confirm === undefined) return true
-    const ust = (s: UserString | undefined): string =>
-      s !== undefined ? this.$ustOrEmpty(s) : ''
-    const message =
-      ust(confirm.message) ||
-      ust(confirm.title) ||
-      this.$t('confirm_default_title').toString()
-    const opts: DialogOptions = {
-      title: ust(confirm.title) || this.$t('confirm_default_title').toString(),
-      okTitle: ust(confirm.okTitle) || this.$t('confirm_default_ok').toString(),
-      cancelTitle:
-        ust(confirm.cancelTitle) ||
-        this.$t('confirm_default_cancel').toString(),
-      centered: true,
-      frameClass: 'glass-confirm-modal',
-      shellClass: 'glass-confirm-dialog',
-      contentClass: 'glass-confirm-content',
-      bodyClass: 'glass-confirm-body',
-      footerClass: 'glass-confirm-footer',
-    }
-    if (confirm.okVariant && confirm.okVariant.type === 'existing') {
-      opts.okVariant = confirm.okVariant.className
-    }
-    if (confirm.cancelVariant && confirm.cancelVariant.type === 'existing') {
-      opts.cancelVariant = confirm.cancelVariant.className
-    }
-    try {
-      const ok = await requestConfirmation(message, opts)
-      return ok === true
-    } catch {
-      return false
-    }
+    return confirmButton(confirm, (s) => this.$ustOrEmpty(s), {
+      title: this.$t('confirm_default_title').toString(),
+      okTitle: this.$t('confirm_default_ok').toString(),
+      cancelTitle: this.$t('confirm_default_cancel').toString(),
+    })
   }
 
   onClickLink() {

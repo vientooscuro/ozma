@@ -184,23 +184,34 @@ declare module 'vue' {
   }
 }
 
+export const translateUserString = (
+  state: ITranslationsState,
+  locale: string,
+  str: UserString | null | undefined,
+): string => {
+  if (!str || typeof str === 'string') {
+    return str || ''
+  }
+  if ('strings' in str) {
+    return str.strings[locale] ?? str.default
+  }
+  const { current } = state
+  return (
+    (current.language === locale
+      ? current.translations[str.schema]?.[str.message]
+      : undefined) ?? str.message
+  )
+}
+
 export function installUserString(app: App) {
-  app.config.globalProperties.$ustOrEmpty = function translateUserString(
+  app.config.globalProperties.$ustOrEmpty = function ust(
     this: ComponentPublicInstance,
     str: UserString | null | undefined,
   ): string {
-    if (!str || typeof str === 'string') {
-      return str || ''
-    }
-    const locale = this.$i18n.locale
-    if ('strings' in str) {
-      return str.strings[locale] ?? str.default
-    }
-    const { current } = this.$store.state.translations as ITranslationsState
-    return (
-      (current.language === locale
-        ? current.translations[str.schema]?.[str.message]
-        : undefined) ?? str.message
+    return translateUserString(
+      this.$store.state.translations as ITranslationsState,
+      this.$i18n.locale,
+      str,
     )
   }
 }

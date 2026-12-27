@@ -19,6 +19,7 @@ import {
   interfaceButtonVariant,
 } from '@/utils_colors'
 import { rawToUserString, UserString } from '@/state/translations'
+import { confirm as requestConfirmation } from '@/components/ui/overlays/services'
 
 export interface IButtonConfirm {
   title?: UserString
@@ -53,6 +54,44 @@ export const attrToConfirm = (attr: unknown): IButtonConfirm | undefined => {
       obj.cancelvariant !== undefined
         ? colorVariantFromAttribute(obj.cancelvariant)
         : undefined,
+  }
+}
+
+// Shows an `IButtonConfirm` as a dialog. Texts the attribute omits come from `defaults`.
+export const confirmButton = async (
+  button: IButtonConfirm,
+  ust: (str: UserString | undefined) => string,
+  defaults: {
+    title: string
+    okTitle: string
+    cancelTitle: string
+    message?: string
+  },
+): Promise<boolean> => {
+  const title = ust(button.title) || defaults.title
+  const message =
+    defaults.message ?? (ust(button.message) || ust(button.title) || title)
+  const variant = (value: ColorVariantAttribute | undefined) =>
+    value?.type === 'existing' ? value.className : undefined
+  const okVariant = variant(button.okVariant)
+  const cancelVariant = variant(button.cancelVariant)
+  try {
+    const answer = await requestConfirmation(message, {
+      title,
+      okTitle: ust(button.okTitle) || defaults.okTitle,
+      cancelTitle: ust(button.cancelTitle) || defaults.cancelTitle,
+      ...(okVariant ? { okVariant } : {}),
+      ...(cancelVariant ? { cancelVariant } : {}),
+      centered: true,
+      frameClass: 'glass-confirm-modal',
+      shellClass: 'glass-confirm-dialog',
+      contentClass: 'glass-confirm-content',
+      bodyClass: 'glass-confirm-body',
+      footerClass: 'glass-confirm-footer',
+    })
+    return answer === true
+  } catch {
+    return false
   }
 }
 

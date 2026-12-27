@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <body>
+    <script type="module">
+      import staging from '/src/state/staging_changes.ts'
+      import query from '/src/state/query.ts'
+      import { saveAndRunAction } from '/src/state/actions.ts'
+      import {
+        messageBoxes,
+        finishMessageBox,
+      } from '/src/components/ui/overlays/services.ts'
+
+      window.harness = {
+        staging,
+        query,
+        saveAndRunAction,
+        messageBoxes,
+        finishMessageBox,
+      }
+      window.harnessReady = true
+    </script>
+  </body>
+</html>

@@ -882,6 +882,7 @@ import {
   ClipboardParseValue,
   debounceTillAnimationFrame,
   safeJsonParse,
+  formatLocaleNumber,
 } from '@/utils'
 import { valueFromRaw, valueIsNull } from '@/values'
 import { apiUrl, instanceName } from '@/api'
@@ -905,6 +906,7 @@ import TableCellEdit from '@/components/views/table/TableCellEdit.vue'
 import {
   Link,
   attrToLinkSelf,
+  linkAttribute,
   linkHandler,
   type ILinkHandlerParams,
 } from '@/links'
@@ -2494,7 +2496,7 @@ export class UserViewTable extends BaseUserView<
         })
         if (!text || !isSingleLineCellText(text)) continue
         const decorations =
-          getCellAttr('link') ||
+          linkAttribute(getCellAttr) ||
           getCellAttr('option_variant') ||
           getCellAttr('status_dot') ||
           getCellAttr('status_tone')
@@ -2690,8 +2692,8 @@ export class UserViewTable extends BaseUserView<
         : {}
     const hiddenColumns = embeddedOptions['hidden_columns']
 
-    // Общий предел строк заголовка на всю таблицу; каждая колонка может его
-    // переопределить своим caption_lines.
+    // Caption line limit for the whole table; a column can override it with its
+    // own caption_lines.
     const captionLinesFallback = this.isEditorialEmbeddedTable ? 2 : 1
     const defaultCaptionLines = z.coerce
       .number()
@@ -3608,18 +3610,25 @@ export class UserViewTable extends BaseUserView<
     return { count, sum }
   }
 
-  private formatFooterNumber(value: number): string {
-    return Number(value.toFixed(6)).toLocaleString()
+  private formatFooterNumber(value: number, columnIndex: number): string {
+    return formatLocaleNumber(
+      value,
+      this.getColumnAttr(columnIndex, 'number_format'),
+      this.$i18n.locale,
+      { maximumFractionDigits: 6 },
+    )
   }
 
-  private formatSelectedCellsGroupedSum(value: number): string {
-    return new Intl.NumberFormat('en-US', {
-      useGrouping: true,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-      .format(value)
-      .replaceAll(',', ' ')
+  private formatSelectedCellsGroupedSum(
+    value: number,
+    columnIndex: number,
+  ): string {
+    return formatLocaleNumber(
+      value,
+      this.getColumnAttr(columnIndex, 'number_format'),
+      this.$i18n.locale,
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    )
   }
 
   private normalizeSelectionSum(value: number): number {
@@ -3661,7 +3670,8 @@ export class UserViewTable extends BaseUserView<
     if (this.selectedCells.length === 0) return null
 
     let sum = 0
-    let hasNumericCells = false
+    // The first summed column decides the number format.
+    let sumColumn: number | undefined
     for (const ref of this.selectedCells) {
       if (!this.isSummableColumn(ref.column)) continue
       const cell = this.uv.getValueByRef(ref)
@@ -3676,16 +3686,17 @@ export class UserViewTable extends BaseUserView<
             : Number.NaN
 
       if (Number.isFinite(parsed)) {
-        hasNumericCells = true
+        sumColumn ??= ref.column
         sum += parsed
       }
     }
 
-    if (!hasNumericCells) return null
+    if (sumColumn === undefined) return null
 
     const normalizedSum = this.normalizeSelectionSum(sum)
     return `${this.$t('selected_cells_sum')}: ${this.formatSelectedCellsGroupedSum(
       normalizedSum,
+      sumColumn,
     )} (${normalizedSum.toString()})`
   }
 
@@ -3717,7 +3728,9 @@ export class UserViewTable extends BaseUserView<
         parts.push(`${this.$t('count')}: ${count}`)
       }
       if (opts.sum) {
-        parts.push(`${this.$t('sum')}: ${this.formatFooterNumber(sum)}`)
+        parts.push(
+          `${this.$t('sum')}: ${this.formatFooterNumber(sum, columnIndex)}`,
+        )
       }
       result[columnIndex] = parts.join(' | ')
     }
@@ -4282,7 +4295,7 @@ export class UserViewTable extends BaseUserView<
     }, 0)
   }
 
-  // Предел строк заголовка отдаём в CSS переменной: 0 читается как "сколько угодно".
+  // The caption line limit goes to a CSS variable: 0 means "no limit".
   captionLinesStyle(column: IColumn): Record<string, string> {
     if (column.captionLines === 1) return {}
     return {
@@ -6284,15 +6297,15 @@ th {
   text-overflow: ellipsis;
 }
 
-/* caption_lines: заголовок переносится по строкам, а не обрезается в одну.
-   Высота шапки перестаёт быть жёсткой, чтобы вместить все разрешённые строки,
-   но не становится меньше обычной. --caption-lines задаёт предел: число или none. */
+/* caption_lines: the caption wraps instead of being cut to one line. The header
+   grows to fit the allowed lines, but never below its usual height.
+   --caption-lines holds the limit: a number or none. */
 th.wrapped-caption {
   height: auto;
   min-height: 3.35rem;
 
-  /* Перебиваем общий `padding: 0 0.5rem` шапки: многострочному заголовку нужны
-     вертикальные отступы, иначе он прилипает к границам ячейки. */
+  /* Overrides the header `padding: 0 0.5rem`: a multiline caption needs vertical
+     padding, or it sticks to the cell edges. */
   &:not(.select-row-cell):not(.add-entry-cell) .table-th {
     padding: 0.55rem 0.5rem;
   }
@@ -6393,7 +6406,7 @@ tr {
 
   .active-editing {
     justify-content: flex-start;
-    z-index: 100000; /* чтобы FormControl был поверх других таблиц, когда их несколько на странице */
+    z-index: 100000; /* keeps FormControl above other tables on the same page */
   }
 }
 

@@ -1,8 +1,8 @@
 <i18n>
 {
-  "en": { "select_row": "Select row", "select_student_row": "Select student", "open_record": "Open record" },
-  "ru": { "select_row": "Выбрать строку", "select_student_row": "Выбрать студента", "open_record": "Открыть запись" },
-  "es": { "select_row": "Seleccionar fila", "select_student_row": "Seleccionar estudiante", "open_record": "Abrir registro" }
+  "en": { "select_row": "Select row", "open_record": "Open record" },
+  "ru": { "select_row": "Выбрать строку", "open_record": "Открыть запись" },
+  "es": { "select_row": "Seleccionar fila", "open_record": "Abrir registro" }
 }
 </i18n>
 

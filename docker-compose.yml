@@ -65,6 +65,8 @@ services:
       context: .
       dockerfile: docker/Dockerfile.ozmadb
     restart: unless-stopped
+    # Workers finish a started delivery before stopping.
+    stop_grace_period: 30s
     extra_hosts:
       - "host.docker.internal:host-gateway"
       - "ozma.gogol.school:host-gateway"
@@ -73,6 +75,8 @@ services:
       DB_USER: ozmadb
       DB_PASSWORD: ozmadb
       DB_NAME: ozmadb
+      # Without this the next migration drops the automatic search indexes of main fields.
+      OZMADB__MAINFIELDSEARCHINDEXES: "true"
       OZMADB__JAVASCRIPT__HTTP__ENABLED: "true"
       OZMADB__JAVASCRIPT__HTTP__ALLOWEDHOSTS__0: "*"
       PRELOAD: /etc/ozmadb/preload/preload.json

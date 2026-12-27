@@ -1,13 +1,12 @@
 import { Module } from 'vuex'
 import FunDBAPI, { IViewExprResult } from '@ozma-io/ozmadb-js/client'
 
-import { IRef, mapMaybe, tryDicts, waitTimeout } from '@/utils'
+import { IRef, waitTimeout } from '@/utils'
 import { CancelledError } from '@/modules'
-import { Link, attrToLink, IAttrToLinkOpts } from '@/links'
+import type { Link, IAttrToLinkOpts } from '@/links'
 import { rawToUserString, UserString } from '@/state/translations'
-import { valueToPunnedText } from '@/user_views/combined'
-import { parseMenuBadge } from '@/user_views/menu'
-import type { IMenuLink } from '@/user_views/menu'
+import { convertNewMenu, convertOldMenu } from '@/user_views/menu'
+import type { IMenuLink, MenuValue } from '@/user_views/menu'
 
 // Brand-bar tabs (Phase 2 §5): one tab per main-menu category. Loaded once
 // from the same user view the menu screen renders (user.main) and cached
@@ -28,31 +27,26 @@ const linkOpts: IAttrToLinkOpts = {
   defaultTarget: 'root',
 }
 
-// Flatten a category's content into link entries (sub-categories are
-// flattened — the bar has a single dropdown level).
-const collectEntries = (content: unknown[]): IMenuLink[] => {
-  return content.flatMap((rawEntry) => {
-    if (typeof rawEntry !== 'object' || rawEntry === null) return []
-    const entry = rawEntry as Record<string, unknown>
-    const name = rawToUserString(entry.name)
-    if (name === null) return []
-    if ('content' in entry) {
-      return entry.content instanceof Array ? collectEntries(entry.content) : []
-    }
-    const link = attrToLink(entry, linkOpts)
-    if (link === null) return []
-    const icon = typeof entry.icon === 'string' ? entry.icon : undefined
-    return [{ name, link, icon, badge: parseMenuBadge(entry.badge) }]
-  })
-}
+// The bar has a single dropdown level, so sub-categories are flattened.
+const collectEntries = (content: MenuValue[]): IMenuLink[] =>
+  content.flatMap((entry) =>
+    'content' in entry ? collectEntries(entry.content) : [entry],
+  )
+
+const toTab = (entry: MenuValue): IBrandBarTab =>
+  'content' in entry
+    ? {
+        name: entry.name,
+        entries: collectEntries(entry.content),
+        directLink: null,
+      }
+    : { name: entry.name, entries: [], directLink: entry.link }
 
 // A wrapper level is a single entry with a blank name whose `content`
 // holds the real categories (the local user.main is shaped this way).
 const isBlankName = (name: UserString | null): boolean =>
   name === null || (typeof name === 'string' && name.trim() === '')
 
-// New-format menu: single json column, one menu object/array per row
-// (mirrors Menu.vue's buildNewMenu/convertNewMenuEntry).
 const parseNewMenu = (res: IViewExprResult): IBrandBarTab[] => {
   let rawEntries: unknown[] = res.result.rows.flatMap((row): unknown[] => {
     const rawMenu = row.values[0].value
@@ -75,66 +69,20 @@ const parseNewMenu = (res: IViewExprResult): IBrandBarTab[] => {
     rawEntries = only.content
   }
 
-  return mapMaybe((rawEntry: unknown): IBrandBarTab | undefined => {
-    if (typeof rawEntry !== 'object' || rawEntry === null) return undefined
-    const entry = rawEntry as Record<string, unknown>
-    const name = rawToUserString(entry.name)
-    if (name === null) return undefined
-    if ('content' in entry) {
-      if (!(entry.content instanceof Array)) return undefined
-      return { name, entries: collectEntries(entry.content), directLink: null }
-    }
-    const link = attrToLink(entry, linkOpts)
-    if (link === null) return undefined
-    return { name, entries: [], directLink: link }
-  }, rawEntries)
+  return convertNewMenu(rawEntries, linkOpts).map(toTab)
 }
 
-// Old-format menu: two columns (category, button), grouped by category text
-// (mirrors Menu.vue's buildOldMenu, including the link-attr precedence).
-const parseOldMenu = (res: IViewExprResult): IBrandBarTab[] => {
-  const categoryType = res.info.columns[0].valueType
-  const buttonType = res.info.columns[1].valueType
-  const viewAttrs = res.result.attributes
-  const buttonsColumnAttrs = res.result.columnAttributes[1]
-
-  const categories = new Map<string, IMenuLink[]>()
-  res.result.rows.forEach((row) => {
-    const categoryName = valueToPunnedText(categoryType, row.values[0])
-    let entries = categories.get(categoryName)
-    if (entries === undefined) {
-      entries = []
-      categories.set(categoryName, entries)
-    }
-
-    const buttonCell = row.values[1]
-    const buttonName = valueToPunnedText(buttonType, buttonCell)
-    const linkAttr = tryDicts<string, unknown>(
-      'link',
-      buttonCell.attributes,
-      buttonsColumnAttrs,
-      row.attributes,
-      viewAttrs,
-    )
-    const link = attrToLink(linkAttr, linkOpts)
-    if (link === null) return
-    const iconAttr = tryDicts<string, unknown>(
-      'icon',
-      buttonCell.attributes,
-      buttonsColumnAttrs,
-      row.attributes,
-      viewAttrs,
-    )
-    const icon = typeof iconAttr === 'string' ? iconAttr : undefined
-    entries.push({ name: buttonName, link, icon })
-  })
-
-  return Array.from(categories.entries()).map(([name, entries]) => ({
-    name,
-    entries,
-    directLink: null,
-  }))
-}
+const parseOldMenu = (res: IViewExprResult): IBrandBarTab[] =>
+  convertOldMenu(
+    res.result.rows,
+    {
+      categoryType: res.info.columns[0].valueType,
+      buttonType: res.info.columns[1].valueType,
+      attributes: res.result.attributes,
+      buttonAttributes: res.result.columnAttributes[1],
+    },
+    linkOpts,
+  ).map(toTab)
 
 export interface IMainMenuState {
   tabs: IBrandBarTab[] | null

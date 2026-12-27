@@ -11,7 +11,12 @@ import { namespace } from '@/state/decorators'
 import * as monaco from './monaco'
 
 import { CurrentSettings } from '@/state/settings'
-import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
+import {
+  darkEditorialTheme,
+  lightEditorialTheme,
+  resolveThemeStyle,
+} from '@/utils/glass2'
+import type { IThemeRef } from '@/utils_colors'
 
 const tokenRules = (
   keyword: string,
@@ -636,8 +641,9 @@ export class CodeEditor extends Vue {
   }
 
   private get currentThemeStyleName(): string {
-    const themeRef = this.currentThemeRef as { name?: string } | null
-    return themeRef?.name ?? document.documentElement.dataset.themeStyle ?? ''
+    return this.currentThemeRef === null
+      ? (document.documentElement.dataset.themeStyle ?? '')
+      : resolveThemeStyle(this.currentThemeRef as IThemeRef)
   }
 
   get options(): monaco.editor.IStandaloneEditorConstructionOptions {

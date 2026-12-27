@@ -107,11 +107,9 @@ export interface ISettingsState {
   displayMode: DisplayMode
 }
 
-let editorialWidthWrite: Promise<void> = Promise.resolve()
-let editorialWidthVersion = 0
-let editorialCardWidthWrite: Promise<void> = Promise.resolve()
-let editorialCardWidthVersion = 0
 const pendingSettingsWrites = new Map<string, Promise<void>>()
+// Identifies the newest `latestOnly` write of each key.
+const latestSettingsWrites = new Map<string, symbol>()
 
 const settingsModule: Module<ISettingsState, {}> = {
   namespaced: true,
@@ -159,44 +157,6 @@ const settingsModule: Module<ISettingsState, {}> = {
     },
   },
   actions: {
-    writeEditorialCardWidths: ({ state, commit, dispatch }, value: string) => {
-      const name = 'editorial_card_widths'
-      const version = ++editorialCardWidthVersion
-      commit(
-        'setSettings',
-        new CurrentSettings(
-          { ...state.current.settings, [name]: value },
-          state.current.themes,
-        ),
-      )
-      const pending = editorialCardWidthWrite
-        .catch(() => {})
-        .then(async () => {
-          if (version !== editorialCardWidthVersion) return
-          await dispatch('writeUserSettings', { name, value })
-        })
-      editorialCardWidthWrite = pending
-      return pending
-    },
-    writeEditorialRecordWidth: ({ state, commit, dispatch }, value: string) => {
-      const name = 'editorial_record_width'
-      const version = ++editorialWidthVersion
-      commit(
-        'setSettings',
-        new CurrentSettings(
-          { ...state.current.settings, [name]: value },
-          state.current.themes,
-        ),
-      )
-      const pending = editorialWidthWrite
-        .catch(() => {})
-        .then(async () => {
-          if (version !== editorialWidthVersion) return
-          await dispatch('writeUserSettings', { name, value })
-        })
-      editorialWidthWrite = pending
-      return pending
-    },
     setAuth: {
       root: true,
       handler: async ({ dispatch }) => {
@@ -224,7 +184,14 @@ const settingsModule: Module<ISettingsState, {}> = {
         name,
         value,
         serialize = false,
-      }: { name: string; value: string; serialize?: boolean },
+        latestOnly = false,
+      }: {
+        name: string
+        value: string
+        serialize?: boolean
+        // Queued like `serialize`, but skipped once a newer value is queued.
+        latestOnly?: boolean
+      },
     ) => {
       const values = { ...state.current.settings, [name]: value }
       const settings = new CurrentSettings(values, state.current.themes)
@@ -260,8 +227,13 @@ const settingsModule: Module<ISettingsState, {}> = {
         ],
       }
 
+      const key = JSON.stringify([userId, name])
+      const version = Symbol(key)
+      if (latestOnly) latestSettingsWrites.set(key, version)
+
       const write = async () => {
         if (state.userId !== userId) return
+        if (latestOnly && latestSettingsWrites.get(key) !== version) return
         const run = (transaction: ITransaction) =>
           dispatch(
             'callApi',
@@ -281,11 +253,10 @@ const settingsModule: Module<ISettingsState, {}> = {
         }
       }
 
-      if (!serialize) {
+      if (!serialize && !latestOnly) {
         await write()
         return
       }
-      const key = JSON.stringify([userId, name])
       const previous = pendingSettingsWrites.get(key)
       const pending = previous ? previous.catch(() => {}).then(write) : write()
       pendingSettingsWrites.set(key, pending)

@@ -8,7 +8,12 @@ import FunDBAPI, {
 } from '@ozma-io/ozmadb-js/client'
 import { store } from '@/main'
 import { mapMaybe, objectMap, safeJsonParse } from '@/utils'
-import { darkEditorialTheme, lightEditorialTheme } from '@/utils/glass2'
+import {
+  darkEditorialTheme,
+  declareThemeStyles,
+  lightEditorialTheme,
+  themeStyleFromData,
+} from '@/utils/glass2'
 import { cachedInSession } from '@/session_cache'
 
 const ThemeRef = z.object({
@@ -81,6 +86,8 @@ export type ThemeName = string
 export interface ITheme {
   localized: Record<string, string>
   colorVariants: Record<string, ColorVariant>
+  // The built-in stylesheet this theme declares, see `resolveThemeStyle`.
+  style?: string
 }
 
 export type ThemesMap = Record<SchemaName, Record<ThemeName, ITheme>>
@@ -216,6 +223,13 @@ const loadColorThemeHeaders = async (): Promise<
   const localizedNameColumnIndex = res.info.columns.findIndex(
     (column) => column.name === 'localized_name',
   )
+  // Absent on instances whose view predates these columns.
+  const familyColumnIndex = res.info.columns.findIndex(
+    (column) => column.name === 'family',
+  )
+  const darkColumnIndex = res.info.columns.findIndex(
+    (column) => column.name === 'dark',
+  )
 
   const themes: Record<
     SchemaName,
@@ -236,6 +250,10 @@ const loadColorThemeHeaders = async (): Promise<
         string
       >,
       colorVariants: {},
+      style: themeStyleFromData(
+        row.values[familyColumnIndex]?.value,
+        row.values[darkColumnIndex]?.value,
+      ),
     }
     schema[name] = { id, theme }
   })
@@ -311,6 +329,8 @@ interface ISnapshotVariant {
 interface ISnapshotTheme {
   name: string
   localizedName: unknown
+  // `family` and `dark`, when the theme has them.
+  layout: Record<string, unknown>
   variants: ISnapshotVariant[]
 }
 
@@ -340,9 +360,11 @@ const variantColumns = [
 
 export const snapshotColorThemes = async (): Promise<IColorThemesSnapshot> => {
   try {
+    const columns = 'SELECT id, name, localized_name'
+    // Databases without the layout columns reject the first query.
     const themesRes = await anonView(
-      'SELECT id, name, localized_name FROM funapp.color_themes',
-    )
+      `${columns}, family, dark FROM funapp.color_themes`,
+    ).catch(() => anonView(`${columns} FROM funapp.color_themes`))
     const variantsRes = await anonView(
       `SELECT theme_id, ${variantColumns.join(', ')} FROM funapp.color_variants`,
     )
@@ -365,11 +387,19 @@ export const snapshotColorThemes = async (): Promise<IColorThemesSnapshot> => {
     const tId = colIndex(themesRes, 'id')
     const tName = colIndex(themesRes, 'name')
     const tLocalized = colIndex(themesRes, 'localized_name')
+    const layoutColumns = ['family', 'dark']
+      .map((name) => [name, colIndex(themesRes, name)] as const)
+      .filter(([, index]) => index !== -1)
     const themes = themesRes.result.rows.map((row): ISnapshotTheme => {
       const id = row.values[tId].value as RowId
       return {
         name: row.values[tName].value as string,
         localizedName: row.values[tLocalized].value,
+        layout: Object.fromEntries(
+          layoutColumns
+            .map(([name, index]) => [name, row.values[index].value] as const)
+            .filter(([, value]) => value !== null),
+        ),
         variants: variantsByTheme.get(id) ?? [],
       }
     })
@@ -440,6 +470,7 @@ export const reinjectMissingColorThemes = async (
                     schema_id: schemaId,
                     name: theme.name,
                     localized_name: theme.localizedName,
+                    ...theme.layout,
                   },
                 },
               ],
@@ -588,8 +619,13 @@ const withEditorialThemes = (themes: ThemesMap): ThemesMap => {
 /* `funapp.color_variants` alone is ~800 rows and half a megabyte of JSON, refetched on
    every cold load. Themes change about never, so serve them from the session cache;
    `reload` drops it when someone actually edits one. */
-export const loadThemes = async (): Promise<ThemesMap> =>
-  withEditorialThemes(await cachedInSession('themes', loadThemesUncached))
+export const loadThemes = async (): Promise<ThemesMap> => {
+  const themes = withEditorialThemes(
+    await cachedInSession('themes', loadThemesUncached),
+  )
+  declareThemeStyles(themes)
+  return themes
+}
 
 const colorVariantPropToCssVariableEntry = (
   variantKey: VariantKey,
@@ -784,36 +820,3 @@ export type ColorVariantCssVariables = Record<
   ColorVariantCssVariableName,
   string
 >
-
-// `option_variant` attributes often nest one CASE inside another (a theme check
-// wrapping the value check), so the first END does not close the outer CASE.
-// Walk case/end tokens by depth and return the whole balanced expression.
-export const extractOptionVariantCase = (
-  attributesText: string,
-): string | null => {
-  const start = attributesText.match(/option_variant\s*=\s*(?=case\b)/i)
-  if (start?.index === undefined) {
-    return null
-  }
-
-  const exprStart = start.index + start[0].length
-  const tokens = /\b(case|end)\b/gi
-  tokens.lastIndex = exprStart
-  let depth = 0
-  let token = tokens.exec(attributesText)
-  while (token !== null) {
-    if (token[1].toLowerCase() === 'case') {
-      depth += 1
-    } else {
-      depth -= 1
-      if (depth === 0) {
-        return attributesText
-          .slice(exprStart, token.index + token[0].length)
-          .trim()
-      }
-    }
-    token = tokens.exec(attributesText)
-  }
-
-  return null
-}

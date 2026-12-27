@@ -241,6 +241,7 @@
 <script lang="ts">
 import type { RouteLocationNormalizedLoaded as Route } from 'vue-router'
 import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
+import { clearCellAlphaCache } from '@/components/views/table/cell_alpha'
 import { confirm, hideToast, toast } from '@/components/ui/overlays/services'
 import { eventBus } from '@/eventBus'
 import { namespace } from '@/state/decorators'
@@ -310,8 +311,8 @@ const errors = namespace('errors')
       next: any,
     ) {
       try {
-        await this.submitChanges({ errorOnIncomplete: true })
-        next()
+        const saved = await this.submitChanges({ errorOnIncomplete: true })
+        next(saved.cancelled ? false : undefined)
       } catch (_) {
         next(false)
       }
@@ -323,8 +324,8 @@ const errors = namespace('errors')
       next: any,
     ) {
       try {
-        await this.submitChanges({ errorOnIncomplete: true })
-        next()
+        const saved = await this.submitChanges({ errorOnIncomplete: true })
+        next(saved.cancelled ? false : undefined)
       } catch (_) {
         next(false)
       }
@@ -489,7 +490,7 @@ export class TopLevelUserView extends Vue {
   }
 
   private onKeydown(event: KeyboardEvent) {
-    // 83 is code for `s`/`ы` key.
+    // 83 is the `s` key, whatever the keyboard layout.
     if (
       (event.ctrlKey || event.metaKey) &&
       (event.key === 's' || event.keyCode === 83)
@@ -667,6 +668,8 @@ export class TopLevelUserView extends Vue {
           errorOnIncomplete: true,
         })
         results.push(...ret.results)
+        // Declined: don't ask again for the next scope.
+        if (ret.cancelled) break
       }
       return results
     }
@@ -738,6 +741,7 @@ export class TopLevelUserView extends Vue {
   private onFinalStyleChanged() {
     if (this.styleNode) {
       this.styleNode.innerHTML = this.finalStyle
+      clearCellAlphaCache()
     }
   }
 
@@ -802,7 +806,7 @@ export default toNative(TopLevelUserView)
   display: flex;
   position: relative;
   flex-direction: column;
-  z-index: 0; /* вся страница, кроме низа */
+  z-index: 0; /* the whole page except the bottom */
   height: inherit;
   overflow: hidden;
 }

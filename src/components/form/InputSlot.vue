@@ -111,7 +111,7 @@
               'cell-local-variant',
               {
                 'has-cell-variant': hasCellVariant,
-                // Фон и рамку берём от обычной ячейки, inline-вариант задал только текст.
+                // Background and border stay those of a plain cell, the inline variant only sets the text.
                 'cell-variant has-cell-foreground':
                   !hasCellVariant && variantVariables !== null,
                 required: required,
@@ -198,7 +198,7 @@ export class InputSlot extends Vue {
   @Prop({ type: Object }) colorVariantAttribute!: ColorVariantAttribute
   @Prop({ type: String, default: 'left' }) textAlign!: string
   // FIXME:
-  // Хм, странно, что у нас теперь модал управляется из InputSlotа - это прямо неправильно.
+  // The modal being driven from InputSlot is not right.
   // https://bitbucket.org/myprocessx/funwithflags/pull-requests/1097
   @Prop({ type: Boolean, default: false }) modal!: boolean
   @Prop({ type: Boolean, default: false }) modalOnly!: boolean

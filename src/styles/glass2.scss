@@ -788,9 +788,9 @@ html[data-theme-style='dark-glass-editorial'] {
     background: transparent !important;
   }
 
-  /* Как у ячеек таблиц: если вью задала вариант (cell_variant / cell_color),
-     красим сам колодец, иначе подсветку не видно. 'light' – маркер read-only,
-     его оставляем нейтральным. */
+  /* As in table cells: a variant set by the view (cell_variant / cell_color)
+     paints the well itself, or the highlight is invisible. `light` marks
+     read-only fields and stays neutral. */
   .input-slot.has-cell-variant:not(.light-variant) {
     .select-container,
     .ui-input-group:not(.select-container),
@@ -801,7 +801,7 @@ html[data-theme-style='dark-glass-editorial'] {
     }
   }
 
-  /* Вариант только с цветом текста (без фона): фон колодца остаётся от темы. */
+  /* A text-colour-only variant keeps the well background of the theme. */
   .input-slot.has-cell-foreground {
     .select-container,
     .ui-input-group:not(.select-container),
@@ -1230,9 +1230,9 @@ html[data-theme-style='dark-glass-editorial'] {
     font-size: 13.5px;
   }
 
-  /* Фон ячеек в стеклянных темах гасится, чтобы строки-пилюли выглядели ровно.
-     Но если вью задала вариант палитры (cell_variant / cell_color), подсветка —
-     единственный способ выделить запись, поэтому такие ячейки красим. */
+  /* Glass themes hide cell backgrounds so that pill rows look even. A palette
+     variant set by the view (cell_variant / cell_color) is the only way to mark
+     a record, so such cells are still painted. */
   .custom-table tbody tr td:not(.has-cell-variant) {
     --backgroundColor: transparent;
     --cell-backgroundColor: transparent;

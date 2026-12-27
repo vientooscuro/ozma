@@ -32,7 +32,6 @@ import mainMenuModule from '@/state/main_menu'
 
 import '@/styles/tailwind.css'
 import '@/styles/style.scss'
-import { apiUrl } from '@/api'
 
 export const store = createStore({
   // Big performance hog on dev!
@@ -82,10 +81,8 @@ const getThemeHeaderValue = (): string => {
     // Ignore malformed localStorage value.
   }
 
-  // Тема из настроек инстанса приезжает уже после первых запросов, и в
-  // localStorage её нет, пока пользователь не выбрал тему руками. Её слепок
-  // лежит в кэше стилей — берём тему оттуда, иначе первый запрос уходит с
-  // 'default' и current_theme() в user view врёт.
+  // The instance's default theme arrives after the first requests, so take the
+  // one cached with the styles, or current_theme() in user views would be wrong.
   try {
     const rawCache = localStorage.getItem('themeStylesCache')
     if (rawCache !== null) {
@@ -101,52 +98,9 @@ const getThemeHeaderValue = (): string => {
   return 'default'
 }
 
-const installThemeHeaderFetchInterceptor = () => {
-  const originalFetch = window.fetch.bind(window)
-  const apiBase = new URL(apiUrl, window.location.origin)
-
-  const shouldInjectThemeHeader = (input: RequestInfo): boolean => {
-    const url = new URL(
-      typeof input === 'string' || input instanceof URL
-        ? String(input)
-        : input.url,
-      window.location.origin,
-    )
-
-    return (
-      url.origin === apiBase.origin &&
-      (url.pathname === apiBase.pathname ||
-        url.pathname.startsWith(`${apiBase.pathname}/`))
-    )
-  }
-
-  window.fetch = (
-    input: RequestInfo | URL,
-    init?: RequestInit,
-  ): Promise<Response> => {
-    if (!shouldInjectThemeHeader(input as RequestInfo)) {
-      return originalFetch(input, init)
-    }
-
-    const headers = new Headers(
-      input instanceof Request ? input.headers : undefined,
-    )
-    if (init?.headers !== undefined) {
-      const initHeaders = new Headers(init.headers)
-      initHeaders.forEach((value, key) => {
-        headers.set(key, value)
-      })
-    }
-
-    if (!headers.has('X-OzmaDB-Theme')) {
-      headers.set('X-OzmaDB-Theme', getThemeHeaderValue())
-    }
-
-    return originalFetch(input, { ...init, headers })
-  }
-}
-
-installThemeHeaderFetchInterceptor()
+;(store.state as any).auth.api.extraHeaders = () => ({
+  'X-OzmaDB-Theme': getThemeHeaderValue(),
+})
 
 const CHUNK_RELOAD_KEY = 'ozma:chunk-reload-once'
 let hasAttemptedChunkReload = false
