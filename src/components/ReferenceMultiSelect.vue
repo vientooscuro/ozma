@@ -164,14 +164,15 @@ import type { EntriesRef } from '@/state/entries'
 import type { ScopeName } from '@/state/staging_changes'
 import QRCodeScannerModal from '@/components/qrcode/QRCodeScannerModal.vue'
 import type { ColorVariantAttribute } from '@/utils_colors'
-import {
-  colorVariantFromAttribute,
-  extractOptionVariantCase,
-} from '@/utils_colors'
+import { colorVariantFromAttribute } from '@/utils_colors'
 import {
   getEntityFieldAttributes,
   getFieldAttributes,
 } from '@/field_attributes'
+import {
+  extractOptionVariantCase,
+  parseOptionVariantRules,
+} from '@/option_variant_case'
 import { dedupedInPage } from '@/session_cache'
 import type { IConvertedBoundMapping } from '@/user_views/combined'
 import { UserString, isOptionalUserString } from '@/state/translations'
@@ -292,86 +293,21 @@ export class ReferenceMultiSelect extends BaseEntriesView {
   }
 
   private parseCaseOptionVariants(attributesText: string): void {
-    this.fallbackVariantById = {}
-    this.fallbackVariantByPunExact = {}
-    this.fallbackVariantByPunContains = []
-    this.fallbackVariantDefault = undefined
-
-    const caseBody = extractOptionVariantCase(attributesText)
-    if (caseBody === null) {
-      const staticMatch = attributesText.match(
-        /option_variant\s*=\s*'([^']+)'/im,
-      )
-      if (staticMatch) {
-        this.fallbackVariantDefault = staticMatch[1]
-      }
-      return
-    }
-
-    const inMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?\bIN\s*\(([^)]*)\)\s*THEN\s*'([^']+)'/gim,
+    const rules = parseOptionVariantRules(attributesText)
+    this.fallbackVariantById = rules.byId
+    this.fallbackVariantByPunExact = Object.fromEntries(
+      Object.entries(rules.equals).map(([value, variant]) => [
+        value.toLowerCase(),
+        variant,
+      ]),
     )
-    for (const match of inMatches) {
-      const idsRaw = match[1]
-      const variant = match[2]
-      const ids = idsRaw
-        .split(',')
-        .map((part) => Number.parseInt(part.trim(), 10))
-        .filter((id) => Number.isFinite(id))
-      for (const id of ids) {
-        this.fallbackVariantById[id] = variant
-      }
-    }
-
-    const equalsMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?=\s*(-?\d+)\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of equalsMatches) {
-      const id = Number.parseInt(match[1], 10)
-      if (Number.isFinite(id)) {
-        this.fallbackVariantById[id] = match[2]
-      }
-    }
-
-    const equalsStringMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?=\s*'([^']+)'\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of equalsStringMatches) {
-      const value = match[1].toLowerCase()
-      this.fallbackVariantByPunExact[value] = match[2]
-    }
-
-    const elseMatch = caseBody.match(/ELSE\s*'([^']+)'/im)
-    if (elseMatch) {
-      this.fallbackVariantDefault = elseMatch[1]
-    }
-    if (this.fallbackVariantDefault === undefined) {
-      const isNotNullMatch = caseBody.match(
-        /WHEN[\s\S]*?\bIS\s+NOT\s+NULL\s*THEN\s*'([^']+)'/im,
-      )
-      if (isNotNullMatch) {
-        this.fallbackVariantDefault = isNotNullMatch[1]
-      }
-    }
-
-    const whenThenMatches = caseBody.matchAll(
-      /WHEN\s*([\s\S]*?)\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of whenThenMatches) {
-      const condition = match[1]
-      const variant = match[2]
-      const needles = Array.from(condition.matchAll(/like\s*'%([^%']+)%'/gim))
-        .map((m) => m[1].toLowerCase())
-        .filter((s) => s.length > 0)
-
-      if (needles.length > 0) {
-        this.fallbackVariantByPunContains.push({ variant, needles })
-      }
-    }
+    this.fallbackVariantByPunContains = rules.contains
+    this.fallbackVariantDefault =
+      rules.constant ?? rules.elseVariant ?? rules.notNullVariant
   }
 
   private async loadFallbackOptionVariantMapping() {
-    if (!this.referencingField) {
+    if (!this.referencingField || this.optionVariantMapping) {
       this.fallbackVariantById = {}
       this.fallbackVariantDefault = undefined
       return
@@ -398,14 +334,8 @@ export class ReferenceMultiSelect extends BaseEntriesView {
       return caseExpression
     }
 
-    const simpleStringMatch = attributesText.match(
-      /option_variant\s*=\s*'([^']+)'/im,
-    )
-    if (simpleStringMatch) {
-      return `'${simpleStringMatch[1]}'`
-    }
-
-    return null
+    const constant = parseOptionVariantRules(attributesText).constant
+    return constant === undefined ? null : `'${constant}'`
   }
 
   private async loadEntityVariantCandidates(): Promise<
@@ -454,7 +384,8 @@ export class ReferenceMultiSelect extends BaseEntriesView {
   }
 
   private async loadEntityFallbackOptionVariants() {
-    const ids = this.getCurrentOptionIds()
+    // A bound mapping from the server already colours every option.
+    const ids = this.optionVariantMapping ? [] : this.getCurrentOptionIds()
     if (ids.length === 0) {
       this.entityFallbackVariantById = {}
       this.entityVariantIdsKey = null

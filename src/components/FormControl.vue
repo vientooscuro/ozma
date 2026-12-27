@@ -394,6 +394,7 @@ import { namespace } from '@/state/decorators'
 
 import { eventBus } from '@/eventBus'
 import { getFieldAttributes } from '@/field_attributes'
+import { parseOptionVariantRules } from '@/option_variant_case'
 import { valueFromRaw, valueIsNull, valueToText } from '@/values'
 import { IQuery, attrToQuerySelf, attrObjectToQuery } from '@/state/query'
 import { ISelectOption } from '@/components/multiselect/MultiSelect.vue'
@@ -403,7 +404,6 @@ import { AutoSaveLockHolder } from '@/state/auto_save_lock'
 import {
   colorVariantFromAttribute,
   colorVariantFromCellColor,
-  extractOptionVariantCase,
 } from '@/utils_colors'
 import type { ColorVariantAttribute, IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
@@ -769,49 +769,13 @@ export class FormControl extends Vue {
   }
 
   private parseEnumOptionVariants(attributesText: string): void {
-    this.enumFallbackVariantByValue = {}
-    this.enumFallbackVariantDefault = undefined
-
-    const caseBody = extractOptionVariantCase(attributesText)
-    if (caseBody === null) {
-      const staticMatch = attributesText.match(
-        /option_variant\s*=\s*'([^']+)'/im,
-      )
-      if (staticMatch) {
-        this.enumFallbackVariantDefault = staticMatch[1]
-      }
-      return
-    }
-
-    const equalsMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?=\s*'([^']+)'\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of equalsMatches) {
-      this.enumFallbackVariantByValue[match[1]] = match[2]
-    }
-
-    const inMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?\bIN\s*\(([^)]*)\)\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of inMatches) {
-      const valuesRaw = match[1]
-      const variant = match[2]
-      const values = Array.from(valuesRaw.matchAll(/'([^']+)'/g)).map(
-        (m) => m[1],
-      )
-      for (const value of values) {
-        this.enumFallbackVariantByValue[value] = variant
-      }
-    }
-
-    const elseMatch = caseBody.match(/ELSE\s*'([^']+)'/im)
-    if (elseMatch) {
-      this.enumFallbackVariantDefault = elseMatch[1]
-    }
+    const rules = parseOptionVariantRules(attributesText)
+    this.enumFallbackVariantByValue = { ...rules.equals, ...rules.listed }
+    this.enumFallbackVariantDefault = rules.constant ?? rules.elseVariant
   }
 
   private async loadEnumFallbackOptionVariants() {
-    if (!this.fieldRef) {
+    if (!this.fieldRef || this.attributeMappings['option_variant']) {
       this.enumFallbackVariantByValue = {}
       this.enumFallbackVariantDefault = undefined
       return
