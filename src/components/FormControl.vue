@@ -1190,7 +1190,7 @@ export class FormControl extends Vue {
                 name: 'array_select',
                 optionsView,
                 entity: this.fieldType.subtype.entity,
-                // Ссылка на каждый элемент – как у одиночной ссылки: стрелка у чипа.
+                // Each item links like a single reference does: the arrow on its chip.
                 linkAttr: linkAttribute((name) => this.attributes[name]),
               }
             }
@@ -1732,11 +1732,11 @@ export default toNative(FormControl)
   @media screen and (max-device-width: 480px) {
     .nested-menu {
       position: sticky;
-      z-index: 0; /* чтобы при нажатии на "действия" в подтаблице остальные аналогичные кнопки других подтаблиц были ниже темного блока */
+      z-index: 0; /* keeps other sub-tables' action buttons below the dimmed background */
     }
 
     .nested-menu:hover {
-      z-index: 1200; /* меню действий для подтаблиц поверх темного фона */
+      z-index: 1200; /* sub-table action menus go above the dimmed background */
     }
 
     .form-control-panel_checkbox {

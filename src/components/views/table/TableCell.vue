@@ -427,7 +427,7 @@ export class TableCell extends Vue {
     return this.uv.info.columns[this.columnIndex].valueType
   }
 
-  // Массив ссылок: сервер присылает только id, названия подгружает ArrayReferenceText.
+  // Reference array: the server sends only ids, ArrayReferenceText loads the names.
   get arrayReference() {
     const fieldType = this.value.info?.field?.fieldType
     if (fieldType?.type !== 'array' || fieldType.subtype.type !== 'reference')

@@ -131,7 +131,7 @@ export class ButtonsPanel extends Vue {
     return this.animationsEnabled ? 'inline-submenu' : 'inline-submenu-none'
   }
 
-  /* Nested menu entries (Тема, Язык…) open their submenu on hover in the
+  /* Nested menu entries (Theme, Language…) open their submenu on hover in the
      new glass themes; top-level toolbar groups stay click-only. */
   private get hoverEnabled(): boolean {
     return (

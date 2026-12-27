@@ -403,7 +403,7 @@ input.with-clear-content-button {
 
 .ui-list-item--action:hover,
 .ui-list-item--action:focus {
-  // TEMP: убрали фон-подсветку у пунктов меню (обе темы) для проверки
+  // TEMP: the menu item background highlight is removed (both themes) to try it out
   background-color: transparent !important;
 }
 
@@ -1134,8 +1134,8 @@ html[data-theme-style='light-glass'] .vm--overlay {
   --glass-fixed-bg: #ebece8;
 }
 
-/* Гасим фон только у ячеек без явного варианта палитры: подсветка строки
-   (cell_variant / cell_color) иначе теряется в стеклянной теме. */
+/* Only cells without an explicit palette variant lose their background, or the
+   row highlight (cell_variant / cell_color) is lost in the glass theme. */
 #app[data-theme-style='light-glass']
   .custom-table
   tbody

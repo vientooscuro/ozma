@@ -1,5 +1,5 @@
-// Попап с данными и выбором из ответа действия (`return { popup: {...} }`).
-// Без зависимостей от приложения: ссылки разбирает переданная функция.
+// A popup with data and choices returned by an action (`return { popup: {...} }`).
+// No app dependencies: links are parsed by the function passed in.
 
 export interface IPopupField {
   label: string

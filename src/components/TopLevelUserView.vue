@@ -490,7 +490,7 @@ export class TopLevelUserView extends Vue {
   }
 
   private onKeydown(event: KeyboardEvent) {
-    // 83 is code for `s`/`ы` key.
+    // 83 is the `s` key, whatever the keyboard layout.
     if (
       (event.ctrlKey || event.metaKey) &&
       (event.key === 's' || event.keyCode === 83)
@@ -806,7 +806,7 @@ export default toNative(TopLevelUserView)
   display: flex;
   position: relative;
   flex-direction: column;
-  z-index: 0; /* вся страница, кроме низа */
+  z-index: 0; /* the whole page except the bottom */
   height: inherit;
   overflow: hidden;
 }
