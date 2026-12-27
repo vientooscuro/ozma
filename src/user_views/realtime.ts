@@ -47,7 +47,8 @@ function schedule(id: string, view: Subscription, wait = 250) {
     } finally {
       view.timer = undefined
       // A successful fetch installs a new snapshot. Keep pending changes while editing.
-      if (views.get(id) === view) schedule(id, view, Math.min(15000, wait * 2))
+      if (views.get(id) === view)
+        schedule(id, view, Math.min(15000, Math.max(500, wait * 2)))
     }
   }
   view.timer = window.setTimeout(() => void run(), wait)
