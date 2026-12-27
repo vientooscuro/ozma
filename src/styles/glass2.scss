@@ -2077,7 +2077,7 @@ html[data-theme-style='dark-glass-editorial'] {
     background: transparent;
     /* Overridable by the `header_padding_top` / `header_padding_bottom`
        settings (see App.vue), which are unset by default. */
-    padding: var(--HeaderPaddingTop, 14px) 20px var(--HeaderPaddingBottom, 4px);
+    padding: var(--HeaderPaddingTop, 10px) 20px var(--HeaderPaddingBottom, 4px);
     width: 100%;
   }
 
@@ -2126,7 +2126,7 @@ html[data-theme-style='dark-glass-editorial'] {
     color: var(--text-primary);
     font-weight: 700;
     /* Overridable by the `header_title_font_size` setting. */
-    font-size: var(--HeaderTitleFontSize, 24px);
+    font-size: var(--HeaderTitleFontSize, 20px);
     letter-spacing: -0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;

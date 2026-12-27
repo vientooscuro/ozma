@@ -1201,15 +1201,10 @@ export default toNative(HeaderPanel)
   }
 
   /* Root header spacing is tunable through the `header_padding_top` and
-     `header_padding_bottom` settings; unset ones keep the values above. */
+     `header_padding_bottom` settings. */
   &.is-root {
-    padding-top: var(--HeaderPaddingTop, 0.65rem);
-    padding-bottom: var(--HeaderPaddingBottom, 0.5rem);
-
-    &.compact {
-      padding-top: var(--HeaderPaddingTop, 0.5rem);
-      padding-bottom: var(--HeaderPaddingBottom, 0.5rem);
-    }
+    padding-top: var(--HeaderPaddingTop, 10px);
+    padding-bottom: var(--HeaderPaddingBottom, 4px);
   }
 }
 .first-row {
@@ -1351,7 +1346,7 @@ export default toNative(HeaderPanel)
   /* Same deal as the paddings above: `header_title_font_size` overrides the
      root title size only, nested and modal headers keep their own scale. */
   .header-panel.is-root & {
-    font-size: var(--HeaderTitleFontSize, 1.25rem);
+    font-size: var(--HeaderTitleFontSize, 20px);
   }
 
   .header-panel:not(.is-root) & {

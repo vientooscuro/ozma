@@ -2872,7 +2872,7 @@ export class UserViewTable extends BaseUserView<
     if (this.editorialTheme) return 44
 
     // FIXME It's  already calculated in App.vue but I don' want to pass it here.
-    const defaultSize = 16
+    const defaultSize = 14
     const normalSize = this.settings.getEntry('font_size', Number, defaultSize)
     const mobileSize = this.settings.getEntry('font_size_mobile', Number, 14)
     const fontSize =
