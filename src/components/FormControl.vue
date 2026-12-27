@@ -412,7 +412,7 @@ import { attrToButtons } from '@/components/buttons/buttons'
 import FormInputPlaceholder from '@/components/FormInputPlaceholder.vue'
 import type { MarkdownEditType } from '@/components/editors/MarkdownEditor.vue'
 import { IReferenceSelectAction } from '@/components/ReferenceMultiSelect.vue'
-import { attrToLinkRef, EntityRef } from '@/links'
+import { attrToLinkRef, EntityRef, linkAttribute } from '@/links'
 import { IIframeRef } from '@/api'
 import { ITime } from '@/components/Calendar.vue'
 import type { ConvertedBoundAttributesMap } from '@/user_views/combined'
@@ -1191,7 +1191,7 @@ export class FormControl extends Vue {
                 optionsView,
                 entity: this.fieldType.subtype.entity,
                 // Ссылка на каждый элемент – как у одиночной ссылки: стрелка у чипа.
-                linkAttr: this.attributes['link'],
+                linkAttr: linkAttribute((name) => this.attributes[name]),
               }
             }
             case 'enum': {
@@ -1232,7 +1232,7 @@ export class FormControl extends Vue {
             optionsView,
             selectViews: [],
           }
-          refEntry.linkAttr = this.attributes['link']
+          refEntry.linkAttr = linkAttribute((name) => this.attributes[name])
           refEntry.style = this.controlStyle()
 
           const selectView = attrToQuerySelf(

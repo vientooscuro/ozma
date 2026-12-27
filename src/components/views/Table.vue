@@ -906,6 +906,7 @@ import TableCellEdit from '@/components/views/table/TableCellEdit.vue'
 import {
   Link,
   attrToLinkSelf,
+  linkAttribute,
   linkHandler,
   type ILinkHandlerParams,
 } from '@/links'
@@ -2495,7 +2496,7 @@ export class UserViewTable extends BaseUserView<
         })
         if (!text || !isSingleLineCellText(text)) continue
         const decorations =
-          getCellAttr('link') ||
+          linkAttribute(getCellAttr) ||
           getCellAttr('option_variant') ||
           getCellAttr('status_dot') ||
           getCellAttr('status_tone')

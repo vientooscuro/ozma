@@ -292,6 +292,11 @@ export const attrToPopupLink = (
   return popup === null ? null : { type: 'popup', popup }
 }
 
+// `view_reference` is an alias of the `link` attribute of a value or column.
+// Older servers send both, newer ones don't copy it into `link`.
+export const linkAttribute = (get: (name: string) => unknown): unknown =>
+  get('link') ?? get('view_reference')
+
 export const attrToLink = (
   linkedAttr: unknown,
   opts?: IAttrToLinkOpts,

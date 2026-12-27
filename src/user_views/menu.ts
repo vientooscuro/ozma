@@ -1,6 +1,11 @@
 import type { IExecutedValue, ValueType } from '@ozma-io/ozmadb-js/client'
 
-import { attrToLink, type IAttrToLinkOpts, type Link } from '@/links'
+import {
+  attrToLink,
+  linkAttribute,
+  type IAttrToLinkOpts,
+  type Link,
+} from '@/links'
 import { rawToUserString, type UserString } from '@/state/translations'
 import { valueToPunnedText, type ICombinedValue } from '@/user_views/combined'
 import { mapMaybe, tryDicts } from '@/utils'
@@ -119,7 +124,7 @@ export const convertOldMenu = (
         row.attributes,
         view.attributes,
       )
-    const link = attrToLink(attr('link'), opts)
+    const link = attrToLink(linkAttribute(attr), opts)
     if (link === null) continue
     const icon = attr('icon')
     content.push({

@@ -294,7 +294,7 @@ import {
   type IThemeRef,
 } from '@/utils_colors'
 import { currentValue } from '@/user_views/combined'
-import { attrToLinkRef, type IQueryLink } from '@/links'
+import { attrToLinkRef, linkAttribute, type IQueryLink } from '@/links'
 import { formatValue, formatValueToHtml } from '@/user_views/format'
 import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
 import { editorialSignedAmount } from './editorial_cell_options'
@@ -752,7 +752,7 @@ export class TableCell extends Vue {
   }
 
   get link() {
-    const rawLink = this.getCellAttr('link')
+    const rawLink = linkAttribute((name) => this.getCellAttr(name))
     if (!rawLink) {
       return null
     }

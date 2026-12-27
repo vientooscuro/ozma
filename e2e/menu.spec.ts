@@ -57,3 +57,38 @@ test('both menu formats convert to the same tree', async ({ page }) => {
     await harness.close()
   }
 })
+
+test('view_reference stands in for link', async ({ page }) => {
+  const harness = await startHarness()
+  try {
+    await page.goto(harness.url('menu.html'))
+    await page.waitForFunction(() => 'harnessReady' in window)
+    const names = await page.evaluate(() => {
+      const { convertOldMenu } = (window as any).menu
+      const string = { type: 'string' }
+      const target = (name: string) => ({ ref: { schema: 'crm', name } })
+      const cell = (attributes: unknown) => ({
+        values: [{ value: 'Sales' }, { value: 'Open', attributes }],
+      })
+      const [category] = convertOldMenu(
+        [
+          cell({ view_reference: target('newer') }),
+          cell({ link: target('wins'), view_reference: target('ignored') }),
+        ],
+        {
+          categoryType: string,
+          buttonType: string,
+          attributes: {},
+          buttonAttributes: {},
+        },
+        { homeSchema: 'user', defaultTarget: 'root' },
+      )
+      return category.content.map(
+        (entry: any) => entry.link.query.args.source.ref.name,
+      )
+    })
+    expect(names).toEqual(['newer', 'wins'])
+  } finally {
+    await harness.close()
+  }
+})
