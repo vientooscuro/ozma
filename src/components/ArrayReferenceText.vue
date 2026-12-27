@@ -17,8 +17,8 @@ import BaseEntriesView from '@/components/BaseEntriesView'
 import type { EntriesRef } from '@/state/entries'
 import type { IQuery } from '@/state/query'
 
-// Сервер не отдаёт названия для массива ссылок, поэтому в ячейке таблицы подгружаем их сами,
-// тем же способом, что и выпадающий список.
+// The server sends no names for reference arrays, so table cells load them the
+// same way the dropdown does.
 @Component
 class ArrayReferenceText extends BaseEntriesView {
   @Prop({ type: Array, required: true }) ids!: number[]

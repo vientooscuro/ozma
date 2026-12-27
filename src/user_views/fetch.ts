@@ -10,7 +10,6 @@ import FunDBAPI, {
 
 import { Store } from 'vuex'
 
-import type { RealtimeSnapshot } from './realtime'
 import { developmentMode } from '@/api'
 import { IUserViewArguments, ICombinedUserViewDataParams } from './combined'
 
@@ -44,8 +43,7 @@ export const fetchUserViewData = async (
         // Always recompile user views if development mode is enabled.
         let reqOpts: IInfoRequestOpts = {}
         if (developmentMode) {
-          // Hack `chunk` to pass undocumented call argument.
-          reqOpts = { ...reqOpts, forceRecompile: true } as any
+          reqOpts = { ...reqOpts, forceRecompile: true }
         }
         const res: IViewInfoResult = await store.dispatch(
           'callApi',
@@ -57,7 +55,7 @@ export const fetchUserViewData = async (
         )
         return {
           args,
-          realtime: (res as { realtime?: RealtimeSnapshot }).realtime,
+          realtime: res.realtime,
           info: res.info,
           attributes: res.constAttributes,
           columnAttributes: res.constColumnAttributes,
@@ -81,10 +79,10 @@ export const fetchUserViewData = async (
           ...reqOpts,
           deferRequestLinesNumber: true,
           realtimeRows,
-        } as any
+        }
         // Always recompile user views if development mode is enabled.
         if (developmentMode) {
-          reqOpts = { ...reqOpts, forceRecompile: true } as any
+          reqOpts = { ...reqOpts, forceRecompile: true }
         }
         const res: IViewExprResult = await store.dispatch(
           'callApi',
@@ -99,7 +97,7 @@ export const fetchUserViewData = async (
           realLimit === undefined || res.result.rows.length <= realLimit
         return {
           args,
-          realtime: (res as { realtime?: RealtimeSnapshot }).realtime,
+          realtime: res.realtime,
           info: res.info,
           realtimeLimit: opts.chunk?.limit,
           attributes: res.result.attributes,
@@ -107,7 +105,7 @@ export const fetchUserViewData = async (
           argumentAttributes: res.result.argumentAttributes,
           rows: complete ? res.result.rows : res.result.rows,
           complete,
-          deferredRequestLinesNumber: (res as any).deferredRequestLinesNumber,
+          deferredRequestLinesNumber: res.deferredRequestLinesNumber,
         }
       }
     } else if (args.source.type === 'anonymous') {
@@ -123,13 +121,13 @@ export const fetchUserViewData = async (
               api.getAnonymousUserView(source.query, args.args ?? undefined, {
                 ...opts,
                 realtimeRows,
-              } as IEntriesRequestOpts),
+              }),
           },
           { root: true },
         )
         return {
           args,
-          realtime: (res as { realtime?: RealtimeSnapshot }).realtime,
+          realtime: res.realtime,
           info: res.info,
           realtimeLimit: opts.chunk?.limit,
           attributes: res.result.attributes,

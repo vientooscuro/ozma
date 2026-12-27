@@ -87,18 +87,27 @@ export const dedupedInPage = <T>(
   key: string,
   load: () => Promise<T>,
 ): Promise<T> => {
+  const now = Date.now()
   const hit = memo.get(key)
-  if (hit !== undefined && Date.now() - hit.at < pageMemoTtl) {
+  if (hit !== undefined && now - hit.at < pageMemoTtl) {
     return hit.request as Promise<T>
+  }
+  memo.delete(key)
+  // Entries are kept in insertion order, so the expired ones all come first.
+  for (const [oldKey, { at }] of memo) {
+    if (now - at < pageMemoTtl) break
+    memo.delete(oldKey)
   }
   const request: Promise<T> = load().catch((e) => {
     // Don't memoize a failure: the next render should be free to retry.
     if (memo.get(key)?.request === request) memo.delete(key)
     throw e
   })
-  memo.set(key, { at: Date.now(), request })
+  memo.set(key, { at: now, request })
   return request
 }
+
+export const pageMemoSize = (): number => memo.size
 
 /* Row data may be outdated after a save. */
 export const clearPageMemo = (): void => {

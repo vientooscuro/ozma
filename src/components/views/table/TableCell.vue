@@ -268,7 +268,8 @@ import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
-import { getNumberFormatter } from '@/utils'
+import { formatLocaleNumber } from '@/utils'
+import { cachedCellAlpha } from './cell_alpha'
 import { isEditorialStudio } from '@/utils/glass2'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
@@ -293,7 +294,7 @@ import {
   type IThemeRef,
 } from '@/utils_colors'
 import { currentValue } from '@/user_views/combined'
-import { attrToLinkRef, type IQueryLink } from '@/links'
+import { attrToLinkRef, linkAttribute, type IQueryLink } from '@/links'
 import { formatValue, formatValueToHtml } from '@/user_views/format'
 import { isSingleLineCellText, tableCellAttr } from './cell_attributes'
 import { editorialSignedAmount } from './editorial_cell_options'
@@ -348,11 +349,6 @@ const outgoingPayments = new Set([
 
 const normalizeSemanticValue = (value: unknown) =>
   typeof value === 'string' ? value.trim().toLowerCase() : ''
-
-const amountFormatter = new Intl.NumberFormat('ru-RU', {
-  maximumSignificantDigits: 21,
-  useGrouping: true,
-})
 
 const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
   if (variant.type === 'existing') {
@@ -431,7 +427,7 @@ export class TableCell extends Vue {
     return this.uv.info.columns[this.columnIndex].valueType
   }
 
-  // Массив ссылок: сервер присылает только id, названия подгружает ArrayReferenceText.
+  // Reference array: the server sends only ids, ArrayReferenceText loads the names.
   get arrayReference() {
     const fieldType = this.value.info?.field?.fieldType
     if (fieldType?.type !== 'array' || fieldType.subtype.type !== 'reference')
@@ -645,14 +641,20 @@ export class TableCell extends Vue {
     if (amount === 0) return '0'
     const sign = amount < 0 ? '−' : '+'
     const fractionDigits = this.getCellAttr('fraction_digits')
-    const formatter =
+    const grouped = formatLocaleNumber(
+      Math.abs(amount),
+      this.getCellAttr('number_format'),
+      this.$i18n.locale,
       typeof fractionDigits === 'number' &&
-      Number.isInteger(fractionDigits) &&
-      fractionDigits >= 0 &&
-      fractionDigits <= 20
-        ? getNumberFormatter('ru', fractionDigits)
-        : amountFormatter
-    const grouped = formatter.format(Math.abs(amount))
+        Number.isInteger(fractionDigits) &&
+        fractionDigits >= 0 &&
+        fractionDigits <= 20
+        ? {
+            minimumFractionDigits: fractionDigits,
+            maximumFractionDigits: fractionDigits,
+          }
+        : { maximumSignificantDigits: 21 },
+    )
     return `${sign}${grouped}`
   }
 
@@ -750,7 +752,7 @@ export class TableCell extends Vue {
   }
 
   get link() {
-    const rawLink = this.getCellAttr('link')
+    const rawLink = linkAttribute((name) => this.getCellAttr(name))
     if (!rawLink) {
       return null
     }
@@ -1035,16 +1037,18 @@ export class TableCell extends Vue {
     if (!cell) {
       return
     }
-    const computedStyle = getComputedStyle(cell)
-    const hasAlpha = [
-      computedStyle.backgroundColor,
-      computedStyle.getPropertyValue('--backgroundColor'),
-      computedStyle.getPropertyValue('--cell-backgroundColor'),
-    ]
-      .map(
-        (color) => this.resolveCssColor(color, computedStyle) ?? color.trim(),
-      )
-      .some((color) => this.hasAlphaChannel(color))
+    const hasAlpha = cachedCellAlpha(cell, () => {
+      const computedStyle = getComputedStyle(cell)
+      return [
+        computedStyle.backgroundColor,
+        computedStyle.getPropertyValue('--backgroundColor'),
+        computedStyle.getPropertyValue('--cell-backgroundColor'),
+      ]
+        .map(
+          (color) => this.resolveCssColor(color, computedStyle) ?? color.trim(),
+        )
+        .some((color) => this.hasAlphaChannel(color))
+    })
     if (hasAlpha !== this.cellHasAlphaColorByComputedStyle) {
       this.cellHasAlphaColorByComputedStyle = hasAlpha
     }

@@ -1,25 +1,13 @@
 <i18n>
     {
         "en": {
-            "auth_error": "Error during authentication: {msg}",
-            "save_confirm_default_title": "Confirm saving",
-            "save_confirm_default_message": "Save the changes?",
-            "save_confirm_default_ok": "Save",
-            "save_confirm_default_cancel": "Cancel"
+            "auth_error": "Error during authentication: {msg}"
         },
         "ru": {
-            "auth_error": "Ошибка аутентификации: {msg}",
-            "save_confirm_default_title": "Подтвердите сохранение",
-            "save_confirm_default_message": "Сохранить изменения?",
-            "save_confirm_default_ok": "Сохранить",
-            "save_confirm_default_cancel": "Отмена"
+            "auth_error": "Ошибка аутентификации: {msg}"
         },
         "es": {
-            "auth_error": "El error durante la autenticación: {msg}",
-            "save_confirm_default_title": "Confirmar el guardado",
-            "save_confirm_default_message": "¿Guardar los cambios?",
-            "save_confirm_default_ok": "Guardar",
-            "save_confirm_default_cancel": "Cancelar"
+            "auth_error": "El error durante la autenticación: {msg}"
         }
     }
 </i18n>
@@ -83,11 +71,7 @@ import { defineAsyncComponent } from 'vue'
 import { toNative, Component, Vue, Watch } from 'vue-facing-decorator'
 import { IViewExprResult } from '@ozma-io/ozmadb-js/client'
 import moment from 'moment'
-import {
-  confirm as requestConfirmation,
-  hideToast,
-  type DialogOptions,
-} from '@/components/ui/overlays/services'
+import { hideToast } from '@/components/ui/overlays/services'
 import { namespace, Action } from '@/state/decorators'
 import { AppOverlays } from '@/components/ui/overlays'
 
@@ -114,15 +98,15 @@ import {
   eventBus,
   type IShowHelpModalArgs,
   type ISelectionPanelArgs,
-  type IConfirmSaveArgs,
 } from '@/eventBus'
 import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import InviteUserModal from '@/components/InviteUserModal.vue'
 import { EntityRef } from '@/links'
 import { safeJsonParse } from '@/utils'
-import { isEditorialStudio } from '@/utils/glass2'
+import { isEditorialStudio, resolveThemeStyle } from '@/utils/glass2'
 import { equalEntityRef } from '@/values'
 import { IQuery, QueryKey } from '@/state/query'
+import { clearCellAlphaCache } from '@/components/views/table/cell_alpha'
 import { Language, type UserString } from '@/state/translations'
 import { setHeadMeta, setHeadLink } from '@/elements'
 
@@ -192,7 +176,6 @@ export class App extends Vue {
     eventBus.on('close-all-toasts', this.closeAllToasts)
     eventBus.on('show-selection-panel', this.showSelectionPanel)
     eventBus.on('hide-selection-panel', this.hideSelectionPanel)
-    eventBus.on('confirm-save', this.onConfirmSave)
     /* eslint-enable @typescript-eslint/unbound-method */
   }
 
@@ -208,7 +191,6 @@ export class App extends Vue {
     eventBus.off('close-all-toasts', this.closeAllToasts)
     eventBus.off('show-selection-panel', this.showSelectionPanel)
     eventBus.off('hide-selection-panel', this.hideSelectionPanel)
-    eventBus.off('confirm-save', this.onConfirmSave)
     /* eslint-enable @typescript-eslint/unbound-method */
 
     this.destroyWindow(this.uid)
@@ -243,54 +225,6 @@ export class App extends Vue {
 
   get authErrors() {
     return this.silentErrors ? [] : (this.rawErrors['auth'] ?? [])
-  }
-
-  // Shown before saving when edited fields carry `save_confirm`.
-  // Several such fields in one save produce one dialog with the messages listed.
-  private onConfirmSave(args: IConfirmSaveArgs) {
-    void this.confirmSave(args)
-  }
-
-  private async confirmSave(args: IConfirmSaveArgs) {
-    const ust = (s: UserString | undefined): string =>
-      s !== undefined ? this.$ustOrEmpty(s) : ''
-
-    const messages = args.confirms
-      .map((confirm) => ust(confirm.message) || ust(confirm.title))
-      .filter((message) => message !== '')
-    const message =
-      messages.length > 0
-        ? messages.join('\n')
-        : this.$t('save_confirm_default_message').toString()
-
-    const first = args.confirms[0]
-    const opts: DialogOptions = {
-      title:
-        ust(first?.title) || this.$t('save_confirm_default_title').toString(),
-      okTitle:
-        ust(first?.okTitle) || this.$t('save_confirm_default_ok').toString(),
-      cancelTitle:
-        ust(first?.cancelTitle) ||
-        this.$t('save_confirm_default_cancel').toString(),
-      centered: true,
-      frameClass: 'glass-confirm-modal',
-      shellClass: 'glass-confirm-dialog',
-      contentClass: 'glass-confirm-content',
-      bodyClass: 'glass-confirm-body',
-      footerClass: 'glass-confirm-footer',
-    }
-    if (first?.okVariant && first.okVariant.type === 'existing') {
-      opts.okVariant = first.okVariant.className
-    }
-    if (first?.cancelVariant && first.cancelVariant.type === 'existing') {
-      opts.cancelVariant = first.cancelVariant.className
-    }
-
-    try {
-      args.resolve((await requestConfirmation(message, opts)) === true)
-    } catch {
-      args.resolve(false)
-    }
   }
 
   private showDemoModal() {
@@ -390,7 +324,7 @@ export class App extends Vue {
   }
 
   get themeStyleName(): string {
-    return this.currentThemeRef?.name ?? 'default'
+    return resolveThemeStyle(this.currentThemeRef)
   }
 
   get studioAppearance(): boolean {
@@ -404,6 +338,7 @@ export class App extends Vue {
 
   @Watch('themeStyleName', { immediate: true })
   private syncThemeStyleName(themeStyleName: string) {
+    clearCellAlphaCache()
     document.documentElement.setAttribute('data-theme-style', themeStyleName)
     document.body?.setAttribute('data-theme-style', themeStyleName)
     const themeColors: Record<string, string> = {
@@ -424,6 +359,7 @@ export class App extends Vue {
 
   @Watch('styleSettings', { immediate: true, deep: true })
   private syncGlobalStyleSettings(styleSettings: Record<string, unknown>) {
+    clearCellAlphaCache()
     const applyVars = (element: HTMLElement | null) => {
       if (!element) return
       // Optional settings disappear from the map when unset, so drop the

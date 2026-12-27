@@ -3,6 +3,7 @@ import { useStore } from 'vuex'
 
 import TabbedModal from './TabbedModal.vue'
 import { modalPortals } from './ModalPortal'
+import type { ISubmitResult } from '@/state/staging_changes'
 
 export default defineComponent({
   name: 'ModalPortalTarget',
@@ -21,11 +22,12 @@ export default defineComponent({
       closing = true
       const tabs = modalTabs.value.slice().reverse()
       try {
-        await store.dispatch(
+        const saved: ISubmitResult = await store.dispatch(
           'staging/submitIfNeeded',
           { errorOnIncomplete: true },
           { root: true },
         )
+        if (saved.cancelled) return
         const remaining = new Set(modalTabs.value.map((tab) => tab.key))
         tabs.forEach((tab) => {
           if (remaining.has(tab.key)) tab.close()

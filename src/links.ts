@@ -1,12 +1,11 @@
 import { IActionRef } from '@ozma-io/ozmadb-js/client'
 import { z } from 'zod'
-import { attrToConfirm, IButtonConfirm } from '@/components/buttons/buttons'
 import {
-  confirm as requestConfirmation,
-  hideToast,
-  openPopup,
-  toast,
-} from '@/components/ui/overlays/services'
+  attrToConfirm,
+  confirmButton,
+  IButtonConfirm,
+} from '@/components/buttons/buttons'
+import { hideToast, openPopup, toast } from '@/components/ui/overlays/services'
 import { attrToPopup, IPopup } from '@/popup'
 import { eventBus } from '@/eventBus'
 
@@ -24,6 +23,7 @@ import {
 } from '@/state/query'
 import { isSafeHref, randomId, waitTimeout, parseResponseJson } from '@/utils'
 import { saveAndRunAction } from '@/state/actions'
+import type { ISubmitResult } from '@/state/staging_changes'
 import { router, i18n } from '@/modules'
 import { IValueInfo } from '@/user_views/combined'
 import { documentGeneratorUrl, IDocumentRef, instanceName } from '@/api'
@@ -292,6 +292,11 @@ export const attrToPopupLink = (
   return popup === null ? null : { type: 'popup', popup }
 }
 
+// `view_reference` is an alias of the `link` attribute of a value or column.
+// Older servers send both, newer ones don't copy it into `link`.
+export const linkAttribute = (get: (name: string) => unknown): unknown =>
+  get('link') ?? get('view_reference')
+
 export const attrToLink = (
   linkedAttr: unknown,
   opts?: IAttrToLinkOpts,
@@ -508,6 +513,8 @@ export const linkHandler = (
     handler = async () => {
       await beforeGoto()
       const ret = await saveAndRunAction(app.$store, action, args)
+      // The user declined a save confirmation.
+      if (ret === undefined) return
       const retLink = attrToLink(ret.result, {
         defaultTarget: 'root',
         defaultToastTitle: i18n.t('exception_in_action'),
@@ -531,7 +538,10 @@ export const linkHandler = (
         })
       }
       await beforeGoto()
-      await app.$store.dispatch('staging/submit', { errorOnIncomplete: true })
+      const saved: ISubmitResult = await app.$store.dispatch('staging/submit', {
+        errorOnIncomplete: true,
+      })
+      if (saved.cancelled) return
       const token = app.$store.state.auth.current.token
       const escapedFilename = encodeURIComponent(filename)
       const url = new URL(
@@ -605,32 +615,12 @@ export const linkHandler = (
   } else if (link.type === 'question') {
     const { question, yes, no } = link
     handler = async () => {
-      const title =
-        app.$ustOrEmpty(question.title ?? '') || i18n.t('question_title')
-      const variantClass = (variant: IButtonConfirm['okVariant']) =>
-        variant?.type === 'existing' ? variant.className : undefined
-      const okVariant = variantClass(question.okVariant)
-      const cancelVariant = variantClass(question.cancelVariant)
-      const answer = await requestConfirmation(
-        app.$ustOrEmpty(question.message ?? '') || title,
-        {
-          title,
-          okTitle:
-            app.$ustOrEmpty(question.okTitle ?? '') || i18n.t('question_yes'),
-          cancelTitle:
-            app.$ustOrEmpty(question.cancelTitle ?? '') ||
-            i18n.t('question_no'),
-          ...(okVariant ? { okVariant } : {}),
-          ...(cancelVariant ? { cancelVariant } : {}),
-          centered: true,
-          frameClass: 'glass-confirm-modal',
-          shellClass: 'glass-confirm-dialog',
-          contentClass: 'glass-confirm-content',
-          bodyClass: 'glass-confirm-body',
-          footerClass: 'glass-confirm-footer',
-        },
-      )
-      const next = answer === true ? yes : no
+      const answer = await confirmButton(question, (s) => app.$ustOrEmpty(s), {
+        title: i18n.t('question_title'),
+        okTitle: i18n.t('question_yes'),
+        cancelTitle: i18n.t('question_no'),
+      })
+      const next = answer ? yes : no
       if (next !== null) {
         await linkHandler(next, params).handler()
       }

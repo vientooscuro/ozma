@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { attrToPopup } from '../src/popup.ts'
 
-// Ссылкой считаем любой объект с полем action, остальное – не ссылка.
+// Any object with an `action` field counts as a link.
 const parseLink = (raw) =>
   raw && typeof raw === 'object' && 'action' in raw
     ? { type: 'action', ...raw }

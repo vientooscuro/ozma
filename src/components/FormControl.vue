@@ -394,6 +394,7 @@ import { namespace } from '@/state/decorators'
 
 import { eventBus } from '@/eventBus'
 import { getFieldAttributes } from '@/field_attributes'
+import { parseOptionVariantRules } from '@/option_variant_case'
 import { valueFromRaw, valueIsNull, valueToText } from '@/values'
 import { IQuery, attrToQuerySelf, attrObjectToQuery } from '@/state/query'
 import { ISelectOption } from '@/components/multiselect/MultiSelect.vue'
@@ -403,7 +404,6 @@ import { AutoSaveLockHolder } from '@/state/auto_save_lock'
 import {
   colorVariantFromAttribute,
   colorVariantFromCellColor,
-  extractOptionVariantCase,
 } from '@/utils_colors'
 import type { ColorVariantAttribute, IThemeRef } from '@/utils_colors'
 import { isEditorialTheme } from '@/utils/glass2'
@@ -412,7 +412,7 @@ import { attrToButtons } from '@/components/buttons/buttons'
 import FormInputPlaceholder from '@/components/FormInputPlaceholder.vue'
 import type { MarkdownEditType } from '@/components/editors/MarkdownEditor.vue'
 import { IReferenceSelectAction } from '@/components/ReferenceMultiSelect.vue'
-import { attrToLinkRef, EntityRef } from '@/links'
+import { attrToLinkRef, EntityRef, linkAttribute } from '@/links'
 import { IIframeRef } from '@/api'
 import { ITime } from '@/components/Calendar.vue'
 import type { ConvertedBoundAttributesMap } from '@/user_views/combined'
@@ -769,49 +769,13 @@ export class FormControl extends Vue {
   }
 
   private parseEnumOptionVariants(attributesText: string): void {
-    this.enumFallbackVariantByValue = {}
-    this.enumFallbackVariantDefault = undefined
-
-    const caseBody = extractOptionVariantCase(attributesText)
-    if (caseBody === null) {
-      const staticMatch = attributesText.match(
-        /option_variant\s*=\s*'([^']+)'/im,
-      )
-      if (staticMatch) {
-        this.enumFallbackVariantDefault = staticMatch[1]
-      }
-      return
-    }
-
-    const equalsMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?=\s*'([^']+)'\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of equalsMatches) {
-      this.enumFallbackVariantByValue[match[1]] = match[2]
-    }
-
-    const inMatches = caseBody.matchAll(
-      /WHEN[\s\S]*?\bIN\s*\(([^)]*)\)\s*THEN\s*'([^']+)'/gim,
-    )
-    for (const match of inMatches) {
-      const valuesRaw = match[1]
-      const variant = match[2]
-      const values = Array.from(valuesRaw.matchAll(/'([^']+)'/g)).map(
-        (m) => m[1],
-      )
-      for (const value of values) {
-        this.enumFallbackVariantByValue[value] = variant
-      }
-    }
-
-    const elseMatch = caseBody.match(/ELSE\s*'([^']+)'/im)
-    if (elseMatch) {
-      this.enumFallbackVariantDefault = elseMatch[1]
-    }
+    const rules = parseOptionVariantRules(attributesText)
+    this.enumFallbackVariantByValue = { ...rules.equals, ...rules.listed }
+    this.enumFallbackVariantDefault = rules.constant ?? rules.elseVariant
   }
 
   private async loadEnumFallbackOptionVariants() {
-    if (!this.fieldRef) {
+    if (!this.fieldRef || this.attributeMappings['option_variant']) {
       this.enumFallbackVariantByValue = {}
       this.enumFallbackVariantDefault = undefined
       return
@@ -1226,8 +1190,8 @@ export class FormControl extends Vue {
                 name: 'array_select',
                 optionsView,
                 entity: this.fieldType.subtype.entity,
-                // Ссылка на каждый элемент – как у одиночной ссылки: стрелка у чипа.
-                linkAttr: this.attributes['link'],
+                // Each item links like a single reference does: the arrow on its chip.
+                linkAttr: linkAttribute((name) => this.attributes[name]),
               }
             }
             case 'enum': {
@@ -1268,7 +1232,7 @@ export class FormControl extends Vue {
             optionsView,
             selectViews: [],
           }
-          refEntry.linkAttr = this.attributes['link']
+          refEntry.linkAttr = linkAttribute((name) => this.attributes[name])
           refEntry.style = this.controlStyle()
 
           const selectView = attrToQuerySelf(
@@ -1768,11 +1732,11 @@ export default toNative(FormControl)
   @media screen and (max-device-width: 480px) {
     .nested-menu {
       position: sticky;
-      z-index: 0; /* чтобы при нажатии на "действия" в подтаблице остальные аналогичные кнопки других подтаблиц были ниже темного блока */
+      z-index: 0; /* keeps other sub-tables' action buttons below the dimmed background */
     }
 
     .nested-menu:hover {
-      z-index: 1200; /* меню действий для подтаблиц поверх темного фона */
+      z-index: 1200; /* sub-table action menus go above the dimmed background */
     }
 
     .form-control-panel_checkbox {

@@ -22,7 +22,7 @@ export const saveAndRunAction = async (
   { dispatch, state }: Store<any>,
   ref: IActionRef,
   args: Record<string, unknown>,
-): Promise<IActionResult> => {
+): Promise<IActionResult | undefined> => {
   const settings = state.settings.current as CurrentSettings
   const auth = state.auth.current as CurrentAuth | INoAuth | null
 
@@ -87,6 +87,8 @@ export const saveAndRunAction = async (
       },
       { root: true },
     )
+    // The user declined a save confirmation: nothing ran, nothing to reload.
+    if (submitRet.cancelled) return undefined
     // `submit` runs the reload for us if there were any unsubmitted changes.
     needsReload = submitRet.results.length === 0
   } catch (e) {
