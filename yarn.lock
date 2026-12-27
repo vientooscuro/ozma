@@ -825,8 +825,8 @@ __metadata:
 
 "@ozma-io/ozmadb-js@patch:@ozma-io/ozmadb-js@npm%3A0.0.9#~/.yarn/patches/@ozma-io-ozmadb-js-npm-0.0.9-109c7a16f6.patch":
   version: 0.0.9
-  resolution: "@ozma-io/ozmadb-js@patch:@ozma-io/ozmadb-js@npm%3A0.0.9#~/.yarn/patches/@ozma-io-ozmadb-js-npm-0.0.9-109c7a16f6.patch::version=0.0.9&hash=19aeee"
-  checksum: 10c0/b569de9e899ad11907d3f6520bc311c4baaa1ac8c1358addd4a738a4d17a091ab6c896d822c764ee43e2f601c0b92dc393f8725a0eab31b572e964d2ddcaf9ba
+  resolution: "@ozma-io/ozmadb-js@patch:@ozma-io/ozmadb-js@npm%3A0.0.9#~/.yarn/patches/@ozma-io-ozmadb-js-npm-0.0.9-109c7a16f6.patch::version=0.0.9&hash=1b3781"
+  checksum: 10c0/cf3de6429a2c48be591d66f8f793a82deb940127e999ee6942c644c7b56ea53a934e29850152f7ae6c167145da2f2eda94de42a70702ae370615e38feae38fd7
   languageName: node
   linkType: hard
 

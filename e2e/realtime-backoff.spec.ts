@@ -9,7 +9,6 @@ test('a failing realtime refresh backs off instead of spinning', async ({
     await page.goto(harness.url('realtime-backoff.html'))
     await page.waitForFunction(() => 'harnessReady' in window)
     const attempts = await page.evaluate(async () => {
-      window.fetch = async () => new Response('{"ticket":"t"}')
       // A server that answers the subscription with a fallback frame.
       class Socket {
         static OPEN = 1
@@ -30,8 +29,8 @@ test('a failing realtime refresh backs off instead of spinning', async ({
 
       let count = 0
       const store = {
-        state: { auth: { api: { token: null } } },
-        dispatch: async () => ({ ticket: 't' }),
+        dispatch: async (_: string, { func }: any) =>
+          func({ getRealtimeTicket: async () => ({ ticket: 't' }) }),
       }
       const data = {
         realtime: { cursor: 'cursor', schema: 1, topics: {} },

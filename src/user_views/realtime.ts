@@ -1,3 +1,5 @@
+import type FunDBAPI from '@ozma-io/ozmadb-js/client'
+import type { IRealtimeSnapshot } from '@ozma-io/ozmadb-js/types'
 import type { Store } from 'vuex'
 import type { ICombinedUserViewDataParams } from './combined'
 import { applyRowUpdate, type RowUpdate } from './realtime_rows'
@@ -6,11 +8,7 @@ import { apiUrl } from '@/api'
 import { clearFieldAttributesCache } from '@/field_attributes'
 import { clearSessionCache } from '@/session_cache'
 
-export interface RealtimeSnapshot {
-  cursor?: string
-  schema: number
-  topics: Record<string, number>
-}
+export type RealtimeSnapshot = IRealtimeSnapshot
 
 interface Subscription {
   snapshot: RealtimeSnapshot
@@ -140,14 +138,14 @@ async function connect(store: Store<any>) {
   if (socket || connecting || retry !== undefined || !views.size) return
   connecting = true
   try {
-    const token = store.state.auth.api.token
-    const response = await fetch(`${apiUrl}/views/realtime-ticket`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      signal: AbortSignal.timeout(15000),
-    })
-    if (!response.ok) throw new Error(String(response.status))
-    const { ticket } = await response.json()
+    const { ticket } = await store.dispatch(
+      'callApi',
+      {
+        func: (api: FunDBAPI) =>
+          api.getRealtimeTicket({ signal: AbortSignal.timeout(15000) }),
+      },
+      { root: true },
+    )
     if (!views.size) return
     const url = new URL(`${apiUrl}/views/realtime`, location.href)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
