@@ -15,11 +15,7 @@
             "unsaved_changes": "Unsaved changes",
             "saving_changes": "Saving changes",
             "save_failed": "Changes could not be saved",
-            "resize_form_error": "Could not save the form width",
-            "student_passport_no": "Series and number",
-            "student_bonus": "Accumulated 5% bonus",
-            "student_last_tg_touch": "Last Telegram contact",
-            "student_archive": "Archive – fields no longer shown"
+            "resize_form_error": "Could not save the form width"
         },
         "ru": {
             "item_not_found": "Запись не найдена",
@@ -36,11 +32,7 @@
             "unsaved_changes": "Есть несохранённые изменения",
             "saving_changes": "Сохранение изменений",
             "save_failed": "Не удалось сохранить изменения",
-            "resize_form_error": "Не удалось сохранить ширину формы",
-            "student_passport_no": "Серия и номер",
-            "student_bonus": "Накопленный бонус 5 %",
-            "student_last_tg_touch": "Последнее касание в тг",
-            "student_archive": "Архив – поля, которые больше не видим"
+            "resize_form_error": "Не удалось сохранить ширину формы"
         },
         "es": {
             "item_not_found": "El registro no está encontrado",
@@ -57,11 +49,7 @@
             "unsaved_changes": "Cambios sin guardar",
             "saving_changes": "Guardando cambios",
             "save_failed": "No se pudieron guardar los cambios",
-            "resize_form_error": "No se pudo guardar el ancho del formulario",
-            "student_passport_no": "Serie y número",
-            "student_bonus": "Bono acumulado del 5 %",
-            "student_last_tg_touch": "Último contacto por Telegram",
-            "student_archive": "Archivo – campos que ya no se muestran"
+            "resize_form_error": "No se pudo guardar el ancho del formulario"
         }
     }
 </i18n>
