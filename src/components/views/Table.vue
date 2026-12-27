@@ -882,6 +882,7 @@ import {
   ClipboardParseValue,
   debounceTillAnimationFrame,
   safeJsonParse,
+  formatLocaleNumber,
 } from '@/utils'
 import { valueFromRaw, valueIsNull } from '@/values'
 import { apiUrl, instanceName } from '@/api'
@@ -3608,18 +3609,25 @@ export class UserViewTable extends BaseUserView<
     return { count, sum }
   }
 
-  private formatFooterNumber(value: number): string {
-    return Number(value.toFixed(6)).toLocaleString()
+  private formatFooterNumber(value: number, columnIndex: number): string {
+    return formatLocaleNumber(
+      value,
+      this.getColumnAttr(columnIndex, 'number_format'),
+      this.$i18n.locale,
+      { maximumFractionDigits: 6 },
+    )
   }
 
-  private formatSelectedCellsGroupedSum(value: number): string {
-    return new Intl.NumberFormat('en-US', {
-      useGrouping: true,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-      .format(value)
-      .replaceAll(',', ' ')
+  private formatSelectedCellsGroupedSum(
+    value: number,
+    columnIndex: number,
+  ): string {
+    return formatLocaleNumber(
+      value,
+      this.getColumnAttr(columnIndex, 'number_format'),
+      this.$i18n.locale,
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    )
   }
 
   private normalizeSelectionSum(value: number): number {
@@ -3661,7 +3669,8 @@ export class UserViewTable extends BaseUserView<
     if (this.selectedCells.length === 0) return null
 
     let sum = 0
-    let hasNumericCells = false
+    // The first summed column decides the number format.
+    let sumColumn: number | undefined
     for (const ref of this.selectedCells) {
       if (!this.isSummableColumn(ref.column)) continue
       const cell = this.uv.getValueByRef(ref)
@@ -3676,16 +3685,17 @@ export class UserViewTable extends BaseUserView<
             : Number.NaN
 
       if (Number.isFinite(parsed)) {
-        hasNumericCells = true
+        sumColumn ??= ref.column
         sum += parsed
       }
     }
 
-    if (!hasNumericCells) return null
+    if (sumColumn === undefined) return null
 
     const normalizedSum = this.normalizeSelectionSum(sum)
     return `${this.$t('selected_cells_sum')}: ${this.formatSelectedCellsGroupedSum(
       normalizedSum,
+      sumColumn,
     )} (${normalizedSum.toString()})`
   }
 
@@ -3717,7 +3727,9 @@ export class UserViewTable extends BaseUserView<
         parts.push(`${this.$t('count')}: ${count}`)
       }
       if (opts.sum) {
-        parts.push(`${this.$t('sum')}: ${this.formatFooterNumber(sum)}`)
+        parts.push(
+          `${this.$t('sum')}: ${this.formatFooterNumber(sum, columnIndex)}`,
+        )
       }
       result[columnIndex] = parts.join(' | ')
     }

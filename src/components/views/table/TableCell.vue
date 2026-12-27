@@ -268,7 +268,7 @@ import { ValueType } from '@ozma-io/ozmadb-js/client'
 import { parseToHsla, parseToRgba } from 'color2k'
 
 import { valueIsNull } from '@/values'
-import { getNumberFormatter } from '@/utils'
+import { formatLocaleNumber } from '@/utils'
 import { isEditorialStudio } from '@/utils/glass2'
 import Checkbox from '@/components/checkbox/Checkbox.vue'
 import { attrToButtons, Button } from '@/components/buttons/buttons'
@@ -348,11 +348,6 @@ const outgoingPayments = new Set([
 
 const normalizeSemanticValue = (value: unknown) =>
   typeof value === 'string' ? value.trim().toLowerCase() : ''
-
-const amountFormatter = new Intl.NumberFormat('ru-RU', {
-  maximumSignificantDigits: 21,
-  useGrouping: true,
-})
 
 const toneFromVariant = (variant: ColorVariantAttribute): StatusTone | null => {
   if (variant.type === 'existing') {
@@ -645,14 +640,20 @@ export class TableCell extends Vue {
     if (amount === 0) return '0'
     const sign = amount < 0 ? '−' : '+'
     const fractionDigits = this.getCellAttr('fraction_digits')
-    const formatter =
+    const grouped = formatLocaleNumber(
+      Math.abs(amount),
+      this.getCellAttr('number_format'),
+      this.$i18n.locale,
       typeof fractionDigits === 'number' &&
-      Number.isInteger(fractionDigits) &&
-      fractionDigits >= 0 &&
-      fractionDigits <= 20
-        ? getNumberFormatter('ru', fractionDigits)
-        : amountFormatter
-    const grouped = formatter.format(Math.abs(amount))
+        Number.isInteger(fractionDigits) &&
+        fractionDigits >= 0 &&
+        fractionDigits <= 20
+        ? {
+            minimumFractionDigits: fractionDigits,
+            maximumFractionDigits: fractionDigits,
+          }
+        : { maximumSignificantDigits: 21 },
+    )
     return `${sign}${grouped}`
   }
 

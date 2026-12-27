@@ -1067,6 +1067,30 @@ export const getNumberFormatter = R.memoizeWith(
   },
 )
 
+const getLocaleFormatter = R.memoizeWith(
+  (locale: string | undefined, options: Intl.NumberFormatOptions) =>
+    `${locale}:${JSON.stringify(options)}`,
+  (locale: string | undefined, options: Intl.NumberFormatOptions) =>
+    new Intl.NumberFormat(locale, options),
+)
+
+// A valid `number_format` wins (`auto` is the browser locale), otherwise the UI language.
+export const formatLocaleNumber = (
+  value: number,
+  numberFormat: unknown,
+  uiLocale: string,
+  options: Intl.NumberFormatOptions,
+): string => {
+  const format =
+    typeof numberFormat === 'string' ? numberFormat.toLowerCase() : ''
+  const locale = !isValidNumberFormat(format)
+    ? uiLocale
+    : format === 'auto'
+      ? undefined
+      : format
+  return getLocaleFormatter(locale, options).format(value)
+}
+
 export const csvCell = (str: string): string => {
   return `"${str.replace(/"/g, `""`)}"`
 }
