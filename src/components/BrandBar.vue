@@ -131,6 +131,7 @@ import {
   isEditorialTheme,
   isEditorialStudio,
   lightEditorialTheme,
+  resolveThemeStyle,
 } from '@/utils/glass2'
 import { defaultVariantAttribute } from '@/utils_colors'
 import type { IThemeRef } from '@/utils_colors'
@@ -228,22 +229,32 @@ export class BrandBar extends Vue {
   get siblingThemeRef(): IThemeRef | null {
     const current = this.currentThemeRef
     if (current === null) return null
-    const targetName = siblingThemeNames[current.name] ?? 'dark-glass'
+    const target = siblingThemeNames[resolveThemeStyle(current)] ?? 'dark-glass'
     const themes = this.currentSettings.themes
-    if (themes[current.schema]?.[targetName] !== undefined) {
-      return { ...current, name: targetName }
+    if (themes[current.schema]?.[target] !== undefined) {
+      return { ...current, name: target }
     }
-    const fallback = Object.entries(themes).find(
-      ([, schemaThemes]) => targetName in schemaThemes,
+    const refs = [
+      current.schema,
+      ...Object.keys(themes).filter((schema) => schema !== current.schema),
+    ].flatMap((schema) =>
+      Object.keys(themes[schema] ?? {}).map((name) => ({
+        ...current,
+        schema,
+        name,
+      })),
     )
-    return fallback
-      ? { ...current, schema: fallback[0], name: targetName }
-      : null
+    // By name first, then any theme declaring the wanted style.
+    return (
+      refs.find((ref) => ref.name === target) ??
+      refs.find((ref) => resolveThemeStyle(ref) === target) ??
+      null
+    )
   }
 
   get themeToggleIcon(): string {
-    const name = this.currentThemeRef?.name
-    return name === 'dark-glass' || name === darkEditorialTheme
+    const style = resolveThemeStyle(this.currentThemeRef)
+    return style === 'dark-glass' || style === darkEditorialTheme
       ? 'light_mode'
       : 'dark_mode'
   }

@@ -88,7 +88,9 @@
           "columnFields": {
             "schema_id": { "type": "reference(\"public\".\"schemas\")" },
             "name": { "type": "string" },
-            "localized_name": { "type": "json", "defaultValue": "{}" }
+            "localized_name": { "type": "json", "defaultValue": "{}" },
+            "family": { "type": "string", "isNullable": true },
+            "dark": { "type": "bool", "isNullable": true }
           },
           "computedFields": {
             "full_name": { "expression": "schema_id=>__main || '.' || name" }

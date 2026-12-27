@@ -103,7 +103,7 @@ import ButtonsPanel from '@/components/panels/ButtonsPanel.vue'
 import InviteUserModal from '@/components/InviteUserModal.vue'
 import { EntityRef } from '@/links'
 import { safeJsonParse } from '@/utils'
-import { isEditorialStudio } from '@/utils/glass2'
+import { isEditorialStudio, resolveThemeStyle } from '@/utils/glass2'
 import { equalEntityRef } from '@/values'
 import { IQuery, QueryKey } from '@/state/query'
 import { clearCellAlphaCache } from '@/components/views/table/cell_alpha'
@@ -324,7 +324,7 @@ export class App extends Vue {
   }
 
   get themeStyleName(): string {
-    return this.currentThemeRef?.name ?? 'default'
+    return resolveThemeStyle(this.currentThemeRef)
   }
 
   get studioAppearance(): boolean {
