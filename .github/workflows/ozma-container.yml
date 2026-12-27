@@ -3,9 +3,9 @@ name: Build and scan Ozma container
 on:
   workflow_call:
     inputs:
-      registry:
-        type: string
-        default: ''
+      publish:
+        type: boolean
+        default: false
       allow_vulnerabilities:
         type: boolean
         default: false
@@ -25,8 +25,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Download the checked frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: ozma
+          path: ./dist
+
       - name: Extract Docker Hub metadata
-        if: inputs.registry == 'dockerhub'
         id: meta
         uses: docker/metadata-action@v5
         with:
@@ -40,6 +45,7 @@ jobs:
         with:
           context: .
           file: ./docker/Dockerfile.ozma
+          target: prebuilt
           pull: true
           load: true
           tags: ozma:scan
@@ -69,13 +75,13 @@ jobs:
           esac
 
       - name: Setup Node.js for dependency audit
-        if: inputs.registry != ''
+        if: inputs.publish
         uses: actions/setup-node@v4
         with:
           node-version: 24.x
 
       - name: Audit Yarn production dependencies
-        if: inputs.registry != ''
+        if: inputs.publish
         id: audit
         shell: bash
         run: |
@@ -129,7 +135,7 @@ jobs:
           fi
 
       - name: Log in to GitHub Container Registry
-        if: inputs.registry == 'ghcr'
+        if: inputs.publish && github.ref == 'refs/heads/master'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -137,31 +143,29 @@ jobs:
           password: ${{ github.token }}
 
       - name: Log in to Docker Hub
-        if: inputs.registry == 'dockerhub'
+        if: inputs.publish && github.repository == 'ozma-io/ozma'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.dockerhub_username }}
           password: ${{ secrets.dockerhub_password }}
 
       - name: Publish the scanned image
-        if: inputs.registry != ''
+        if: inputs.publish
         shell: bash
         env:
           IMAGE_ID: ${{ steps.image.outputs.id }}
           GHCR_TAG: ghcr.io/${{ github.repository_owner }}/ozma:master
           DOCKERHUB_TAGS: ${{ steps.meta.outputs.tags }}
-          REGISTRY: ${{ inputs.registry }}
         run: |
-          case "$REGISTRY" in
-            ghcr) tags="$GHCR_TAG" ;;
-            dockerhub) tags="$DOCKERHUB_TAGS" ;;
-            *) echo "::error::Unknown registry"; exit 1 ;;
-          esac
-          if [ -z "$tags" ]; then
-            echo "::error::No tags selected for publication"
-            exit 1
+          tags=()
+          if [ "$GITHUB_REPOSITORY" = ozma-io/ozma ]; then
+            mapfile -t tags <<< "$DOCKERHUB_TAGS"
           fi
-          while IFS= read -r tag; do
+          if [ "$GITHUB_REF" = refs/heads/master ]; then
+            # Image names must be lowercase, unlike owner names.
+            tags+=("${GHCR_TAG,,}")
+          fi
+          for tag in "${tags[@]}"; do
             docker tag "$IMAGE_ID" "$tag"
             docker push "$tag"
-          done <<< "$tags"
+          done

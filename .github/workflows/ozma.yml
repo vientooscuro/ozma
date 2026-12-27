@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       allow_vulnerabilities:
-        description: 'Allow Docker Hub publication with high or critical findings'
+        description: 'Allow publication with high or critical findings'
         type: boolean
         default: false
 
@@ -60,19 +60,41 @@ jobs:
       #   with:
       #     subject-path: dist/**
 
-  publish-docker:
-    name: Publish to Docker Hub
-    if: >-
-      github.repository == 'ozma-io/ozma' &&
-      ((github.event_name == 'push' &&
-        (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))) ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'))
+  deploy-scripts:
+    name: Check deployment scripts
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Lint
+        run: shellcheck --severity=warning deploy.sh docker/*.sh
+      - name: Test
+        run: python3 docker/test_deploy_env.py
+
+  scan-docker:
+    name: Check container
+    if: github.event_name == 'pull_request'
     needs: build
     permissions:
       contents: read
     uses: ./.github/workflows/ozma-container.yml
+
+  # ozma-io publishes to Docker Hub and GHCR, forks only to their own GHCR.
+  publish-docker:
+    name: Publish Docker Image
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/master' ||
+       (github.repository == 'ozma-io/ozma' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')))
+    needs: [build, deploy-scripts]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ozma-container.yml
     with:
-      registry: dockerhub
+      publish: true
       allow_vulnerabilities: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_vulnerabilities }}
     secrets:
       dockerhub_username: ${{ secrets.DOCKER_USERNAME }}
