@@ -201,6 +201,16 @@ Once the containers are up and running, you can access the application at your d
 >
 > If you wish to secure your application with HTTPS without a registered domain, you can use a self-signed certificate or services like [Let's Encrypt](https://letsencrypt.org/), although the latter typically requires domain verification.
 
+### Deploying with deploy.sh
+`deploy.sh` builds the frontend from your checkout, deploys it to `~/ozma` on a server and creates the first user:
+```bash
+cp deploy.env.example deploy.env   # fill in the values
+./deploy.sh                        # or ./deploy.sh --local for this machine
+```
+The generated `~/ozma/.env` selects `docker/compose.prebuilt.yml` through `COMPOSE_FILE`, so the server runs your build instead of the published image. An existing `docker-compose.override.yml` is added to that list; after creating one later, run `deploy.sh` again.
+
+Repeated deploys only add what is missing. Passwords, colour themes, settings and a login theme chosen in Keycloak are kept.
+
 ## Accessing the Application
 After setting up either the development or production environment, you can access the application using the URLs provided.
 > [!IMPORTANT]
@@ -246,6 +256,12 @@ docker compose up --build --pull always --remove-orphans -d
 ```
 > [!WARNING]
 > Be cautious when pulling the latest changes. Major updates might include breaking changes such as database upgrades. **Always back up your data before updating**.
+
+### Notes for Existing Installations
+- Keycloak imports its realm only once. `deploy.sh` adds the `ozmadb` client and the `ozma` login theme to an existing realm. Without `deploy.sh`, select the theme in Keycloak under **Realm settings → Themes → Login theme**. To keep the stock login page, select `keycloak.v2` there: an empty value counts as not set.
+- `KEYCLOAK_LOCALES` and `KEYCLOAK_DEFAULT_LOCALE` do not change an existing realm, use **Realm settings → Localization**.
+- `deploy.sh` replaces `~/ozma/.env` and saves the previous file once as `.env.bak`. Move the settings you need to `deploy.env`.
+- The default font size is now 14 px instead of 16 px and page headers are tighter. To restore the previous look, set `font_size`, `header_title_font_size`, `header_padding_top` and `header_padding_bottom` in the settings.
 
 ## Stopping the Application
 To stop the application:
