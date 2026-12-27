@@ -21,6 +21,7 @@ import {
   syncObject,
   updateObject,
   waitTimeout,
+  valueSignature,
 } from '@/utils'
 import { developmentMode } from '@/api'
 import { valueToText } from '@/values'
@@ -790,6 +791,43 @@ const fetchEntriesByIds = async (
   }
 }
 
+interface IIdsBatch {
+  ids: Set<RowId>
+  puns: Promise<Record<RowId, string>>
+}
+
+// Keyed by the store state too, so that a reset never joins an older batch.
+const idsBatches = new WeakMap<CurrentEntries, Map<string, IIdsBatch>>()
+
+// Ids asked for the same ref before the next tick share one request: every
+// array-reference cell of a column asks for its own.
+const fetchEntriesByIdsBatched = (
+  context: ActionContext<IEntriesState, {}>,
+  ref: EntriesRef,
+  ids: RowId[],
+): Promise<Record<RowId, string>> => {
+  let batches = idsBatches.get(context.state.current)
+  if (batches === undefined) {
+    batches = new Map()
+    idsBatches.set(context.state.current, batches)
+  }
+  const key = valueSignature(ref)
+  let batch = batches.get(key)
+  if (batch === undefined) {
+    const batchIds = new Set<RowId>()
+    batch = {
+      ids: batchIds,
+      puns: waitTimeout().then(() => {
+        batches.delete(key)
+        return fetchEntriesByIds(context, ref, Array.from(batchIds))
+      }),
+    }
+    batches.set(key, batch)
+  }
+  for (const id of ids) batch.ids.add(id)
+  return batch.puns
+}
+
 export const getReferenceInfo = (
   uv: ICombinedUserViewAny,
   columnI: number,
@@ -954,7 +992,11 @@ const entriesModule: Module<IEntriesState, {}> = {
         const pending: IRef<Promise<Record<RowId, string>>> = {}
         pending.ref = (async () => {
           await waitTimeout() // Delay promise so that it gets saved to `pending` first.
-          const puns = await fetchEntriesByIds(context, ref, requestedIds)
+          const puns = await fetchEntriesByIdsBatched(
+            context,
+            ref,
+            requestedIds,
+          )
 
           for (const id of requestedIds) {
             const pun = puns[id]
