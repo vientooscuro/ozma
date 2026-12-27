@@ -488,7 +488,6 @@ const internalOpToTransactionOp = (
 const errorKey = 'staging'
 const studioUndoToastId = 'studio-latest-update'
 
-// App.vue handles the confirmation request and resolves the user's choice.
 // Several `save_confirm` fields in one save produce one dialog with the messages listed.
 const askSaveConfirmation = (
   confirms: IButtonConfirm[],
