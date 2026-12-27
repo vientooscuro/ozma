@@ -1,6 +1,6 @@
 import mitt from 'mitt'
 import type { IEmbeddedPageRef } from '@/api'
-import type { Button, IButtonConfirm } from '@/components/buttons/buttons'
+import type { Button } from '@/components/buttons/buttons'
 import type { IQRCodeLink } from '@/links'
 
 export interface IShowHelpModalArgs {
@@ -20,13 +20,7 @@ export interface ISelectionPanelArgs extends ISelectionPanelContent {
   sourceId: symbol
 }
 
-export interface IConfirmSaveArgs {
-  confirms: IButtonConfirm[]
-  resolve: (confirmed: boolean) => void
-}
-
 export type Events = {
-  'confirm-save': IConfirmSaveArgs
   copy: ClipboardEvent
   cut: ClipboardEvent
   paste: ClipboardEvent

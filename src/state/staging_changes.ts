@@ -31,7 +31,15 @@ import { findErrorUserData } from '@/api'
 import { i18n } from '@/modules'
 import { eventBus } from '@/eventBus'
 import { attrToLink, linkHandler } from '@/links'
-import type { IButtonConfirm } from '@/components/buttons/buttons'
+import {
+  confirmButton,
+  type IButtonConfirm,
+} from '@/components/buttons/buttons'
+import {
+  translateUserString,
+  type ITranslationsState,
+  type UserString,
+} from '@/state/translations'
 import { clearPageMemo } from '@/session_cache'
 import { hideToast, toast } from '@/components/ui/overlays/services'
 import {
@@ -234,6 +242,8 @@ export type StagingKey = string
 export interface ISubmitResult {
   autoSave: boolean
   results: CombinedTransactionResult[]
+  // The user declined a `save_confirm` dialog: the changes are still unsaved.
+  cancelled?: true
 }
 
 export interface IStagingState {
@@ -479,16 +489,21 @@ const errorKey = 'staging'
 const studioUndoToastId = 'studio-latest-update'
 
 // App.vue handles the confirmation request and resolves the user's choice.
-// If nobody listens (a stray context without the app shell), saving proceeds:
-// hanging forever on an unanswered promise would lose the user's changes.
-const askSaveConfirmation = (confirms: IButtonConfirm[]): Promise<boolean> => {
-  const listeners = eventBus.all.get('confirm-save')
-  if (!listeners || listeners.length === 0) {
-    return Promise.resolve(true)
-  }
-
-  return new Promise((resolve) => {
-    eventBus.emit('confirm-save', { confirms, resolve })
+// Several `save_confirm` fields in one save produce one dialog with the messages listed.
+const askSaveConfirmation = (
+  confirms: IButtonConfirm[],
+  translations: ITranslationsState,
+): Promise<boolean> => {
+  const ust = (str: UserString | undefined) =>
+    translateUserString(translations, i18n.locale, str)
+  const messages = confirms
+    .map((confirm) => ust(confirm.message) || ust(confirm.title))
+    .filter((message) => message !== '')
+  return confirmButton(confirms[0], ust, {
+    title: i18n.t('save_confirm_default_title'),
+    okTitle: i18n.t('save_confirm_default_ok'),
+    cancelTitle: i18n.t('save_confirm_default_cancel'),
+    message: messages.join('\n') || i18n.t('save_confirm_default_message'),
   })
 }
 
@@ -1217,9 +1232,12 @@ const stagingModule: Module<IStagingState, {}> = {
       // instead of losing what was typed.
       const saveConfirms = Object.values(state.saveConfirms)
       if (saveConfirms.length > 0) {
-        const confirmed = await askSaveConfirmation(saveConfirms)
+        const confirmed = await askSaveConfirmation(
+          saveConfirms,
+          (rootState as { translations: ITranslationsState }).translations,
+        )
         if (!confirmed) {
-          return { autoSave, results: [] }
+          return { autoSave, results: [], cancelled: true }
         }
         await dispatch('releaseSaveConfirms')
       }

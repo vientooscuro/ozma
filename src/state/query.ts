@@ -14,7 +14,7 @@ import {
 import { deepSyncObject, mapMaybe, deepClone } from '@/utils'
 import { router } from '@/modules'
 import { IUserViewArguments } from '@/user_views/combined'
-import type { CurrentChanges } from './staging_changes'
+import type { CurrentChanges, ISubmitResult } from './staging_changes'
 import {
   studioRecordQueueIndex,
   type StudioRecordQueue,
@@ -741,11 +741,12 @@ const queryModule: Module<IQueryState, {}> = {
       { state, commit, dispatch },
       args: { query: IQuery; key?: QueryKey; replace?: boolean },
     ) => {
-      await dispatch(
+      const saved: ISubmitResult = await dispatch(
         'staging/submitIfNeeded',
         { errorOnIncomplete: true },
         { root: true },
       )
+      if (saved.cancelled) return
 
       commit('push', args)
       try {
@@ -790,11 +791,12 @@ const queryModule: Module<IQueryState, {}> = {
       }
     },
     goBack: async ({ state, commit, dispatch }, key?: QueryKey) => {
-      await dispatch(
+      const saved: ISubmitResult = await dispatch(
         'staging/submitIfNeeded',
         { errorOnIncomplete: true },
         { root: true },
       )
+      if (saved.cancelled) return
 
       commit('goBack', key)
       try {
@@ -807,11 +809,12 @@ const queryModule: Module<IQueryState, {}> = {
       { state, commit, dispatch },
       target: IQuery | { query: IQuery; recordQueue: StudioRecordQueue },
     ) => {
-      await dispatch(
+      const saved: ISubmitResult = await dispatch(
         'staging/submitIfNeeded',
         { errorOnIncomplete: true },
         { root: true },
       )
+      if (saved.cancelled) return
 
       const targetWithQueue = 'query' in target ? target : { query: target }
       commit('push', { ...targetWithQueue, key: getWindowKey() })
@@ -831,11 +834,12 @@ const queryModule: Module<IQueryState, {}> = {
       const destination = queue?.entries[to]
       if (!queue || !destination) return false
 
-      await dispatch(
+      const saved: ISubmitResult = await dispatch(
         'staging/submitIfNeeded',
         { errorOnIncomplete: true },
         { root: true },
       )
+      if (saved.cancelled) return false
       const staging = (rootState as { staging: { current: CurrentChanges } })
         .staging
       const window = currentWindow()
@@ -856,11 +860,12 @@ const queryModule: Module<IQueryState, {}> = {
       }
     },
     closeWindow: async ({ state, commit, dispatch }, key: QueryWindowKey) => {
-      await dispatch(
+      const saved: ISubmitResult = await dispatch(
         'staging/submitIfNeeded',
         { errorOnIncomplete: true },
         { root: true },
       )
+      if (saved.cancelled) return
 
       commit('closeWindow', key)
       try {

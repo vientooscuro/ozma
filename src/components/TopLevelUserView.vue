@@ -310,8 +310,8 @@ const errors = namespace('errors')
       next: any,
     ) {
       try {
-        await this.submitChanges({ errorOnIncomplete: true })
-        next()
+        const saved = await this.submitChanges({ errorOnIncomplete: true })
+        next(saved.cancelled ? false : undefined)
       } catch (_) {
         next(false)
       }
@@ -323,8 +323,8 @@ const errors = namespace('errors')
       next: any,
     ) {
       try {
-        await this.submitChanges({ errorOnIncomplete: true })
-        next()
+        const saved = await this.submitChanges({ errorOnIncomplete: true })
+        next(saved.cancelled ? false : undefined)
       } catch (_) {
         next(false)
       }
@@ -667,6 +667,8 @@ export class TopLevelUserView extends Vue {
           errorOnIncomplete: true,
         })
         results.push(...ret.results)
+        // Declined: don't ask again for the next scope.
+        if (ret.cancelled) break
       }
       return results
     }
