@@ -23,6 +23,6 @@ Complex queries, for example with window functions or `distinct`, are recalculat
 
 If the server has lost the snapshot, the view definition has changed, or a patch can't be applied, the UI loads the view over HTTP. Servers that only send notifications keep working. Changed values in tables and forms are highlighted, unless the system asks for reduced motion. Updates wait while the user is editing, has unsaved changes, or the tab is hidden. This is not a write conflict check.
 
-The feature needs OzmaDB with realtime support; without it views load as before. A proxy has to pass WebSocket upgrades on `/api/views/realtime`. Events work inside one OzmaDB process: direct changes in PostgreSQL and writes through other processes are not sent.
+The feature needs OzmaDB with realtime support; without it views load as before. A proxy has to pass WebSocket upgrades on `/api/views/realtime`. Route all connections for one database to the same OzmaDB process. Direct SQL writes and commits on other processes produce no immediate notifications. Servers with periodic reconciliation request an HTTP refresh every five minutes by default (OzmaDB:Realtime:ReconcileSeconds).
 
 To test the client, start the UI without authorization and run `E2E_URL=http://localhost:5173 E2E_REALTIME=1 yarn e2e realtime.spec.js`. The test replaces the responses and the WebSocket and does not write to the database.
