@@ -15,6 +15,8 @@ The attribute applies only to this view, nested views have their own. New argume
 
 A browser tab uses one WebSocket. On the first load the UI requests `realtimeRows: true` and keeps the original rows and the snapshot id. After a write OzmaDB checks the current permissions and sends changed and added rows, moves, the new number of rows and attributes. An ordinary update does not need another request to `entries`.
 
+The UI coalesces subscription changes within a microtask and deduplicates cursors and topics. Each subscription fits within 256 cursors, 1,800 topics and 72 KiB. If another view would exceed any limit, the UI shows a warning and refreshes that view over HTTP every 15–20 seconds while visible and idle. Closing other views automatically frees capacity and switches eligible views back to WebSocket updates.
+
 For views with an unambiguous key OzmaDB can skip changes of unused fields or recalculate only the affected rows. If the contents or the order of a page change, the server first requests its keys with the original filters and sorting. When sort values are equal, the id or the group key is the last criterion on such pages. Add this key to `order by` to get the same order from an ordinary HTTP request.
 
 Complex queries, for example with window functions or `distinct`, are recalculated completely. Only the difference is sent.

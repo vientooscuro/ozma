@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+  <body>
+    <div id="app" data-theme-style="light-glass-editorial"></div>
+    <script type="module">
+      import { createApp, h, reactive, ref } from 'vue'
+      import '/src/styles/tailwind.css'
+      import '/src/styles/style.scss'
+      import { layoutComponents } from '/src/components/ui/grid.ts'
+      import FormGrid from '/src/components/form/FormGrid.vue'
+      import { formResizeKey } from '/src/components/views/form/form_resize.ts'
+      import { visibleBlocks } from '/src/components/views/form/visible_blocks.ts'
+
+      const { UiContainer, UiRow, UiCol } = layoutComponents
+      const sections = ['name', 'address', 'notes'].map((name, index) => ({
+        type: 'section',
+        size: 4,
+        anchor: name,
+        outlineTitle: name,
+        resizeKey: index,
+        content: [{ type: 'element', size: 12, element: name }],
+      }))
+      const showAddress = ref(true)
+      const widths = reactive(new Map())
+      const app = createApp({
+        render() {
+          const gridContent = visibleBlocks(
+            sections,
+            (name) => name !== 'address' || showAddress.value,
+          )
+          return h(UiContainer, { id: 'container' }, () => [
+            h(UiRow, { id: 'breakpoints' }, () =>
+              sections.map(({ anchor }) =>
+                h(UiCol, { cols: 12, sm: 6, md: 4 }, () => anchor),
+              ),
+            ),
+            h(FormGrid, { gridContent }, {
+              default: ({ element }) => h('input', { 'aria-label': element }),
+            }),
+          ])
+        },
+      })
+      for (const [name, component] of Object.entries(layoutComponents))
+        app.component(name, component)
+      app.config.globalProperties.$t = (key) => key
+      app.config.globalProperties.$isMobile = false
+      app.provide(formResizeKey, {
+        enabled: () => true,
+        span: (key, original) => widths.get(key) ?? original,
+        saveSpan: (key, span) => widths.set(key, span),
+      })
+      app.mount('#app')
+      // Simulate a row attribute change without moving focus to a button.
+      window.setAddressVisible = (value) => {
+        showAddress.value = value
+      }
+    </script>
+  </body>
+</html>

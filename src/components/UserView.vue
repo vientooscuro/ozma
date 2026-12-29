@@ -1,6 +1,7 @@
 <i18n>
     {
         "en": {
+            "realtime_overflow": "Too many subscriptions. Some views will refresh periodically.",
             "edit_form": "Edit form",
             "edit_menu": "Edit menu",
             "edit_table": "Edit table",
@@ -27,6 +28,7 @@
             "open_editor": "Open editor"
         },
         "ru": {
+            "realtime_overflow": "Достигнут лимит подписок. Часть представлений будет обновляться периодически.",
             "edit_form": "Редактировать форму",
             "edit_menu": "Редактировать меню",
             "edit_table": "Редактировать таблицу",
@@ -53,6 +55,7 @@
             "open_editor": "Открыть редактор"
         },
         "es": {
+            "realtime_overflow": "Se alcanzó el límite de suscripciones. Algunas vistas se actualizarán periódicamente.",
             "edit_form": "Editar el formulario",
             "edit_menu": "Editar el menú",
             "edit_table": "Editar la tabla",
@@ -1296,8 +1299,15 @@ export class UserView extends Vue {
             component: markRaw(component),
             autoSaved: options?.autoSaved ?? false,
           })
-          watchView(this.$store, this.uid, uvData, (schemaChanged, data) =>
-            this.refreshRealtime(schemaChanged, data),
+          watchView(
+            this.$store,
+            this.uid,
+            uvData,
+            (schemaChanged, data) => this.refreshRealtime(schemaChanged, data),
+            () =>
+              toast(this.$t('realtime_overflow').toString(), {
+                variant: 'warning',
+              }),
           )
           if (change) {
             this.renderingRealtime = true

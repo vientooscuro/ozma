@@ -3,6 +3,7 @@ import type { IRealtimeSnapshot } from '@ozma-io/ozmadb-js/types'
 import type { Store } from 'vuex'
 import type { ICombinedUserViewDataParams } from './combined'
 import { applyRowUpdate, type RowUpdate } from './realtime_rows'
+import { batchSync, subscriptionMessage } from './realtime_subscription'
 import { deepEquals } from '@/utils'
 import { apiUrl } from '@/api'
 import { clearFieldAttributesCache } from '@/field_attributes'
@@ -18,6 +19,8 @@ interface Subscription {
     schemaChanged: boolean,
     data?: ICombinedUserViewDataParams,
   ) => Promise<void>
+  onOverflow?: () => void
+  poll?: number
   timer?: number
   schemaChanged?: boolean
 }
@@ -109,21 +112,49 @@ function update(
   }
 }
 
-function sync() {
-  if (socket?.readyState !== WebSocket.OPEN) return
-  const topics = new Set<string>()
-  const cursors: string[] = []
-  for (const { snapshot } of views.values()) {
-    if (snapshot.cursor) cursors.push(snapshot.cursor)
-    for (const key of Object.keys(snapshot.topics)) topics.add(key)
+let overflowing = false
+
+function stopPolling(view: Subscription) {
+  window.clearTimeout(view.poll)
+  view.poll = undefined
+}
+
+function poll(id: string, view: Subscription) {
+  if (view.poll !== undefined) return
+  // Stagger HTTP refreshes and avoid competing with schema invalidations.
+  const run = async () => {
+    if (views.get(id) !== view || view.poll === undefined) return
+    try {
+      if (!document.hidden && view.timer === undefined)
+        await view.refresh(false)
+    } catch (error) {
+      console.warn('Periodic view refresh failed', error)
+    } finally {
+      // A refresh replaces the subscription unless editing or offline.
+      if (views.get(id) === view && view.poll !== undefined) {
+        view.poll = undefined
+        poll(id, view)
+      }
+    }
   }
-  // The server replies with current revisions, including on reconnect.
-  socket.send(
-    JSON.stringify(
-      cursors.length ? { topics: [...topics], cursors } : [...topics],
-    ),
+  view.poll = window.setTimeout(
+    () => void run(),
+    15000 + Math.floor(Math.random() * 5000),
   )
 }
+
+const sync = batchSync(() => {
+  if (!views.size) return
+  const { message, overflow } = subscriptionMessage(views.values())
+  for (const [id, view] of views) {
+    if (overflow.has(view)) poll(id, view)
+    else stopPolling(view)
+  }
+  if (socket?.readyState === WebSocket.OPEN) socket.send(message)
+  const notify = !overflowing && overflow.size > 0
+  overflowing = overflow.size > 0
+  if (notify) overflow.values().next().value?.onOverflow?.()
+})
 
 function reconnect(store: Store<any>) {
   if (!views.size || retry !== undefined) return
@@ -178,13 +209,16 @@ export function watchView(
   id: string,
   data: ICombinedUserViewDataParams,
   refresh: Subscription['refresh'],
+  onOverflow?: () => void,
 ) {
   const snapshot = data.realtime
   if (!snapshot) {
     unwatchView(id)
     return
   }
-  window.clearTimeout(views.get(id)?.timer)
+  const previous = views.get(id)
+  if (previous) stopPolling(previous)
+  window.clearTimeout(previous?.timer)
   if (data.attributes.realtime === false) {
     views.set(id, {
       snapshot: { schema: snapshot.schema, topics: {} },
@@ -194,18 +228,22 @@ export function watchView(
     views.set(id, {
       snapshot,
       refresh,
+      onOverflow,
       base: snapshot.cursor ? data : undefined,
     })
   }
-  if (socket) sync()
-  else void connect(store)
+  sync()
+  if (!socket) void connect(store)
 }
 
 export function unwatchView(id: string) {
-  window.clearTimeout(views.get(id)?.timer)
+  const previous = views.get(id)
+  if (previous) stopPolling(previous)
+  window.clearTimeout(previous?.timer)
   if (!views.delete(id)) return
   if (views.size) sync()
   else {
+    overflowing = false
     window.clearTimeout(retry)
     retry = undefined
     socket?.close()
