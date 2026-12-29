@@ -238,9 +238,12 @@ stage_preflight() {
   fi
 
   local tool
-  for tool in curl git node python3 rsync; do
+  for tool in curl git node corepack python3 rsync tar; do
     command -v "$tool" > /dev/null || fail "$tool is required on the local machine"
   done
+  RELEASE_SHA=$(git -C "$SCRIPT_DIR" rev-parse --verify HEAD)
+  git -C "$SCRIPT_DIR" diff --quiet HEAD -- || fail "Commit tracked changes before deploying."
+  node -e 'if (!globalThis.WebSocket) process.exit(1)' || fail "Use Node 24 with WebSocket support."
   ok "Preflight complete"
 }
 
@@ -293,18 +296,22 @@ stage_deploy_repo() {
 
   {
     printf 'repo_url=%q\nrepo_branch=%q\n' "$repo_url" "$repo_branch"
+    printf 'release_sha=%q\n' "$RELEASE_SHA"
     cat << 'REMOTE_SCRIPT'
     set -euo pipefail
     if [ -d "$HOME/ozma/.git" ]; then
       echo "Repo exists, updating..."
       cd "$HOME/ozma"
+      git diff --quiet HEAD -- || { echo "Server has tracked changes." >&2; exit 1; }
       git fetch "$repo_url" "$repo_branch"
+      [[ $(git rev-parse FETCH_HEAD) == "$release_sha" ]] || exit 1
       git checkout "$repo_branch" 2>/dev/null || git checkout -b "$repo_branch" FETCH_HEAD
       git merge --ff-only FETCH_HEAD
     else
       echo "Cloning repo..."
       git clone --branch "$repo_branch" "$repo_url" "$HOME/ozma"
     fi
+    [[ $(git -C "$HOME/ozma" rev-parse HEAD) == "$release_sha" ]] || { echo "Server revision mismatch." >&2; exit 1; }
 REMOTE_SCRIPT
   } | run_on_server bash -s
 
@@ -348,30 +355,28 @@ ENV
   ok ".env written to ~/ozma/.env"
 }
 
-stage_build_frontend() {
-  info "\n==> Stage 4b: Build frontend locally"
-
-  if [[ ! -d "$SCRIPT_DIR/node_modules" ]]; then
-    info "Installing frontend dependencies..."
-    (cd "$SCRIPT_DIR" && corepack enable && YARN_NODE_LINKER=node-modules yarn install --immutable) \
-      || fail "yarn install failed"
+stage_build_frontend() (
+  info "\n==> Stage 4b: Build frontend from $RELEASE_SHA"
+  local work target
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  git -C "$SCRIPT_DIR" archive "$RELEASE_SHA" | tar -xf - -C "$work"
+  (
+    cd "$work"
+    unset OUTDIR CONFIG NODE_ENV
+    export YARN_NODE_LINKER=node-modules HUSKY=0
+    corepack yarn install --immutable
+    corepack yarn build
+    test -s dist/index.html
+    printf '%s\n' "$RELEASE_SHA" > dist/revision.txt
+  )
+  target="$HOME/ozma/dist/"
+  if [[ "$DEPLOY_MODE" == "remote" ]]; then
+    target="$DEPLOY_HOST:ozma/dist/"
   fi
-
-  info "Running yarn build..."
-  (cd "$SCRIPT_DIR" && YARN_NODE_LINKER=node-modules yarn build) \
-    || fail "yarn build failed"
-
-  if ! is_in_place; then
-    local target="$HOME/ozma/dist/"
-    if [[ "$DEPLOY_MODE" == "remote" ]]; then
-      target="$DEPLOY_HOST:ozma/dist/"
-    fi
-    info "Copying dist/ to ~/ozma..."
-    rsync -az --delete "$SCRIPT_DIR/dist/" "$target" || fail "rsync of dist/ failed"
-  fi
-
+  rsync -az --delete "$work/dist/" "$target" || fail "rsync of dist/ failed"
   ok "Frontend built"
-}
+)
 
 # Covers Caddy with its certificate as well as the service behind it
 wait_for() {
@@ -397,6 +402,9 @@ stage_docker_compose() {
 
   wait_for /auth/realms/ozma
   wait_for /api/ping
+  local served
+  served=$(curl "${CURL_OPTS[@]}" --max-time 15 "$API_URL/revision.txt") || fail "Cannot read UI revision"
+  [[ "$served" == "$RELEASE_SHA" ]] || fail "Served UI revision differs from $RELEASE_SHA"
 }
 
 # Prints a field of a JSON object or of the first object in an array; nothing when it is missing
@@ -473,6 +481,22 @@ json.dump(client, sys.stdout)
   fi
 }
 
+check_realtime() {
+  local result status
+  result=$(curl "${CURL_OPTS[@]}" --no-fail --max-time 15 -w '%{http_code}' \
+    -H "Authorization: Bearer $1" -X POST "$API_URL/api/views/realtime-ticket") \
+    || fail "Cannot reach realtime ticket endpoint"
+  status=${result: -3}
+  if [[ "$status" == 404 && "${REQUIRE_REALTIME:-0}" != 1 ]]; then
+    skip "Backend has no realtime ticket endpoint. Live updates unavailable."
+    return
+  fi
+  [[ "$status" == 200 ]] || fail "Realtime ticket request failed (HTTP $status)"
+  printf '%s' "${result%???}" | node "$SCRIPT_DIR/docker/check-realtime.mjs" "$API_URL" "$DEPLOY_MODE" \
+    || fail "Realtime subscription check failed"
+  ok "Realtime subscription verified"
+}
+
 stage_provision_users() {
   info "\n==> Stage 6b: User provisioning"
 
@@ -517,6 +541,8 @@ print(json.dumps({
     -H "Content-Type: application/json" \
     -d @- "$API_URL/api/views/anonymous/entries") \
     || fail "Failed to query ozma users"
+  # The anonymous view above checks the authenticated query path too.
+  check_realtime "$ozma_token"
   row_count=$(python3 -c 'import json, sys; print(len(json.load(sys.stdin)["result"]["rows"]))' <<< "$response")
 
   if [[ "$row_count" -gt 0 ]]; then
@@ -561,11 +587,17 @@ main() {
   stage_docker_install
   stage_deploy_repo
   stage_write_env
+  # Inspect the actual Compose volume without stopping the current database.
+  run_on_server 'cd ~/ozma && docker compose run --rm --no-deps -T postgres --check-only' \
+    || fail "PostgreSQL 19 preflight failed. See docs/postgres-upgrade.md."
   stage_build_frontend
   stage_docker_compose
   stage_upgrade_realm
   stage_provision_users
   stage_seed_themes
+  run_on_server "cd ~/ozma && bash docker/save-release.sh $RELEASE_SHA" \
+    || fail "Could not verify running images and record the release"
+  ok "Verified deployment $RELEASE_SHA"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

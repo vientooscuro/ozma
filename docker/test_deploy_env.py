@@ -80,6 +80,53 @@ class DeployEnvTest(unittest.TestCase):
         return dict(line.split('=', 1) for line in result.stdout.decode().splitlines()
                     if '=' in line)
 
+    def test_realtime_smoke_check(self):
+        self.write_source()
+        for code, strict, succeeds in [('200', 1, True), ('404', 1, False), ('404', 0, True), ('500', 0, False)]:
+            with self.subTest(code=code, strict=strict):
+                script = f"""
+                curl() {{ printf '%s' '{{"ticket":"test"}}{code}'; }}
+                node() {{ grep -qx '{{"ticket":"test"}}'; }}
+                REQUIRE_REALTIME={strict} check_realtime test
+                """
+                result = self.deploy(script, '--env', str(self.source), check=False)
+                self.assertEqual(result.returncode == 0, succeeds)
+
+    def test_frontend_revision(self):
+        self.write_source()
+        for revision in ['expected', 'stale']:
+            with self.subTest(revision=revision):
+                script = f"""
+                run_on_server() {{ :; }}
+                wait_for() {{ :; }}
+                curl() {{ echo {revision}; }}
+                RELEASE_SHA=expected stage_docker_compose
+                """
+                result = self.deploy(script, '--env', str(self.source), check=False)
+                self.assertEqual(result.returncode == 0, revision == 'expected')
+
+    def test_release_history(self):
+        script = """
+        git() { echo "$REV"; }
+        docker() {
+            case "$1 $2" in
+                "compose ps") echo container ;;
+                "inspect -f")
+                    if [[ $3 == *Labels* ]]; then echo "demo"; else echo "true sha256:$REV local"; fi ;;
+                "image inspect") echo "sha256:$REV" ;;
+                "tag "*) : ;;
+                *) exit 2 ;;
+            esac
+        }
+        export -f git docker
+        for rev in first second; do REV="$rev" bash "$1" "$rev"; done
+        """
+        self.run_command(['bash', '-ec', script, 'test', str(ROOT / 'docker/save-release.sh')],
+                         env=dict(self.env, HOME=str(self.root)))
+        path = self.root / '.local/state/ozma-deploy/demo'
+        self.assertIn('ozma sha256:first', (path / 'previous').read_text())
+        self.assertIn('ozma sha256:second', (path / 'current').read_text())
+
     def test_sourcing_does_not_deploy(self):
         self.write_source()
         result = self.deploy('echo sourced', '--env', str(self.source))
@@ -180,7 +227,7 @@ class DeployEnvTest(unittest.TestCase):
 
         # The default is the published image.
         (self.ozma / '.env').write_text('ADMIN_PASSWORD=p\n')
-        self.assertEqual(services()['ozma']['image'], 'ozmaio/ozma:master')
+        self.assertRegex(services()['ozma']['image'], r'^ozmaio/ozma@sha256:[a-f0-9]{64}$')
         self.assertNotIn('build', services()['ozma'])
 
         self.write_source()

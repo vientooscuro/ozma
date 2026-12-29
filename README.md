@@ -202,12 +202,23 @@ Once the containers are up and running, you can access the application at your d
 > If you wish to secure your application with HTTPS without a registered domain, you can use a self-signed certificate or services like [Let's Encrypt](https://letsencrypt.org/), although the latter typically requires domain verification.
 
 ### Deploying with deploy.sh
+
+Compose uses PostgreSQL 19. [Migrate older clusters](docs/postgres-upgrade.md) before deploying an update.
+
 `deploy.sh` builds the frontend from your checkout, deploys it to `~/ozma` on a server and creates the first user:
 ```bash
 cp deploy.env.example deploy.env   # fill in the values
 ./deploy.sh                        # or ./deploy.sh --local for this machine
 ```
 The generated `~/ozma/.env` selects `docker/compose.prebuilt.yml` through `COMPOSE_FILE`, so the server runs your build instead of the published image. An existing `docker-compose.override.yml` is added to that list; after creating one later, run `deploy.sh` again.
+
+Use Node 24, Corepack, Bash, git, tar, curl, rsync and Python 3 on the build host. Commit tracked changes before deploying. Each build installs the locked dependencies with `corepack yarn install --immutable` in a temporary archive of the exact Git revision. Local untracked sources, build configuration and node_modules are excluded. Server overrides still apply.
+
+The default images and Dockerfile bases are pinned by digest. Review new digests with `docker buildx imagetools inspect IMAGE:TAG` and update them together when upgrading or applying security fixes. System package updates during Docker builds can still change the local image IDs.
+
+The script checks the served frontend revision, authenticated anonymous view, realtime ticket and initial WebSocket snapshot. Older backends returning HTTP 404 for the ticket endpoint produce a warning. Run `REQUIRE_REALTIME=1 ./deploy.sh` to require live updates.
+
+Successful releases keep their Git revision and running image IDs in `~/.local/state/ozma-deploy/<compose-project>/{current,previous}` on the server. Images are tagged locally as `ozma-release-<compose-project>-<service>:current` and `:previous`. For rollback, check schema compatibility and data backups first, restore the matching configuration and revision, then reference the previous application images in a Compose override with `docker compose up -d --no-build --pull never`. Avoid downgrading the database image on a newer cluster. These manifests contain no configuration secrets or database backups.
 
 Repeated deploys only add what is missing. Passwords, colour themes, settings and a login theme chosen in Keycloak are kept.
 
@@ -244,6 +255,9 @@ You can configure Google integration in Keycloak to allow users to log in with t
 > After setting up Google integration, users can log in with their Google accounts. Ensure that their emails are added to the `public.users` table in the database to grant them access to the system.
 
 ## Updating the Application
+
+**Before updating from PostgreSQL 16, follow the [PostgreSQL 19 migration guide](docs/postgres-upgrade.md).** Keep the old checkout and data volume for rollback.
+
 To update the application to the latest version:
 
 Pull the latest changes from the repository:

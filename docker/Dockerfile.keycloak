@@ -2,11 +2,11 @@
 # and bump the used UBI when bumping the image.
 # This is an ugly way to add jq and python3.
 
-FROM registry.access.redhat.com/ubi9 AS ubi
+FROM registry.access.redhat.com/ubi9@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096 AS ubi
 
 RUN dnf install -y python3
 
-FROM keycloak/keycloak:26.8
+FROM keycloak/keycloak:26.8@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 
 USER 0
 COPY --from=ubi /usr /tmp/usr

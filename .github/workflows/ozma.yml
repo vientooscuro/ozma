@@ -72,6 +72,8 @@ jobs:
         run: shellcheck --severity=warning deploy.sh docker/*.sh
       - name: Test
         run: python3 docker/test_deploy_env.py
+      - name: Verify PostgreSQL 19 startup and legacy volume guard
+        run: bash docker/test-postgres.sh
 
   scan-docker:
     name: Check container

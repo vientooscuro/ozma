@@ -1,4 +1,4 @@
-FROM ozmaio/ozmadb:master
+FROM ozmaio/ozmadb@sha256:35aa3846b613c70f1fcf96111f1a2a45ed398c49bd86d3e5f35fdcd6ab6ff8f3
 
 COPY ./ozmadb /etc/ozmadb/preload
 RUN cd /etc/ozmadb/preload \
